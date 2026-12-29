@@ -81,7 +81,7 @@ test('le modèle importé conserve un aileron arrière lorsqu il est absent du G
   assert.ok(car.includes('obj.frustumCulled=false'));
   assert.ok(car.includes('const validBounds ='));
   assert.ok(car.includes('this.group.add(model);'));
-  assert.ok(car.includes("wing.name = 'slide-district-rear-wing'"));
+  assert.ok(car.includes("wing.name='slide-district-rear-wing'"));
   assert.ok(car.includes('spoiler|rear.?wing|rear.?aero|aileron|gt.?wing'));
   assert.ok(car.includes('interior|lamp|light|headlamp|exhaust|carbon|spoiler|wing|brake|disc'));
 });

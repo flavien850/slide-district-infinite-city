@@ -77,6 +77,7 @@ Depuis le menu, ouvre « Voir le chargement et les erreurs ». Chaque étape don
 - Façades de ville soulignées par des bandes néon instanciées ; l'intensité des fenêtres et des néons suit le cycle jour/nuit.
 - Pluie composée de traînées inclinées, avec densité adaptée au profil graphique ; fumée de pneus avec transparence et dissipation calculées pour chaque particule.
 - Caméra de poursuite avec légère translation latérale et inclinaison contrôlée pendant les grandes dérives.
+- Peintures de carrosserie avec métal plus riche, vernis plus net et intensité des reflets HDR renforcée sur les modèles compatibles.
 - Piétons, voitures, bus, taxis, fourgons, motos, chantiers, rampes, barrières et mobilier urbain.
 - Cycle jour/coucher de soleil/nuit et météo sèche/pluie.
 

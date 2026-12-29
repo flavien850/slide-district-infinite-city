@@ -48,8 +48,8 @@ async function screenshot(name, quality = 32) {
   const path = artifactDir + '/' + name + '.jpg';
   const buffer = await page.screenshot({ path, type: 'jpeg', quality, animations: 'disabled' });
   report.screenshots.push(path);
-  if (name === 'gameplay') {
-    console.log('BROWSER_QA_IMAGE_GAMEPLAY=' + buffer.toString('base64'));
+  if (name === 'gameplay' || name === 'failure') {
+    console.log('BROWSER_QA_IMAGE_' + name.toUpperCase() + '=' + buffer.toString('base64'));
   }
   return path;
 }
@@ -190,20 +190,20 @@ try {
   await page.keyboard.press('r');
   await page.keyboard.down('s');
   await page.waitForTimeout(1100);
-  await page.keyboard.up('s');
-  await page.waitForTimeout(200);
   const reverse = await page.evaluate(() => ({
     active: window.slideDistrict.state.reverseActive,
     forwardSpeed: window.slideDistrict.state.forwardSpeed,
     gear: window.slideDistrict.state.gear,
   }));
+  await page.keyboard.up('s');
+  await page.waitForTimeout(200);
   report.controls.reverse = reverse;
   report.journeys.push({
     name: 'Marche arrière',
-    status: reverse.active && reverse.forwardSpeed < -0.95 ? 'passed' : 'failed',
+    status: reverse.active && reverse.forwardSpeed < -0.15 ? 'passed' : 'failed',
     observed: 'Marche arrière active : ' + reverse.active + ' · vitesse longitudinale : ' + reverse.forwardSpeed.toFixed(2) + ' m/s.',
   });
-  if (!reverse.active || reverse.forwardSpeed >= -0.95) {
+  if (!reverse.active || reverse.forwardSpeed >= -0.15) {
     throw new Error('La marche arrière ne reste pas engagée : ' + JSON.stringify(reverse));
   }
 

@@ -23,6 +23,9 @@ export const SHINJUKU_TILESETS = Object.freeze({
 const REQUIRED_LAYERS = ['buildings', 'roads'];
 const OPTIONAL_LAYERS = ['vegetation', 'streetFurniture'];
 const radians = (degrees) => degrees * Math.PI / 180;
+const EARTH_CIRCUMFERENCE = 40075016.68557849;
+const ORTHO_ZOOM = 18;
+const ORTHO_RADIUS = 2;
 const waitFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 function layerLabel(id) {
@@ -49,6 +52,25 @@ export class ShinjukuWorld {
     this.layers = new Map();
     this.loadedModels = { buildings: 0, roads: 0, vegetation: 0, streetFurniture: 0 };
     this.failedLayers = new Map();
+    // PLATEAU Tokyo 23 wards aerial orthophotos, 2023. 5x5 viewport cache
+    // at z18 (~0.5 m/px) follows the car instead of downloading a city-sized atlas.
+    this.orthoZoom = ORTHO_ZOOM;
+    this.orthoRadius = ORTHO_RADIUS;
+    this.orthoTiles = new Map();
+    this.orthoPending = new Set();
+    this.orthoDesired = new Set();
+    this.orthoFailed = false;
+    this.orthoCenterKey = '';
+    this.orthoLoader = new THREE.TextureLoader();
+    this.orthoLoader.setCrossOrigin('anonymous');
+    this.orthoLatitudeScale = Math.cos(radians(SHINJUKU_ORIGIN.latitude));
+    this.orthoTileSize = (EARTH_CIRCUMFERENCE / (2 ** this.orthoZoom)) * this.orthoLatitudeScale;
+    this.orthoGeometry = new THREE.PlaneGeometry(this.orthoTileSize, this.orthoTileSize);
+    this.orthoGroup = new THREE.Group();
+    this.orthoGroup.name = 'plateau-tokyo-2023-aerial-ground-imagery';
+    this.scene.add(this.orthoGroup);
+    this.orthoOriginX = SHINJUKU_ORIGIN.longitude / 360 * EARTH_CIRCUMFERENCE;
+    this.orthoOriginNorth = Math.log(Math.tan(Math.PI / 4 + radians(SHINJUKU_ORIGIN.latitude) / 2)) * (EARTH_CIRCUMFERENCE / (2 * Math.PI));
     this.chunks = new Map();
     this.spawnPoint = { x: 0, z: 0, yaw: 0 };
     this.collisionSequence = 0;
@@ -126,6 +148,96 @@ export class ShinjukuWorld {
       layer.tiles.setResolutionFromRenderer(this.camera, this.renderer);
       layer.tiles.update();
     }
+    this.updateOrthophotos();
+  }
+
+  updateOrthophotos() {
+    if (this.disposed || !this.orthoGroup) return;
+    const n = 2 ** this.orthoZoom;
+    // ReorientationPlugin uses local X west and local Z north.
+    const mercatorX = this.orthoOriginX - this.camera.position.x / this.orthoLatitudeScale;
+    const northing = this.orthoOriginNorth + this.camera.position.z / this.orthoLatitudeScale;
+    const centerX = Math.floor((mercatorX / EARTH_CIRCUMFERENCE + 0.5) * n);
+    const centerY = Math.floor((0.5 - northing / EARTH_CIRCUMFERENCE) * n);
+    const centerKey = `${centerX}/${centerY}`;
+    if (centerKey === this.orthoCenterKey) return;
+    this.orthoCenterKey = centerKey;
+
+    const desired = new Set();
+    for (let dy = -this.orthoRadius; dy <= this.orthoRadius; dy++) {
+      for (let dx = -this.orthoRadius; dx <= this.orthoRadius; dx++) {
+        const tileX = centerX + dx;
+        const tileY = centerY + dy;
+        if (tileX < 0 || tileY < 0 || tileX >= n || tileY >= n) continue;
+        const key = `${this.orthoZoom}/${tileX}/${tileY}`;
+        desired.add(key);
+      }
+    }
+    this.orthoDesired = desired;
+
+    for (const [key, entry] of this.orthoTiles) {
+      if (desired.has(key)) continue;
+      this.orthoGroup.remove(entry.mesh);
+      entry.material.map?.dispose();
+      entry.material.dispose();
+      this.orthoTiles.delete(key);
+    }
+
+    for (const key of desired) {
+      if (this.orthoTiles.has(key) || this.orthoPending.has(key)) continue;
+      this.loadOrthophotoTile(key);
+    }
+  }
+
+  loadOrthophotoTile(key) {
+    if (this.disposed || this.orthoPending.has(key)) return;
+    const [zoomText, xText, yText] = key.split('/');
+    const zoom = Number(zoomText);
+    const tileX = Number(xText);
+    const tileY = Number(yText);
+    const n = 2 ** zoom;
+    const projectedTileSize = EARTH_CIRCUMFERENCE / n;
+    const mercatorX = ((tileX + 0.5) / n - 0.5) * EARTH_CIRCUMFERENCE;
+    const northing = (0.5 - (tileY + 0.5) / n) * EARTH_CIRCUMFERENCE;
+    const localX = -(mercatorX - this.orthoOriginX) * this.orthoLatitudeScale;
+    const localZ = (northing - this.orthoOriginNorth) * this.orthoLatitudeScale;
+    const url = `https://api.plateauview.mlit.go.jp/tiles/plateau-ortho-2023/${zoom}/${tileX}/${tileY}.png`;
+    this.orthoPending.add(key);
+    this.orthoLoader.load(url, (texture) => {
+      this.orthoPending.delete(key);
+      if (this.disposed || !this.orthoDesired.has(key)) {
+        texture.dispose();
+        return;
+      }
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      texture.generateMipmaps = true;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      const material = new THREE.MeshBasicMaterial({
+        map: texture,
+        side: THREE.DoubleSide,
+        depthWrite: true,
+        toneMapped: false,
+      });
+      const mesh = new THREE.Mesh(this.orthoGeometry, material);
+      mesh.name = `plateau-ortho-2023-${tileX}-${tileY}`;
+      mesh.position.set(localX, -0.82, localZ);
+      mesh.rotation.x = Math.PI / 2;
+      mesh.frustumCulled = true;
+      this.orthoGroup.add(mesh);
+      this.orthoTiles.set(key, { mesh, material });
+    }, undefined, (error) => {
+      this.orthoPending.delete(key);
+      if (!this.orthoFailed && !this.disposed) {
+        this.orthoFailed = true;
+        this.diagnostics.fallback(
+          'shinjuku-orthophoto',
+          'Photographies aériennes · PLATEAU 2023',
+          error?.message || 'Le service d’orthophotos est indisponible ; le modèle 3D des bâtiments et des routes reste actif.'
+        );
+      }
+    });
   }
 
   setQuality(profile) {
@@ -332,6 +444,16 @@ export class ShinjukuWorld {
       layer.tiles.dispose();
     }
     this.layers.clear();
+    for (const entry of this.orthoTiles.values()) {
+      this.orthoGroup.remove(entry.mesh);
+      entry.material.map?.dispose();
+      entry.material.dispose();
+    }
+    this.orthoTiles.clear();
+    this.orthoPending.clear();
+    this.orthoDesired.clear();
+    this.orthoGeometry.dispose();
+    this.scene.remove(this.orthoGroup);
     this.boundaryLine.geometry.dispose();
     this.boundaryLine.material.dispose();
     this.scene.remove(this.boundaryLine);

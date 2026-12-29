@@ -98,7 +98,7 @@ export class Game {
       code:'JPN / 2025',
       kicker:'NISHI-SHINJUKU → KABUKICHO',
       name:'SHINJUKU · TOKYO',
-      detail:'Bâtiments, voirie et mobilier issus du modèle 3D officiel du quartier.',
+      detail:'Modèle 3D officiel 2025 + orthophotos aériennes 2023 · PLATEAU / MLIT.',
     };
     $('world-preview-code').textContent = district.code;
     $('world-preview-kicker').textContent = district.kicker;

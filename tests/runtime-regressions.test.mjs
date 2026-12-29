@@ -104,3 +104,15 @@ test('la partie ne présente plus les anciennes villes fictives ni le trafic sur
   assert.doesNotMatch(source, /new WorldStreamer/);
   assert.doesNotMatch(source, /new TrafficSystem/);
 });
+
+test('le fond aérien réel PLATEAU 2023 est chargé en 25 tuiles glissantes autour de la voiture', () => {
+  assert.match(shinjukuWorld, /plateau-ortho-2023/);
+  assert.match(shinjukuWorld, /const ORTHO_ZOOM = 18/);
+  assert.match(shinjukuWorld, /const ORTHO_RADIUS = 2/);
+  assert.match(shinjukuWorld, /this\.orthoLatitudeScale/);
+  assert.match(shinjukuWorld, /this\.orthoDesired/);
+  assert.match(shinjukuWorld, /this\.orthoLoader\.load/);
+  assert.match(shinjukuWorld, /texture\.colorSpace = THREE\.SRGBColorSpace/);
+  assert.match(shinjukuWorld, /this\.orthoGroup\.remove/);
+  assert.match(shinjukuWorld, /this\.orthoGeometry\.dispose/);
+});

@@ -154,7 +154,7 @@ test('le modèle importé transmet ses vrais pivots de roues à la physique apr�
   assert.match(car, /getWorldPosition\(new THREE\.Vector3\(\)\)/);
   assert.match(car, /this\.group\.worldToLocal\(position\)/);
   assert.match(car, /getWheelLayout\(\)/);
-  assert.match(game, /onModelChanged:\(vehicle\)=>\{if\(this\.car===vehicle\)this\.syncCarGeometryToPhysics\(vehicle\);\}/);
+  assert.match(game, /onModelChanged:\(vehicle\)=>\{if\(this\.car===vehicle\)\{this\.syncCarGeometryToPhysics\(vehicle\);this\.updateGaragePanelControls\(\);\}\}/);
   assert.match(game, /setVehicleWheelLayout\(this\.state,car\.getWheelLayout/);
 });
 

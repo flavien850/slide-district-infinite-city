@@ -108,3 +108,11 @@ URL attendue après publication : `https://flavien850.github.io/slide-district-i
 Les tests automatisés couvrent la physique, les collisions, les dégâts, les régressions de chargement, l'installateur ZIP/PBR, les nouvelles façades, les décors de ville, les détails de circuit et le mapping des commandes (67 tests passent dans la dernière vérification). Ils ne remplacent pas un test visuel sur chaque GPU. Le build de production doit être exécuté sur la machine cible ou dans GitHub Actions après installation de Three.js et Vite.
 
 La carrosserie endommagée utilise une déformation de sommets stylisée, pas une simulation d'éléments finis. Les reflets utilisent PMREM/HDRI et matériaux humides, pas du ray tracing. Les faisceaux sont des couches transparentes approximant la diffusion volumétrique, pas une simulation volumétrique physique. Les modèles importés sont combinés à la géométrie procédurale et à l'instanciation : le jeu gagne en richesse visuelle, mais ne prétend pas encore au photoréalisme AAA.
+
+
+### Circuits, circulation et sensations de conduite
+- Quatre tracés sélectionnables : Tokyo Expressway, Paris Ring, Los Angeles Grand Prix et Alpine Touge. Le choix du circuit synchronise la ville, le point de départ et la mini-carte.
+- Collisions entre le joueur et le trafic avec boîtes orientées, séparation des carrosseries, échange d'impulsion et dégâts selon la vitesse d'impact.
+- Sept silhouettes de secours pour les voitures du garage et sept profils de trafic (berline, compacte, taxi, fourgon, bus, moto et coupé).
+- Traînées périphériques progressives et champ de vision dynamique pour mieux ressentir la vitesse.
+- Repères 3D de quartier : passerelle piétonne à Shinjuku, terrasse de café à Paris, station-service à Los Angeles et falaises rocheuses alpines.

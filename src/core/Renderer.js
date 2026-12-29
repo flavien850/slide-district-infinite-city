@@ -107,10 +107,10 @@ export class GameRenderer {
     // Auto starts conservatively on Chromebooks / low-memory devices so the
     // first scene does not allocate expensive shadows and bloom by default.
     if (q === 'auto') q = lowDevice ? 'low' : 'balanced';
-    if (q === 'low') return { name: 'ÉCONOMIE', pixelRatio: 0.85, antialias: false, shadows: false, shadowSize: 512, bloom: false, bloomStrength: 0, renderScale: 0.78, far: 270, pedestrians: 8, traffic: 3 };
-    if (q === 'high') return { name: 'ÉLEVÉ', pixelRatio: 1.45, antialias: true, shadows: true, shadowSize: 1536, bloom: true, bloomStrength: 0.52, renderScale: 1, far: 620, pedestrians: 30, traffic: 8 };
-    if (q === 'ultra') return { name: 'ULTRA', pixelRatio: 1.7, antialias: true, shadows: true, shadowSize: 2048, bloom: true, bloomStrength: 0.68, renderScale: 1, far: 690, pedestrians: 36, traffic: 10 };
-    return { name: 'ÉQUILIBRÉ', pixelRatio: 1.12, antialias: false, shadows: true, shadowSize: 768, bloom: true, bloomStrength: 0.25, renderScale: 0.9, far: 390, pedestrians: 16, traffic: 5 };
+    if (q === 'low') return { name: 'ÉCONOMIE', pixelRatio: 0.85, antialias: false, shadows: false, shadowSize: 512, bloom: false, bloomStrength: 0, renderScale: 0.78, far: 270, pedestrians: 8, traffic: 4 };
+    if (q === 'high') return { name: 'ÉLEVÉ', pixelRatio: 1.45, antialias: true, shadows: true, shadowSize: 1536, bloom: true, bloomStrength: 0.52, renderScale: 1, far: 620, pedestrians: 30, traffic: 11 };
+    if (q === 'ultra') return { name: 'ULTRA', pixelRatio: 1.7, antialias: true, shadows: true, shadowSize: 2048, bloom: true, bloomStrength: 0.68, renderScale: 1, far: 690, pedestrians: 36, traffic: 14 };
+    return { name: 'ÉQUILIBRÉ', pixelRatio: 1.12, antialias: false, shadows: true, shadowSize: 768, bloom: true, bloomStrength: 0.25, renderScale: 0.9, far: 390, pedestrians: 16, traffic: 7 };
   }
 
   setupLights() {

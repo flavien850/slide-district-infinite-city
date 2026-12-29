@@ -122,3 +122,11 @@ test('le circuit urbain est une boucle continue avec surface et barrières physi
   assert.ok(world.includes("type:'circuit-safety-barrier'"));
   assert.ok(world.includes('if(this.mode===\'circuit\')'));
 });
+
+
+test('la ville 3D est aussi générée derrière la voiture dans le menu principal', async () => {
+  const game = await read('src/core/Game.js');
+  assert.ok(game.includes('this.menuPreviewWorld=this.world'));
+  assert.ok(game.includes('this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z)'));
+  assert.ok(game.includes('if(this.menuPreviewWorld===this.world && this.menuPreviewPromise)await this.menuPreviewPromise'));
+});

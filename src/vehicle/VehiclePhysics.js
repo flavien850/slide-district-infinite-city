@@ -51,10 +51,11 @@ export function mapSteeringInput({ left = false, right = false, axis = 0, invert
 // The shared brake pedal must slow the car in either direction. Reverse is
 // engaged only after the vehicle has nearly stopped, preventing S from
 // accelerating a car that is already rolling backwards.
-export function resolveBrakeAndReverse({ brake = 0, speed = 0, reverseThreshold = 0.95 } = {}) {
+export function resolveBrakeAndReverse({ brake = 0, speed = 0, reverseActive = false, reverseThreshold = 0.95 } = {}) {
   const pedal = clamp(brake, 0, 1);
   const velocity = Number.isFinite(speed) ? Math.max(0, speed) : 0;
-  if (pedal > 0 && velocity < reverseThreshold) return { brake: 0, reverse: pedal };
+  // Keep reverse selected while S is held, even after crossing the low-speed threshold.
+  if (pedal > 0 && (reverseActive || velocity < reverseThreshold)) return { brake: 0, reverse: pedal };
   return { brake: pedal, reverse: 0 };
 }
 

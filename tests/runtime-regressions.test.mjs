@@ -203,3 +203,26 @@ test('le projet possède un vrai smoke test Chromium sans navigateur TinyFish', 
   assert.ok(browserTest.includes('chromium.launch'));
   assert.ok(browserTest.includes('BROWSER_QA_IMAGE_GAMEPLAY='));
 });
+
+
+test('les tuiles officielles PLATEAU sont décompressées avec Draco embarqué localement', async () => {
+  const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  const decoderScript = await readFile(new URL('../scripts/copy-draco-decoders.mjs', import.meta.url), 'utf8');
+  assert.match(shinjukuWorld, /new DRACOLoader\(\)/);
+  assert.match(shinjukuWorld, /new GLTFExtensionsPlugin\(/);
+  assert.match(shinjukuWorld, /dracoLoader: this\.dracoLoader/);
+  assert.match(shinjukuWorld, /autoDispose: false/);
+  assert.match(shinjukuWorld, /setDecoderPath\(import\.meta\.env\.BASE_URL \+ 'draco\/gltf\/'\)/);
+  assert.match(shinjukuWorld, /this\.dracoLoader\?\.dispose\(\)/);
+  assert.ok(decoderScript.includes('draco_decoder.wasm'));
+  assert.ok(decoderScript.includes('draco_wasm_wrapper.js'));
+  assert.equal(packageJson.scripts.prebuild, 'node scripts/copy-draco-decoders.mjs');
+  assert.equal(packageJson.scripts.predev, 'node scripts/copy-draco-decoders.mjs');
+});
+
+test('la commande S reste en marche arrière tant que reverseActive est vrai', async () => {
+  const physics = await readFile(new URL('../src/vehicle/VehiclePhysics.js', import.meta.url), 'utf8');
+  assert.match(physics, /reverseActive = false/);
+  assert.match(physics, /reverseActive \|\| velocity < reverseThreshold/);
+  assert.match(game, /reverseActive: this\.state\?\.reverseActive \?\? false/);
+});

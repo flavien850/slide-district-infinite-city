@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, getWheelContactLayout, setVehicleWheelLayout } from '../src/vehicle/VehiclePhysics.js';
+import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, getWheelContactLayout, setVehicleWheelLayout, resolveBrakeAndReverse } from '../src/vehicle/VehiclePhysics.js';
 
 const run = (input, seconds = 4, surface = {}) => {
   const s = createVehicleState({ mass: 1320, maxTorque: 470, drive: 'RWD' });
@@ -95,4 +95,17 @@ test('la physique prend les positions de roues exactes du modèle GLB mis à l�
   assert.equal(layout[0].z, 1.205);
   assert.equal(layout[2].z, -1.205);
   assert.equal(setVehicleWheelLayout(state, [{ x: 0, z: 0 }]), false);
+});
+
+
+test('la marche arrière reste engagée à vitesse supérieure au seuil tant que S est maintenu', () => {
+  const s = createVehicleState({ mass: 1320, maxTorque: 470, drive: 'RWD' });
+  const dt = 1 / 120;
+  for (let i = 0; i < 240; i++) {
+    const mode = resolveBrakeAndReverse({ brake: 1, speed: s.speed, reverseActive: s.reverseActive });
+    stepVehiclePhysics(s, { throttle: 0, brake: mode.brake, reverse: mode.reverse, steer: 0, handbrake: 0 }, dt, {});
+    integrateVehiclePosition(s, dt);
+  }
+  assert.ok(s.reverseActive);
+  assert.ok(s.forwardSpeed < -0.95, 'la voiture doit réellement accélérer en marche arrière');
 });

@@ -33,6 +33,7 @@ const game = await readFile('src/core/Game.js', 'utf8');
 const damage = await readFile('src/vehicle/VehicleDamage.js', 'utf8');
 const car = await readFile('src/vehicle/CarModel.js', 'utf8');
 const installer = await readFile('scripts/download-assets.mjs', 'utf8');
+const dracoInstaller = await readFile('scripts/copy-draco-decoders.mjs', 'utf8');
 const traffic = await readFile('src/world/TrafficSystem.js', 'utf8');
 const renderer = await readFile('src/core/Renderer.js', 'utf8');
 const assets = JSON.parse(await readFile('assets.json', 'utf8'));
@@ -64,6 +65,8 @@ const requiredChecks = [
   [shinjukuWorld.includes('plateau-ortho-2023') && shinjukuWorld.includes('ORTHO_ZOOM = 18') && shinjukuWorld.includes('ORTHO_RADIUS = 2'), 'orthophotos aériennes officielles PLATEAU 2023 en tuiles mobiles'],
   [shinjukuWorld.includes('createFallbackStartStreet') && shinjukuWorld.includes('timeoutMs = 6500') && game.includes('setInterval(()=>{'), 'démarrage non bloquant avec progression visible et rue locale de secours'],
   [packageData.devDependencies?.playwright === '1.66.1' && packageData.scripts?.['test:browser'] === 'node scripts/browser-smoke.mjs', 'smoke test Chromium intégré au projet'],
+  [shinjukuWorld.includes('GLTFExtensionsPlugin') && shinjukuWorld.includes('new DRACOLoader()') && shinjukuWorld.includes("draco/gltf/"), 'décompression Draco des tuiles urbaines'],
+  [packageData.scripts?.prebuild === 'node scripts/copy-draco-decoders.mjs' && packageData.scripts?.predev === 'node scripts/copy-draco-decoders.mjs' && dracoInstaller.includes('draco_decoder.wasm'), 'décodeurs Draco locaux copiés avant dev et build'],
   [game.includes('new ShinjukuWorld') && !game.includes('new WorldStreamer'), 'bascule sur le quartier réel'],
   [!game.includes('this.traffic') && !game.includes('new TrafficSystem') && game.includes('new ShinjukuWorld'), 'aucun trafic fictif et monde Shinjuku actif'],
   [assets.buildings?.some((item) => item.id === 'japanese-school-street') && assets.street_props?.some((item) => item.id === 'izakaya-alley'), 'scènes urbaines Tokyo CC0'],

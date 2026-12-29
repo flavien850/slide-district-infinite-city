@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { TilesRenderer } from '3d-tiles-renderer/three';
-import { ReorientationPlugin } from '3d-tiles-renderer/three/plugins';
+import { GLTFExtensionsPlugin, ReorientationPlugin } from '3d-tiles-renderer/three/plugins';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
 
 // Shinjuku-ku, Tokyo: national 3D city model (Project PLATEAU (MLIT), Shinjuku-ku 2025. Attribution: Project PLATEAU / Ministry of Land, Infrastructure, Transport and Tourism (MLIT).
@@ -53,6 +54,9 @@ export class ShinjukuWorld {
     this.usingFallback = false;
     this.fallbackGroup = null;
     this.fallbackRoadMaterial = null;
+    this.dracoLoader = new DRACOLoader();
+    this.dracoLoader.setDecoderPath(import.meta.env.BASE_URL + 'draco/gltf/');
+    this.dracoLoader.preload();
     this.layers = new Map();
     this.loadedModels = { buildings: 0, roads: 0, vegetation: 0, streetFurniture: 0 };
     this.failedLayers = new Map();
@@ -127,6 +131,12 @@ export class ShinjukuWorld {
       this.diagnostics.start('shinjuku-' + id, label, 'Connexion au catalogue officiel PLATEAU · ' + (required ? 'couche indispensable' : 'détail complémentaire') + '.');
       try {
         const tiles = new TilesRenderer(url);
+        // PLATEAU's B3DM tiles contain Draco-compressed glTF geometry.
+        // One decoder is shared by the city's four streamed layers.
+        tiles.registerPlugin(new GLTFExtensionsPlugin({
+          dracoLoader: this.dracoLoader,
+          autoDispose: false,
+        }));
         tiles.registerPlugin(new ReorientationPlugin(origin));
         tiles.setCamera(this.camera);
         tiles.setResolutionFromRenderer(this.camera, this.renderer);
@@ -664,6 +674,7 @@ export class ShinjukuWorld {
       layer.tiles.dispose();
     }
     this.layers.clear();
+    this.dracoLoader?.dispose();
     for (const entry of this.orthoTiles.values()) {
       this.orthoGroup.remove(entry.mesh);
       entry.material.map?.dispose();

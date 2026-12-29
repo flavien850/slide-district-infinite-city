@@ -87,15 +87,17 @@ test('le modèle importé conserve un aileron arrière lorsqu il est absent du G
   assert.ok(car.includes('interior|lamp|light|headlamp|exhaust|carbon|spoiler|wing|brake|disc'));
 });
 
-test('S freine la voiture même lorsqu elle roule déjà en marche arrière', () => {
+test('S freine en marche avant, puis garde la marche arrière tant que la touche est maintenue', () => {
   assert.deepEqual(resolveBrakeAndReverse({ brake: 1, speed: 5 }), { brake: 1, reverse: 0 });
   assert.deepEqual(resolveBrakeAndReverse({ brake: 1, speed: 0.4 }), { brake: 0, reverse: 1 });
+  assert.deepEqual(resolveBrakeAndReverse({ brake: 1, speed: 5, reverseActive: true }), { brake: 0, reverse: 1 });
+  assert.deepEqual(resolveBrakeAndReverse({ brake: 0, speed: 0, reverseActive: true }), { brake: 0, reverse: 0 });
   assert.deepEqual(resolveBrakeAndReverse({ brake: 0, speed: 0 }), { brake: 0, reverse: 0 });
 });
 
 test('la lecture des commandes utilise la vitesse totale pour gérer frein et marche arrière', async () => {
   const game = await read('src/core/Game.js');
-  assert.ok(game.includes('resolveBrakeAndReverse({ brake, speed: this.state?.speed ?? 0 })'));
+  assert.ok(game.includes('reverseActive: this.state?.reverseActive ?? false'));
   assert.ok(game.includes('return {throttle,brake,reverse,steer,handbrake}'));
   assert.ok(game.includes("this.state.reverseActive?'R':this.state.gear"));
 });

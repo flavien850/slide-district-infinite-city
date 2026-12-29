@@ -366,7 +366,11 @@ export class Game {
 
     // Brake while moving in either direction; engage reverse only once the
     // vehicle is almost stopped so holding S while reversing slows the car.
-    const brakeMode = resolveBrakeAndReverse({ brake, speed: this.state?.speed ?? 0 });
+    const brakeMode = resolveBrakeAndReverse({
+      brake,
+      speed: this.state?.speed ?? 0,
+      reverseActive: this.state?.reverseActive ?? false,
+    });
     brake = brakeMode.brake;
     const reverse = brakeMode.reverse;
     if (reverse > 0) throttle = 0;

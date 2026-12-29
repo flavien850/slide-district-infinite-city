@@ -104,6 +104,7 @@ try {
 
   await page.locator('#start-game').click();
   await page.waitForFunction(() => Boolean(window.slideDistrict?.started), { timeout: 25000 });
+  await page.waitForFunction(() => Boolean(window.slideDistrict?.world?.realDataReady), { timeout: 35000 }).catch(() => {});
   await page.waitForTimeout(800);
   const scene = await page.evaluate(() => {
     const game = window.slideDistrict;
@@ -132,6 +133,12 @@ try {
   report.world = safeJSON(scene);
   if (!scene.started || !scene.worldReady || scene.canvas.clientWidth === 0 || scene.canvas.clientHeight === 0 || !scene.webgl2) {
     throw new Error('La scène jouable ne s’est pas initialisée correctement : ' + JSON.stringify(scene));
+  }
+  if (!scene.realDataReady) {
+    throw new Error('Le monde PLATEAU réel n’est toujours pas chargé après 35 s : ' + JSON.stringify(scene.failedLayers));
+  }
+  if (consoleErrors.some((message) => /No DRACOLoader instance provided/.test(message))) {
+    throw new Error('Le chargeur Draco manque encore pour les tuiles PLATEAU.');
   }
   report.journeys.push({
     name: 'Démarrage de partie',
@@ -193,9 +200,12 @@ try {
   report.controls.reverse = reverse;
   report.journeys.push({
     name: 'Marche arrière',
-    status: reverse.active && reverse.forwardSpeed < -0.15 ? 'passed' : 'warning',
+    status: reverse.active && reverse.forwardSpeed < -0.95 ? 'passed' : 'failed',
     observed: 'Marche arrière active : ' + reverse.active + ' · vitesse longitudinale : ' + reverse.forwardSpeed.toFixed(2) + ' m/s.',
   });
+  if (!reverse.active || reverse.forwardSpeed >= -0.95) {
+    throw new Error('La marche arrière ne reste pas engagée : ' + JSON.stringify(reverse));
+  }
 
   await page.locator('#garage-open').click();
   await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), { timeout: 5000 });

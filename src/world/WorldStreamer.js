@@ -1271,7 +1271,7 @@ export class WorldStreamer {
 
   disposeChunk(chunk) {
     this.scene.remove(chunk.group);
-    chunk.group.traverse((o)=>{ if(o.isMesh && o.geometry && !o.userData.assetShared && !Object.values(this.geos).includes(o.geometry)) o.geometry.dispose(); if(o.isMesh && o.material && !o.userData.assetShared && !Object.values(this.materials).includes(o.material)){ if(Array.isArray(o.material))o.material.forEach(m=>{m.map?.dispose();m.dispose();}); else {o.material.map?.dispose();o.material.dispose();} } });
+    chunk.group.traverse((o)=>{ const renderable=o.isMesh||o.isLine||o.isLineSegments; if(renderable && o.geometry && !o.userData.assetShared && !Object.values(this.geos).includes(o.geometry)) o.geometry.dispose(); if(renderable && o.material && !o.userData.assetShared && !Object.values(this.materials).includes(o.material)){ if(Array.isArray(o.material))o.material.forEach(m=>{m.map?.dispose();m.dispose();}); else {o.material.map?.dispose();o.material.dispose();} } });
   }
 
   dispose() {

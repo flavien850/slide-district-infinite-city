@@ -74,6 +74,9 @@ Depuis le menu, ouvre « Voir le chargement et les erreurs ». Chaque étape don
 - HDRI/PMREM et reflets environnementaux ; les matériaux asphaltés renforcent rugosité, métal et clearcoat sous la pluie.
 - Bloom réglé selon le jour, le crépuscule, la nuit et la pluie ; étalonnage colorimétrique cinématographique avec ombres froides, hautes lumières chaudes et vignettage léger.
 - Faisceaux nocturnes à deux couches transparentes instanciées pour une diffusion volumétrique légère, sans coût de véritables volumes 3D.
+- Façades de ville soulignées par des bandes néon instanciées ; l'intensité des fenêtres et des néons suit le cycle jour/nuit.
+- Pluie composée de traînées inclinées, avec densité adaptée au profil graphique ; fumée de pneus avec transparence et dissipation calculées pour chaque particule.
+- Caméra de poursuite avec légère translation latérale et inclinaison contrôlée pendant les grandes dérives.
 - Piétons, voitures, bus, taxis, fourgons, motos, chantiers, rampes, barrières et mobilier urbain.
 - Cycle jour/coucher de soleil/nuit et météo sèche/pluie.
 

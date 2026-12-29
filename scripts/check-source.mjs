@@ -32,6 +32,7 @@ const damage = await readFile('src/vehicle/VehicleDamage.js', 'utf8');
 const car = await readFile('src/vehicle/CarModel.js', 'utf8');
 const installer = await readFile('scripts/download-assets.mjs', 'utf8');
 const traffic = await readFile('src/world/TrafficSystem.js', 'utf8');
+const renderer = await readFile('src/core/Renderer.js', 'utf8');
 const assets = JSON.parse(await readFile('assets.json', 'utf8'));
 
 const requiredChecks = [
@@ -47,6 +48,11 @@ const requiredChecks = [
   [!installer.includes('mint.gg') && !world.includes('mint.gg') && !traffic.includes('mint.gg'), 'absence de liens de téléchargement non vérifiés'],
   [assets.cars?.length >= 7 && assets.buildings?.length >= 1 && assets.street_props?.length >= 2, 'catalogue 3D organisé'],
   [assets.environment?.some((item) => item.id === 'asphalt030-photogrammetry' && item.license === 'CC0-1.0'), 'catalogue PBR photogrammétrique CC0'],
+  [assets.street_props?.length >= 2, 'catalogue accessoires urbains'],
+  [installer.includes('double-decker-bus.glb') && installer.includes('platform-shelter.glb') && installer.includes('recycling-station.glb'), 'nouveaux modèles 3D de transport et de mobilier'],
+  [traffic.includes('double-decker-bus.glb'), 'autobus à impériale dans le trafic'],
+  [world.includes('volumetric-street-light-soft-scatter') && world.includes('this.materials.volumetricSoft.opacity'), 'seconde couche volumétrique nocturne'],
+  [renderer.includes("if (q === 'ultra')") && renderer.includes('glowFactor') && renderer.includes('uniform float wetness;'), 'profil Ultra et étalonnage cinéma adaptatif'],
   [assets.surfaces?.length >= 5 && assets.surfaces.every((item) => item.license === 'CC0-1.0'), 'cinq nouvelles séries PBR CC0'],
   [assets.buildings?.some((item) => item.id === 'japanese-school-street') && assets.street_props?.some((item) => item.id === 'izakaya-alley'), 'scènes urbaines Tokyo CC0'],
 ];

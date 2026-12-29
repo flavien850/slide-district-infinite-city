@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           cat SLIDE_DISTRICT_SOURCE.part*.b64 | base64 --decode > SLIDE_DISTRICT_SOURCE.tar.xz
-          tar -tJf SLIDE_DISTRICT_SOURCE.tar.xz | head -n 8
+          tar -tJf SLIDE_DISTRICT_SOURCE.tar.xz
           tar -xJf SLIDE_DISTRICT_SOURCE.tar.xz --strip-components=1 -C .
           rm -f SLIDE_DISTRICT_SOURCE.part*.b64 SLIDE_DISTRICT_SOURCE.tar.xz
           test -f package.json

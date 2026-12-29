@@ -12,9 +12,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // Physical input convention for SLIDE DISTRICT: left produces a negative wheel
 // angle and right a positive one. The previous build sent these signs backwards.
-export function mapSteeringInput({ left = false, right = false, axis = 0 } = {}) {
-  const keyboard = (left ? 1 : 0) - (right ? 1 : 0);
-  return clamp(keyboard - clamp(axis, -1, 1), -1, 1);
+export function mapSteeringInput({ left = false, right = false, axis = 0, inverted = true } = {}) {
+  const standard = (right ? 1 : 0) - (left ? 1 : 0) + clamp(axis, -1, 1);
+  return clamp(inverted ? -standard : standard, -1, 1);
 }
 
 // Smooth, saturating tyre curve inspired by the Magic Formula (not an OEM tyre fit).

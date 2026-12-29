@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -86,6 +87,13 @@ export class GameRenderer {
     this.scene.fog = new THREE.FogExp2(0x9ab5c5, 0.00028);
     this.camera = new THREE.PerspectiveCamera(67, window.innerWidth / window.innerHeight, 0.1, 6200);
     this.camera.position.set(0, 5, -12);
+    this.sky = new Sky();
+    this.sky.scale.setScalar(450000);
+    this.sky.material.depthWrite = false;
+    this.sky.frustumCulled = false;
+    this.skySunPosition = new THREE.Vector3(0, 1, 0);
+    this.sky.position.copy(this.camera.position);
+    this.scene.add(this.sky);
     this.clock = new THREE.Clock();
     this.elapsed = 0;
     this.composer = null;
@@ -100,12 +108,11 @@ export class GameRenderer {
   }
 
   resolveQuality(q) {
-    const memory = navigator.deviceMemory || 4;
-    const cores = navigator.hardwareConcurrency || 4;
-    const chromeOS = /CrOS|Chromebook/i.test(navigator.userAgent);
-    const lowDevice = memory <= 4 || cores <= 4 || chromeOS;
-    // Auto starts conservatively on Chromebooks / low-memory devices so the
-    // first scene does not allocate expensive shadows and bloom by default.
+    const memory = navigator.deviceMemory || 8;
+    const cores = navigator.hardwareConcurrency || 8;
+    const lowDevice = memory <= 4 || cores <= 4;
+    // Use measured memory and CPU capacity, not the operating-system brand.
+    // Modern Chromebooks can have enough GPU/CPU headroom for balanced rendering.
     if (q === 'auto') q = lowDevice ? 'low' : 'balanced';
     if (q === 'low') return { name: 'ÉCONOMIE', pixelRatio: 0.85, antialias: false, shadows: false, shadowSize: 512, bloom: false, bloomStrength: 0, renderScale: 0.78, far: 270, pedestrians: 8, traffic: 4 };
     if (q === 'high') return { name: 'ÉLEVÉ', pixelRatio: 1.45, antialias: true, shadows: true, shadowSize: 1536, bloom: true, bloomStrength: 0.52, renderScale: 1, far: 620, pedestrians: 30, traffic: 11 };
@@ -240,10 +247,23 @@ export class GameRenderer {
     const sky = new THREE.Color().setRGB(0.025 + day * 0.33 + dusk * 0.28, 0.045 + day * 0.49 + dusk * 0.12, 0.09 + day * 0.58 - dusk * 0.03);
     this.scene.background.copy(sky);
     this.scene.fog.color.copy(sky);
-    this.scene.fog.density = 0.0009 + night * 0.00078 + wet * 0.00034;
+    // Keep architectural silhouettes readable beyond the next intersection.
+    this.scene.fog.density = 0.00032 + night * 0.00024 + wet * 0.00018;
+    const solarPhase = ((time - 6) / 12) * Math.PI;
+    const sunElevation = Math.sin(solarPhase);
+    const sunPhi = Math.acos(THREE.MathUtils.clamp(sunElevation, -0.98, 0.98));
+    const sunTheta = THREE.MathUtils.degToRad(180 + (time - 12) * 15);
+    this.skySunPosition.setFromSphericalCoords(1, sunPhi, sunTheta);
+    const skyUniforms = this.sky.material.uniforms;
+    skyUniforms.sunPosition.value.copy(this.skySunPosition);
+    skyUniforms.turbidity.value = 2.4 + wet * 2.8 + dusk * 1.1;
+    skyUniforms.rayleigh.value = 2.2 + day * 0.9;
+    skyUniforms.mieCoefficient.value = 0.005 + wet * 0.002 + dusk * 0.001;
+    skyUniforms.mieDirectionalG.value = 0.82;
+    this.sky.position.copy(this.camera.position);
     this.sun.intensity = 0.06 + day * 3.1 + dusk * 0.85;
     this.sun.color.setRGB(1, 0.80 + day * 0.16, 0.62 + day * 0.34);
-    this.sun.position.set(-75, 15 + day * 120, 35);
+    this.sun.position.copy(this.skySunPosition).multiplyScalar(180);
     this.hemi.intensity = 0.12 + day * 1.25;
     this.hemi.color.set(0x9acfff); this.hemi.groundColor.set(0x282b33);
     this.fill.intensity = 0.12 + night * 0.24;
@@ -279,6 +299,7 @@ export class GameRenderer {
   }
 
   render() {
+    this.sky.position.copy(this.camera.position);
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
   }
@@ -296,6 +317,8 @@ export class GameRenderer {
     window.removeEventListener('resize', this.resizeHandler);
     this.composer?.dispose();
     this.renderer.dispose();
+    this.sky.geometry.dispose();
+    this.sky.material.dispose();
     this.environmentTexture?.dispose();
   }
 }

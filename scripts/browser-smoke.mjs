@@ -84,7 +84,7 @@ try {
     ],
   });
   report.browser = { version: browser.version(), engine: 'Chromium / Playwright' };
-  page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
+  page = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
   page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 600));
@@ -99,13 +99,15 @@ try {
   await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.slideDistrict?.world && window.slideDistrict?.renderer), { timeout: 30000 });
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 15000 });
-  await screenshot('menu', 28);
+  await page.locator('#quality-select').selectOption('high');
+  await screenshot('menu', 36);
   report.journeys.push({ name: 'Initialisation du moteur', status: 'passed', observed: 'WebGL, moteur de jeu et menu principal présents.' });
 
   await page.locator('#start-game').click();
   await page.waitForFunction(() => Boolean(window.slideDistrict?.started), { timeout: 25000 });
   await page.waitForFunction(() => Boolean(window.slideDistrict?.world?.realDataReady), { timeout: 35000 }).catch(() => {});
-  await page.waitForTimeout(800);
+  // Let high-LOD tiles settle before inspecting the final image.
+  await page.waitForTimeout(2600);
   const scene = await page.evaluate(() => {
     const game = window.slideDistrict;
     const canvas = document.querySelector('#game');
@@ -244,10 +246,10 @@ try {
     report.journeys.push({ name: 'Animation native des portes', status: 'not_tested', observed: 'Le modèle de secours ou une ressource sans animation est actif.' });
   }
 
-  await screenshot('garage', 36);
+  await screenshot('garage', 44);
   await page.locator('#garage button[data-close="garage"]').click();
-  await page.waitForTimeout(500);
-  await screenshot('gameplay', 28);
+  await page.waitForTimeout(650);
+  await screenshot('gameplay', 44);
 
   if (pageErrors.length) throw new Error('Erreurs JavaScript non gérées : ' + pageErrors.join(' | '));
   await writeFile(artifactDir + '/browser-report.json', JSON.stringify(safeJSON(report), null, 2));

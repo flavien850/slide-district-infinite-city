@@ -447,8 +447,8 @@ export class ShinjukuWorld {
   setQuality(profile) {
     this.quality = profile;
     const errorTarget = profile?.name === 'ÉCONOMIE' ? 24
-      : profile?.name === 'ÉQUILIBRÉ' ? 16
-      : profile?.name === 'ÉLEVÉ' ? 10 : 7;
+      : profile?.name === 'ÉQUILIBRÉ' ? 14
+      : profile?.name === 'ÉLEVÉ' ? 8 : 5;
     for (const layer of this.layers.values()) {
       layer.tiles.errorTarget = errorTarget;
     }

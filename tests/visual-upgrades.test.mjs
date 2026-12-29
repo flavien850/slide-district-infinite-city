@@ -157,3 +157,27 @@ test('les secteurs urbains génèrent 8 à 12 immeubles indépendants avec huit 
   assert.ok(source.includes('roofMass'));
   assert.ok(source.includes('h: h * 0.53'), 'tour secondaire plus basse dans le profil cour intérieure');
 });
+
+
+test('le monde réel utilise un ciel atmosphérique dynamique et un brouillard qui préserve les façades', async () => {
+  const renderer = await read('src/core/Renderer.js');
+  assert.ok(renderer.includes("from 'three/addons/objects/Sky.js'"));
+  assert.ok(renderer.includes('this.sky = new Sky()'));
+  assert.ok(renderer.includes('skyUniforms.sunPosition.value.copy(this.skySunPosition)'));
+  assert.ok(renderer.includes('skyUniforms.turbidity.value'));
+  assert.ok(renderer.includes('this.sky.position.copy(this.camera.position)'));
+  assert.ok(renderer.includes('0.00032 + night * 0.00024 + wet * 0.00018'));
+  assert.ok(renderer.includes('this.sky.geometry.dispose()'));
+});
+
+test('la qualité Auto se base sur les ressources mesurées et la capture QA vérifie le profil élevé', async () => {
+  const renderer = await read('src/core/Renderer.js');
+  const browser = await read('scripts/browser-smoke.mjs');
+  const html = await read('index.html');
+  assert.ok(renderer.includes('const lowDevice = memory <= 4 || cores <= 4'));
+  assert.equal(renderer.includes('const chromeOS ='), false);
+  assert.ok(browser.includes('width: 960, height: 540'));
+  assert.ok(browser.includes("selectOption('high')"));
+  assert.ok(browser.includes('high-LOD tiles settle'));
+  assert.ok(html.includes('Auto selon le matériel'));
+});

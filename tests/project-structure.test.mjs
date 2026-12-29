@@ -69,7 +69,9 @@ test('les commandes de lancement recompilent après installation des ressources 
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   const linux = await readFile(new URL('../run-linux.sh', import.meta.url), 'utf8');
   const windows = await readFile(new URL('../run-windows.bat', import.meta.url), 'utf8');
-  assert.equal(pkg.scripts['assets:install'], 'node scripts/download-assets.mjs && vite build');
+  assert.equal(pkg.scripts['assets:install'], 'node scripts/download-assets.mjs && node scripts/copy-draco-decoders.mjs && npm run build');
+  assert.equal(pkg.scripts.prebuild, 'node scripts/copy-draco-decoders.mjs');
+  assert.equal(pkg.scripts.predev, 'node scripts/copy-draco-decoders.mjs');
   assert.match(linux, /npm run build/);
   assert.match(linux, /npm run preview/);
   assert.match(windows, /npm run build/);

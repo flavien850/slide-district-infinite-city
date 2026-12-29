@@ -94,12 +94,15 @@ test('les faisceaux de lampadaires ont une couche volumétrique douce contrôlé
   assert.ok(world.includes('this.materials.volumetricSoft.opacity'));
 });
 
-test('la pluie améliore le clearcoat et les reflets des deux matériaux asphaltés', async () => {
-  const game = await read('src/core/Game.js');
-  assert.ok(game.includes('const roadMaterials=[this.world.materials.asphalt,this.world.materials.asphaltAlt]'));
-  assert.ok(game.includes('material.envMapIntensity=this.weather===\'rain\'?1.65:1.0'));
-});
 
+test('la météo humide pilote l’étalonnage cinéma du monde réel', async () => {
+  const game = await read('src/core/Game.js');
+  const renderer = await read('src/core/Renderer.js');
+  assert.ok(game.includes("const wet=this.weather==='rain'?.72:0"));
+  assert.ok(game.includes('this.renderer.updateLighting({time:this.time,wetness:wet,city:this.city})'));
+  assert.ok(renderer.includes('this.gradePass.uniforms.wetness.value = wet'));
+  assert.ok(renderer.includes('this.scene.environmentIntensity = 0.70 + day * 0.28 + night * 0.34 + wet * 0.22'));
+});
 
 test('la fumée de pneus possède une transparence indépendante et une vraie courbe de dissipation', async () => {
   const effects = await read('src/effects/DriftEffects.js');

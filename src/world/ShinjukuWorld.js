@@ -241,10 +241,10 @@ export class ShinjukuWorld {
     if (this.disposed || !this.ready) return false;
     this.collisionCooldown = Math.max(0, this.collisionCooldown - 1 / 120);
     const edge = PLAYABLE_HALF_EXTENT - 2.5;
-    if (state.x < -edge) return this.createCollision(state, 1, 0, Math.abs(state.vx), 'limite-du-quartier');
-    if (state.x > edge) return this.createCollision(state, -1, 0, Math.abs(state.vx), 'limite-du-quartier');
-    if (state.z < -edge) return this.createCollision(state, 0, 1, Math.abs(state.vz), 'limite-du-quartier');
-    if (state.z > edge) return this.createCollision(state, 0, -1, Math.abs(state.vz), 'limite-du-quartier');
+    if (state.x < -edge) { state.x = -edge; return this.createCollision(state, 1, 0, Math.abs(state.vx), 'limite-du-quartier'); }
+    if (state.x > edge) { state.x = edge; return this.createCollision(state, -1, 0, Math.abs(state.vx), 'limite-du-quartier'); }
+    if (state.z < -edge) { state.z = -edge; return this.createCollision(state, 0, 1, Math.abs(state.vz), 'limite-du-quartier'); }
+    if (state.z > edge) { state.z = edge; return this.createCollision(state, 0, -1, Math.abs(state.vz), 'limite-du-quartier'); }
     if (this.collisionCooldown > 0) return false;
 
     const buildings = this.layers.get('buildings')?.tiles;
@@ -273,7 +273,7 @@ export class ShinjukuWorld {
       const nz = -sample.dir.z;
       const impactSpeed = Math.max(0, -(state.vx * sample.dir.x + state.vz * sample.dir.z));
       if (impactSpeed > 0.1) {
-        this.collisionCooldown = 0.26 * 120;
+        this.collisionCooldown = 0.26;
         return this.createCollision(state, nx, nz, impactSpeed, 'bâtiment', hit.point.x, hit.point.z);
       }
       return false;

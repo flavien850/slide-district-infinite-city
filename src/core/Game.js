@@ -14,7 +14,7 @@ const KEY = { throttle:['KeyW','KeyZ','ArrowUp'], brake:['KeyS','ArrowDown'], le
 export class Game {
   constructor(diagnostics = loadDiagnostics) {
     this.diagnostics = diagnostics;
-    this.canvas=$('game');this.renderer=null;this.world=null;this.car=null;this.traffic=null;this.effects=null;
+    this.canvas=$('game');this.renderer=null;this.world=null;this.car=null;this.effects=null;
     this.state=null;this.input={throttle:0,brake:0,steer:0,handbrake:0};this.keys=new Set();this.invertSteering=true;
     this.city='tokyo';this.mode='free';this.track='shinjuku-real';this.weatherMode='auto';this.weather='dry';this.timeMode='cycle';this.time=15.4;this.headlights=false;
     this.quality='auto';this.paint='#16b9c9';this.paused=true;this.started=false;this.running=true;
@@ -180,7 +180,7 @@ export class Game {
         this.applySceneQualityLabel();
         this.world.setQuality?.(this.renderer.profile);
       }
-      if (carChanged) this.changeCar(carId,{refreshTraffic:false});
+      if (carChanged) this.changeCar(carId);
       if (qualityChanged) {
         this.effects.dispose();
         this.effects = new DriftEffects(this.renderer.scene,this.renderer.profile);
@@ -217,7 +217,7 @@ export class Game {
     }
   }
 
-  changeCar(id, { refreshTraffic = true } = {}) {
+  changeCar(id) {
     const spec=CAR_CATALOG[id]??CAR_CATALOG.sports;
     const old=this.car;
     const next=new CarModel(this.renderer.scene,{id,color:this.paint});
@@ -229,7 +229,6 @@ export class Game {
     this.state=createVehicleState({mass:spec.mass,maxPower:spec.power*this.config.power,maxTorque:spec.torque*this.config.power,drive:spec.drive,wheelbase:spec.wheelbase,track:spec.track,tyreGrip:1.08*this.config.grip,differentialLock:this.config.diff});
     if(oldState){this.state.x=oldState.x;this.state.z=oldState.z;this.state.yaw=oldState.yaw;this.state.vx=oldState.vx;this.state.vz=oldState.vz;}
     this.syncDamageToPhysics();
-    // Real Shinjuku roads are streamed from the city model; no synthetic grid traffic is spawned.
     if($('garage-car'))$('garage-car').value=id;
     if($('car-select'))$('car-select').value=id;
     next.loadPromise.catch((error)=>this.diagnostics.fallback(`car-model-${id}`,`Voiture 3D · ${spec.label}`,error?.message||String(error)));
@@ -375,14 +374,6 @@ export class Game {
       this.applyCollisionEvent(staticCollision, 'DÉCOR');
     }
 
-    // Traffic cars, taxis, vans and buses exchange momentum with the player's car.
-    const trafficCollision=this.traffic?.resolvePlayerCollision(this.state);
-    if(trafficCollision){
-      trafficCollision.sequence=this.lastDamageSequence+1;
-      this.lastDamageSequence=trafficCollision.sequence;
-      const label=trafficCollision.otherKind==='bus'?'BUS':trafficCollision.otherKind==='van'?'FOURGON':'TRAFIC';
-      this.applyCollisionEvent(trafficCollision,label);
-    }
     this.updateScore(dt);
   }
 
@@ -455,7 +446,6 @@ export class Game {
       while(this.accumulator>=this.fixedStep&&steps<6){this.fixedUpdate(this.fixedStep);this.accumulator-=this.fixedStep;steps++;}
       if(steps===6)this.accumulator=0;
       this.world.update(dt,this.state,this.time,this.weather);
-      this.traffic?.update(dt,this.state.x,this.state.z);
       this.effects.update(dt,this.state,this.input);
     }
     this.car.update(this.state,dt,this.started&&!this.paused?this.input:{brake:0});this.updateCamera(dt);this.world.updateTiles?.();this.updateHUD();
@@ -469,5 +459,5 @@ export class Game {
     this.update(dt);this.renderer.render();requestAnimationFrame(this.loop);
   };
 
-  dispose(){this.running=false;this.eventHandlers.forEach(fn=>fn());this.car?.dispose();this.traffic?.dispose();this.effects?.dispose();this.world?.dispose();this.renderer?.dispose();}
+  dispose(){this.running=false;this.eventHandlers.forEach(fn=>fn());this.car?.dispose();this.effects?.dispose();this.world?.dispose();this.renderer?.dispose();}
 }

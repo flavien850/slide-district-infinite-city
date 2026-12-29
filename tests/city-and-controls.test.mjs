@@ -106,17 +106,22 @@ test('le cycle météo avance selon le temps réel et non le nombre d images', a
 });
 
 
-test('l’aperçu du menu suit réellement la ville choisie', async () => {
+
+test('l’aperçu du menu identifie Shinjuku comme seule ville réelle disponible', async () => {
   const game = await read('src/core/Game.js');
   const html = await read('index.html');
   for (const id of ['world-preview-code', 'world-preview-kicker', 'world-preview-name', 'world-preview-detail']) {
     assert.ok(html.includes('id="' + id + '"'), id);
   }
-  assert.ok(game.includes('const districtShowcase ='));
-  assert.ok(game.includes("on('city-select','change',()=>"));
-  assert.ok(game.includes('ALPINE PASS · VALLÉE'));
+  assert.ok(game.includes("const district = {"));
+  assert.ok(game.includes("name:'SHINJUKU · TOKYO'"));
+  assert.ok(html.includes('PROJECT PLATEAU · DONNÉES 2025'));
+  assert.ok(html.includes('id="city-select" disabled'));
+  assert.equal(html.includes('Paris — Rive droite'), false);
+  assert.equal(html.includes('Los Angeles — Downtown'), false);
+  assert.equal(html.includes('Alpine Pass — vallée'), false);
+  assert.equal(game.includes("on('city-select','change'"), false);
 });
-
 
 test('un modèle 3D invalide ne remplace jamais la voiture de secours', async () => {
   const car = await read('src/vehicle/CarModel.js');
@@ -136,34 +141,41 @@ test('le circuit urbain est une boucle continue avec surface et barrières physi
 });
 
 
-test('la ville 3D est aussi générée derrière la voiture dans le menu principal', async () => {
+
+test('les bâtiments et les routes PLATEAU se chargent derrière la voiture au menu', async () => {
   const game = await read('src/core/Game.js');
+  const world = await read('src/world/ShinjukuWorld.js');
   assert.ok(game.includes('this.menuPreviewWorld=this.world'));
-  assert.ok(game.includes('this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z)'));
-  assert.ok(game.includes('if(this.menuPreviewWorld===this.world && this.menuPreviewPromise)await this.menuPreviewPromise'));
+  assert.ok(game.includes('this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z,(done,total)=>'));
+  assert.ok(game.includes('this.world.updateTiles?.()'));
+  assert.ok(world.includes("this.diagnostics.start(`shinjuku-${id}`"));
+  assert.ok(world.includes("this.scene.add(tiles.group)"));
+  assert.ok(world.includes("this.loadedModels[id] > 0"));
 });
 
 
-test('les collisions entre le joueur et le trafic échangent réellement le mouvement et causent des dégâts', async () => {
-  const traffic = await read('src/world/TrafficSystem.js');
+test('les collisions du joueur sont calculées contre les bâtiments et les limites réelles de Shinjuku', async () => {
+  const world = await read('src/world/ShinjukuWorld.js');
   const game = await read('src/core/Game.js');
-  assert.ok(traffic.includes('resolvePlayerCollision(state)'));
-  assert.ok(traffic.includes('const axes = [playerForward, playerRight, trafficForward, trafficRight]'));
-  assert.ok(traffic.includes('const impulse = (1 + restitution) * closingSpeed'));
-  assert.ok(traffic.includes('car.vx -= nx * impulse / trafficMass'));
-  assert.ok(traffic.includes('car.collisionCooldown = .42'));
-  assert.ok(game.includes('this.traffic?.resolvePlayerCollision(this.state)'));
-  assert.ok(game.includes("this.applyCollisionEvent(trafficCollision,label)"));
+  assert.ok(world.includes("buildings.raycast(this.raycaster, this.intersections)"));
+  assert.ok(world.includes("'limite-du-quartier'"));
+  assert.ok(world.includes("'bâtiment'"));
+  assert.ok(world.includes('PLAYABLE_HALF_EXTENT'));
+  assert.ok(game.includes('this.world.resolveCollision(this.state,1.18)'));
+  assert.equal(game.includes('TrafficSystem'), false);
+  assert.equal(game.includes('resolvePlayerCollision'), false);
 });
 
-test('les véhicules du trafic ont des silhouettes distinctes même sans modèle GLB', async () => {
-  const traffic = await read('src/world/TrafficSystem.js');
-  for (const kind of ['sedan','hatch','taxi','van','bus','motorcycle','coupe']) {
-    assert.ok(traffic.includes(`kind:'${kind}'`), kind);
+
+test('le monde officiel sépare les bâtiments, routes, végétation et mobilier urbain', async () => {
+  const world = await read('src/world/ShinjukuWorld.js');
+  for (const id of ['buildings', 'roads', 'vegetation', 'streetFurniture']) {
+    assert.ok(world.includes(`${id}:`), id);
   }
-  assert.ok(traffic.includes('createFallbackVisual(color, variantIndex = 0)'));
-  assert.ok(traffic.includes('fallback.halfLength'));
-  assert.ok(traffic.includes('fallback.mass'));
+  assert.ok(world.includes('13104-bldg-lod2-latest'));
+  assert.ok(world.includes('13104-tran-lod3-latest'));
+  assert.ok(world.includes('13104-veg-lod3-latest'));
+  assert.ok(world.includes('13104-frn-lod3-latest'));
 });
 
 test('les sept voitures du garage ont des carrosseries de secours réellement différentes', async () => {
@@ -177,19 +189,18 @@ test('les sept voitures du garage ont des carrosseries de secours réellement di
   assert.ok(car.includes('buildFallbackCar(this.color,this.id)'));
 });
 
-test('quatre circuits différents sont sélectionnables et liés à leur ville', async () => {
-  const world = await read('src/world/WorldStreamer.js');
+
+test('le menu sélectionne une zone réelle finie au lieu de proposer quatre circuits fictifs', async () => {
+  const world = await read('src/world/ShinjukuWorld.js');
   const game = await read('src/core/Game.js');
   const html = await read('index.html');
-  for (const track of ['tokyo-expressway','paris-ring','la-grand-prix','alpine-touge']) {
-    assert.ok(world.includes(`'${track}'`), track);
-    assert.ok(html.includes(`value="${track}"`), track);
-  }
-  assert.ok(world.includes('new THREE.CatmullRomCurve3(route,track.closed'));
-  assert.ok(world.includes('const track=TRACKS[this.track]'));
-  assert.ok(game.includes("const track = $('track-select')?.value"));
-  assert.ok(game.includes('trackChanged'));
-  assert.ok(game.includes('const spawnYaw=this.mode===\'circuit\'?track.startYaw:0'));
+  assert.ok(world.includes('PLAYABLE_HALF_EXTENT = 2700'));
+  assert.ok(game.includes("this.track='shinjuku-real'"));
+  assert.ok(game.includes("this.city = 'tokyo'"));
+  assert.ok(game.includes('const spawn=this.world?.spawnPoint'));
+  assert.equal(html.includes('id="track-select"'), false);
+  assert.equal(html.includes('value="tokyo-expressway"'), false);
+  assert.equal(html.includes('value="paris-ring"'), false);
 });
 
 test('les villes ont des repères 3D distincts en plus des façades procédurales', async () => {

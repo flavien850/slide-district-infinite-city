@@ -33,17 +33,23 @@ const game = await readFile(new URL('../src/core/Game.js', import.meta.url), 'ut
 const effects = await readFile(new URL('../src/effects/DriftEffects.js', import.meta.url), 'utf8');
 const world = await readFile(new URL('../src/world/WorldStreamer.js', import.meta.url), 'utf8');
 
-test('la qualité et la ville sont appliquées avant de reconstruire les secteurs', () => {
-  const cityAssignment = game.indexOf('this.city = city;');
-  const worldRebuild = game.indexOf('this.world = new WorldStreamer');
-  assert.ok(cityAssignment >= 0 && worldRebuild > cityAssignment);
-  assert.match(game, /weatherChanged[^)]*\)\s*\{/);
-  assert.match(game, /weather:\s*this\.weather/);
+
+test('la qualité graphique ajuste le streaming de la ville réelle sans reconstruire des secteurs aléatoires', () => {
+  assert.match(game, /new ShinjukuWorld/);
+  assert.match(game, /this\.world\.setQuality\?\.\(this\.renderer\.profile\)/);
+  assert.match(game, /this\.world\.updateTiles\?\.\(\)/);
+  assert.doesNotMatch(game, /new WorldStreamer/);
+  assert.match(shinjukuWorld, /setResolutionFromRenderer/);
+  assert.match(shinjukuWorld, /tiles\.update\(\)/);
+  assert.match(shinjukuWorld, /PLAYABLE_HALF_EXTENT/);
 });
 
-test('un changement simultané de voiture et de qualité reconstruit aussi le trafic', () => {
-  assert.match(game, /this\.changeCar\(carId, \{ refreshTraffic: !qualityChanged \}\)/);
-  assert.match(game, /if \(qualityChanged\) \{[\s\S]*?this\.traffic\.dispose\(\);[\s\S]*?this\.traffic = new TrafficSystem/);
+
+test('un changement de voiture ne recrée pas de trafic artificiel sur une grille inventée', () => {
+  assert.doesNotMatch(game, /new TrafficSystem/);
+  assert.doesNotMatch(game, /this\.traffic/);
+  assert.match(game, /on\('garage-car','change',async\(e\)=>\{await this\.changeCar\(e\.target\.value\);\}\)/);
+  assert.match(game, /new ShinjukuWorld/);
 });
 
 test('les effets de drift libèrent leurs deux matériaux de particules et leurs textures', () => {

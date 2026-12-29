@@ -4,7 +4,7 @@ import { loadDiagnostics } from './LoadDiagnostics.js';
 import { WorldStreamer } from '../world/WorldStreamer.js';
 import { TrafficSystem } from '../world/TrafficSystem.js';
 import { CarModel, CAR_CATALOG } from '../vehicle/CarModel.js';
-import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip } from '../vehicle/VehiclePhysics.js';
+import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, mapSteeringInput } from '../vehicle/VehiclePhysics.js';
 import { applyImpactDamage, createDamageState, getVehicleCondition, repairVehicleDamage } from '../vehicle/VehicleDamage.js';
 import { DriftEffects } from '../effects/DriftEffects.js';
 import { clamp, damp } from '../utils/math.js';
@@ -276,12 +276,14 @@ export class Game {
     let throttle=has(KEY.throttle)||this.touchControls.has('throttle')?1:0;
     let brake=has(KEY.brake)||this.touchControls.has('brake')?1:0;
     // Correct the reversed steering in the original build for keyboard and touch.
-    let steer=(has(KEY.left)||this.touchControls.has('left')?1:0)-(has(KEY.right)||this.touchControls.has('right')?1:0);
+    const left=has(KEY.left)||this.touchControls.has('left');
+    const right=has(KEY.right)||this.touchControls.has('right');
+    let steer=mapSteeringInput({left,right});
     let handbrake=has(KEY.handbrake)||this.touchControls.has('handbrake')?1:0;
     const pads=navigator.getGamepads?.()||[];const pad=[...pads].find(Boolean);
     if(pad){
       const axis=pad.axes?.[0]??0;
-      if(Math.abs(axis)>.13)steer=Math.max(-1,Math.min(1,steer-axis));
+      if(Math.abs(axis)>.13)steer=mapSteeringInput({left,right,axis});
       throttle=Math.max(throttle,pad.buttons?.[7]?.value||0);
       brake=Math.max(brake,pad.buttons?.[6]?.value||0);
       if(pad.buttons?.[0]?.pressed)handbrake=1;

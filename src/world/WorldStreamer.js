@@ -1032,123 +1032,197 @@ export class WorldStreamer {
     neonTrims.name = 'city-neon-architectural-trims';
     const neonTransform = new THREE.Object3D();
     let neonIndex = 0;
+    const profileNames = ['slab', 'setback', 'twin-tower', 'terraced'];
 
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const bx = sx * (37 + rnd() * 5), bz = sz * (37 + rnd() * 5);
-      let w = 29 + rnd() * 8, d = 29 + rnd() * 8;
+      const w = 29 + rnd() * 8, d = 29 + rnd() * 8;
       let h = style.height[0] + rnd() * (style.height[1] - style.height[0]);
       if (this.city === 'paris') h = Math.round(h / 3.2) * 3.2;
-      const floors = Math.max(3, Math.floor(h / 3.35));
+
+      // A city block is no longer four copies of the same cuboid. Each building
+      // gets a seeded skyline profile while retaining one coherent collision box.
+      const profileName = profileNames[Math.floor(rnd() * profileNames.length)];
+      let masses;
+      if (profileName === 'setback') {
+        const podiumHeight = h * 0.62;
+        masses = [
+          { cx: bx, cz: bz, w, d, y: 0, h: podiumHeight },
+          {
+            cx: bx + (rnd() - 0.5) * w * 0.14,
+            cz: bz + (rnd() - 0.5) * d * 0.12,
+            w: w * 0.68, d: d * 0.72, y: podiumHeight, h: h - podiumHeight,
+          },
+        ];
+      } else if (profileName === 'twin-tower') {
+        const podiumHeight = h * 0.36;
+        masses = [
+          { cx: bx, cz: bz, w, d, y: 0, h: podiumHeight },
+          { cx: bx - w * 0.215, cz: bz - d * 0.035, w: w * 0.34, d: d * 0.58, y: podiumHeight, h: h * 0.50 },
+          { cx: bx + w * 0.215, cz: bz + d * 0.035, w: w * 0.34, d: d * 0.58, y: podiumHeight, h: h * 0.62 },
+        ];
+      } else if (profileName === 'terraced') {
+        const lowerHeight = h * 0.46;
+        const middleHeight = h * 0.28;
+        masses = [
+          { cx: bx, cz: bz, w, d, y: 0, h: lowerHeight },
+          {
+            cx: bx + (rnd() - 0.5) * w * 0.08,
+            cz: bz + (rnd() - 0.5) * d * 0.08,
+            w: w * 0.84, d: d * 0.84, y: lowerHeight, h: middleHeight,
+          },
+          {
+            cx: bx + (rnd() - 0.5) * w * 0.12,
+            cz: bz + (rnd() - 0.5) * d * 0.12,
+            w: w * 0.62, d: d * 0.68,
+            y: lowerHeight + middleHeight, h: h - lowerHeight - middleHeight,
+          },
+        ];
+      } else {
+        masses = [{ cx: bx, cz: bz, w, d, y: 0, h }];
+      }
+
       const buildingGroup = new THREE.Group();
-      buildingGroup.name = `procedural-building-${sx}-${sz}`;
+      buildingGroup.name = `procedural-building-${sx}-${sz}-${profileName}`;
       group.add(buildingGroup);
-      const slot = { group: buildingGroup, bx, bz, w, d, h, detailed: false };
+      const slot = { group: buildingGroup, bx, bz, w, d, h, profile: profileName, detailed: false };
       chunk.buildingSlots.push(slot);
       const windowLit = [], windowDark = [];
       const addWindow = (x, y, z, rotationY, lit) => (lit ? windowLit : windowDark).push({ x, y, z, rotationY });
 
-      const shell = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), buildingMat);
-      shell.position.set(bx, h / 2, bz); shell.castShadow = true; shell.receiveShadow = true; buildingGroup.add(shell);
+      const podium = masses[0];
       const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 2.3, d + 0.3), this.materials.concrete);
       plinth.position.set(bx, 1.15, bz); plinth.castShadow = true; buildingGroup.add(plinth);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.7, 0.38, d + 0.7), this.materials.metal);
-      roof.position.set(bx, h + 0.18, bz); roof.castShadow = true; buildingGroup.add(roof);
 
-      const colsX = Math.max(3, Math.floor(w / 2.8)), colsZ = Math.max(3, Math.floor(d / 2.8));
-      const rows = Math.max(2, Math.floor((h - 3.2) / 3.25));
-      for (let row = 0; row < rows; row++) {
-        const y = 2.1 + row * 3.25;
-        for (let col = 0; col < colsX; col++) {
-          const x = bx - w / 2 + (col + 0.5) * w / colsX;
-          addWindow(x, y, bz + d / 2 + 0.045, 0, rnd() > (this.city === 'tokyo' ? 0.35 : 0.55));
-          addWindow(x, y, bz - d / 2 - 0.045, Math.PI, rnd() > 0.48);
+      for (const mass of masses) {
+        const shell = new THREE.Mesh(new THREE.BoxGeometry(mass.w, mass.h, mass.d), buildingMat);
+        shell.position.set(mass.cx, mass.y + mass.h / 2, mass.cz);
+        shell.castShadow = true; shell.receiveShadow = true; buildingGroup.add(shell);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(mass.w + 0.7, 0.38, mass.d + 0.7), this.materials.metal);
+        roof.position.set(mass.cx, mass.y + mass.h + 0.18, mass.cz);
+        roof.castShadow = true; buildingGroup.add(roof);
+
+        const colsX = Math.max(2, Math.floor(mass.w / 2.8));
+        const colsZ = Math.max(2, Math.floor(mass.d / 2.8));
+        const firstWindowY = mass.y + Math.min(2.1, mass.h * 0.38);
+        const rows = Math.max(1, Math.floor((mass.y + mass.h - firstWindowY - 0.55) / 3.25) + 1);
+        for (let row = 0; row < rows; row++) {
+          const y = firstWindowY + row * 3.25;
+          if (y > mass.y + mass.h - 0.45) break;
+          for (let col = 0; col < colsX; col++) {
+            const x = mass.cx - mass.w / 2 + (col + 0.5) * mass.w / colsX;
+            addWindow(x, y, mass.cz + mass.d / 2 + 0.045, 0, rnd() > (this.city === 'tokyo' ? 0.35 : 0.55));
+            addWindow(x, y, mass.cz - mass.d / 2 - 0.045, Math.PI, rnd() > 0.48);
+          }
+          for (let col = 0; col < colsZ; col++) {
+            const z = mass.cz - mass.d / 2 + (col + 0.5) * mass.d / colsZ;
+            addWindow(mass.cx + mass.w / 2 + 0.045, y, z, Math.PI / 2, rnd() > 0.48);
+            addWindow(mass.cx - mass.w / 2 - 0.045, y, z, -Math.PI / 2, rnd() > 0.48);
+          }
+
+          if (this.city !== 'tokyo' && row > 0 && row % 2 === 1) {
+            const band = new THREE.Mesh(new THREE.BoxGeometry(mass.w + 0.35, 0.10, mass.d + 0.35), this.materials.curb);
+            band.position.set(mass.cx, y - 1.48, mass.cz);
+            buildingGroup.add(band);
+          }
         }
-        for (let col = 0; col < colsZ; col++) {
-          const z = bz - d / 2 + (col + 0.5) * d / colsZ;
-          addWindow(bx + w / 2 + 0.045, y, z, Math.PI / 2, rnd() > 0.48);
-          addWindow(bx - w / 2 - 0.045, y, z, -Math.PI / 2, rnd() > 0.48);
+        if (this.city === 'tokyo' && mass.h > 8) {
+          const band = new THREE.Mesh(new THREE.BoxGeometry(mass.w + 0.4, 0.16, mass.d + 0.4), this.materials.metal);
+          band.position.set(mass.cx, mass.y + mass.h * 0.48, mass.cz);
+          buildingGroup.add(band);
         }
-      }
-      if (this.city !== 'tokyo') {
-        for (let row = 1; row < rows; row += 2) {
-          const y = 2.0 + row * 3.25;
-          const band = new THREE.Mesh(new THREE.BoxGeometry(w + .35, .10, d + .35), this.materials.curb);
-          band.position.set(bx, y, bz); buildingGroup.add(band);
-        }
-      } else {
-        const band = new THREE.Mesh(new THREE.BoxGeometry(w + .4, .16, d + .4), this.materials.metal);
-        band.position.set(bx, h * 0.48, bz); buildingGroup.add(band);
-      }
-      for (let i = 0; i < 2 + Math.floor(rnd() * 3); i++) {
-        const ax = bx + (rnd() - .5) * w * .68, az = bz + (rnd() - .5) * d * .68;
-        const ac = new THREE.Mesh(this.geos.ac, this.materials.metal); ac.position.set(ax, h + .72, az); buildingGroup.add(ac);
-        const fan = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, .14, 16), this.materials.black); fan.position.set(ax, h + 1.1, az); buildingGroup.add(fan);
       }
 
-      // Distinct rooftop silhouettes: dense service equipment in Tokyo, water tanks
-      // and illuminated roadside signage in Los Angeles, chimneys in Paris.
+      const roofMass = masses.reduce((highest, mass) =>
+        mass.y + mass.h > highest.y + highest.h ? mass : highest, masses[0]);
+      const roofY = roofMass.y + roofMass.h;
+      for (let i = 0; i < 1 + Math.floor(rnd() * 3); i++) {
+        const ax = roofMass.cx + (rnd() - 0.5) * roofMass.w * 0.62;
+        const az = roofMass.cz + (rnd() - 0.5) * roofMass.d * 0.62;
+        const ac = new THREE.Mesh(this.geos.ac, this.materials.metal);
+        ac.position.set(ax, roofY + 0.52, az); buildingGroup.add(ac);
+        const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.14, 16), this.materials.black);
+        fan.position.set(ax, roofY + 0.86, az); buildingGroup.add(fan);
+      }
+
+      // City-specific rooftop equipment is attached to the highest actual mass,
+      // not an assumed flat roof, so every skyline profile keeps a clean silhouette.
       if (this.city === 'tokyo' && rnd() > 0.24) {
-        const tx = bx + (rnd() - 0.5) * w * 0.34;
-        const tz = bz + (rnd() - 0.5) * d * 0.34;
+        const tx = roofMass.cx + (rnd() - 0.5) * roofMass.w * 0.32;
+        const tz = roofMass.cz + (rnd() - 0.5) * roofMass.d * 0.32;
         const tank = new THREE.Mesh(this.geos.roofTank, this.materials.metal);
-        tank.position.set(tx, h + 1.15, tz); tank.castShadow = true; buildingGroup.add(tank);
+        tank.position.set(tx, roofY + 1.15, tz); tank.castShadow = true; buildingGroup.add(tank);
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
           const leg = new THREE.Mesh(this.geos.roofTankLeg, this.materials.black);
-          leg.position.set(tx + sx * 0.43, h + 0.36, tz + sz * 0.43); buildingGroup.add(leg);
+          leg.position.set(tx + sx * 0.43, roofY + 0.36, tz + sz * 0.43); buildingGroup.add(leg);
         }
         const mast = new THREE.Mesh(this.geos.roofAntenna, this.materials.black);
-        mast.position.set(tx + 1.2, h + 2.15, tz - 0.8); buildingGroup.add(mast);
+        mast.position.set(tx + 1.2, roofY + 2.15, tz - 0.8); buildingGroup.add(mast);
         const ring = new THREE.Mesh(this.geos.roofAntennaRing, this.materials.metal);
-        ring.position.set(tx + 1.2, h + 2.4, tz - 0.8); ring.rotation.x = Math.PI / 2; buildingGroup.add(ring);
+        ring.position.set(tx + 1.2, roofY + 2.4, tz - 0.8); ring.rotation.x = Math.PI / 2; buildingGroup.add(ring);
       } else if (this.city === 'la' && rnd() > 0.38) {
-        const tx = bx + (rnd() - 0.5) * w * 0.32;
-        const tz = bz + (rnd() - 0.5) * d * 0.32;
+        const tx = roofMass.cx + (rnd() - 0.5) * roofMass.w * 0.28;
+        const tz = roofMass.cz + (rnd() - 0.5) * roofMass.d * 0.28;
         const tank = new THREE.Mesh(this.geos.roofTank, this.materials.black);
-        tank.position.set(tx, h + 1.08, tz); buildingGroup.add(tank);
+        tank.position.set(tx, roofY + 1.08, tz); buildingGroup.add(tank);
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
           const leg = new THREE.Mesh(this.geos.roofTankLeg, this.materials.metal);
-          leg.position.set(tx + sx * 0.43, h + 0.34, tz + sz * 0.43); buildingGroup.add(leg);
+          leg.position.set(tx + sx * 0.43, roofY + 0.34, tz + sz * 0.43); buildingGroup.add(leg);
         }
         const rooftopSign = new THREE.Mesh(this.geos.roofBillboard, this.materials.cityNeon);
-        rooftopSign.position.set(bx + w * 0.27, h + 1.95, bz + d * 0.5 + 0.28);
+        rooftopSign.scale.set(Math.min(1, roofMass.w / 8.5), 1, 1);
+        rooftopSign.position.set(roofMass.cx + roofMass.w * 0.18, roofY + 1.95, roofMass.cz + roofMass.d * 0.5 + 0.28);
         rooftopSign.rotation.y = Math.PI; rooftopSign.castShadow = true; buildingGroup.add(rooftopSign);
       } else if (this.city === 'paris' && rnd() > 0.22) {
         for (let chimneyIndex = 0; chimneyIndex < 2; chimneyIndex++) {
           const chimney = new THREE.Mesh(this.geos.roofChimney, this.materials.concrete);
-          chimney.position.set(bx + (chimneyIndex ? 1 : -1) * w * 0.28, h + 0.95, bz + (rnd() - 0.5) * d * 0.46);
+          chimney.position.set(
+            roofMass.cx + (chimneyIndex ? 1 : -1) * roofMass.w * 0.24,
+            roofY + 0.95,
+            roofMass.cz + (rnd() - 0.5) * roofMass.d * 0.42
+          );
           chimney.castShadow = true; buildingGroup.add(chimney);
           const cap = new THREE.Mesh(this.geos.ledgeX, this.materials.metal);
-          cap.position.set(chimney.position.x, h + 1.88, chimney.position.z); buildingGroup.add(cap);
+          cap.position.set(chimney.position.x, roofY + 1.88, chimney.position.z); buildingGroup.add(cap);
         }
       }
+
       if (this.city === 'paris') {
-        for (let i = 0; i < Math.min(5, colsX); i++) {
-          const x = bx - w / 2 + (i + .5) * w / Math.min(5, colsX);
-          const balcony = new THREE.Mesh(this.geos.ledgeX, this.materials.concrete); balcony.position.set(x, 4.2, bz + d / 2 + .55); buildingGroup.add(balcony);
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(1.35, .65, .07), this.materials.metal); rail.position.set(x, 4.57, bz + d / 2 + .66); buildingGroup.add(rail);
+        const balconyCount = Math.min(5, Math.max(3, Math.floor(w / 5)));
+        for (let i = 0; i < balconyCount; i++) {
+          const x = bx - w / 2 + (i + 0.5) * w / balconyCount;
+          const balcony = new THREE.Mesh(this.geos.ledgeX, this.materials.concrete);
+          balcony.position.set(x, 4.2, bz + d / 2 + 0.55); buildingGroup.add(balcony);
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.65, 0.07), this.materials.metal);
+          rail.position.set(x, 4.57, bz + d / 2 + 0.66); buildingGroup.add(rail);
         }
       }
+
       const signCanvas = document.createElement('canvas'); signCanvas.width = 512; signCanvas.height = 128;
       const ctx = signCanvas.getContext('2d');
-      ctx.fillStyle = this.city === 'tokyo' ? '#101d2a' : this.city === 'paris' ? '#25201b' : '#18222a'; ctx.fillRect(0, 0, 512, 128);
+      ctx.fillStyle = this.city === 'tokyo' ? '#101d2a' : this.city === 'paris' ? '#25201b' : '#18222a';
+      ctx.fillRect(0, 0, 512, 128);
       ctx.fillStyle = `#${style.neon.toString(16).padStart(6, '0')}`; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 18;
       const signWords = {
-        tokyo: ['新宿','ラーメン','居酒屋','24H PARKING','DRIFT GARAGE'],
-        paris: ['CAFÉ DE PARIS','BOULANGERIE','HÔTEL','GARAGE','PARKING'],
-        la: ['AUTO SERVICE','MOTEL','DINER','GAS & GO','BODY SHOP'],
+        tokyo: ['新宿', 'ラーメン', '居酒屋', '24H PARKING', 'DRIFT GARAGE'],
+        paris: ['CAFÉ DE PARIS', 'BOULANGERIE', 'HÔTEL', 'GARAGE', 'PARKING'],
+        la: ['AUTO SERVICE', 'MOTEL', 'DINER', 'GAS & GO', 'BODY SHOP'],
       };
       ctx.font = this.city === 'tokyo' ? 'bold 56px sans-serif' : 'bold 42px Arial';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText((signWords[this.city] || signWords.la)[Math.floor(rnd() * 5)], 256, 66);
       const signTex = new THREE.CanvasTexture(signCanvas); signTex.colorSpace = THREE.SRGBColorSpace;
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(9, w * .72), 2.25), new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }));
-      sign.position.set(bx, 3.55, bz + d / 2 + .14); buildingGroup.add(sign);
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(Math.min(9, w * 0.72), 2.25),
+        new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide })
+      );
+      sign.position.set(bx, 3.55, bz + d / 2 + 0.14); buildingGroup.add(sign);
 
       if (this.city !== 'alps') {
         for (const side of [-1, 1]) {
-          neonTransform.position.set(bx + side * (w * 0.5 - 0.16), h * 0.44, bz + d * 0.5 + 0.105);
+          neonTransform.position.set(bx + side * (w * 0.5 - 0.16), podium.h * 0.44, bz + d * 0.5 + 0.105);
           neonTransform.rotation.set(0, 0, 0);
-          neonTransform.scale.set(1, h * 0.76, 1);
+          neonTransform.scale.set(1, podium.h * 0.76, 1);
           neonTransform.updateMatrix();
           neonTrims.setMatrixAt(neonIndex++, neonTransform.matrix);
         }
@@ -1158,12 +1232,25 @@ export class WorldStreamer {
         if (!arr.length) return;
         const mesh = new THREE.InstancedMesh(this.geos.window, material, arr.length);
         mesh.frustumCulled = true;
-        const o = new THREE.Object3D();
-        arr.forEach((v, i) => { o.position.set(v.x, v.y, v.z); o.rotation.set(0, v.rotationY, 0); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); });
-        mesh.instanceMatrix.needsUpdate = true; buildingGroup.add(mesh);
+        const object = new THREE.Object3D();
+        arr.forEach((v, i) => {
+          object.position.set(v.x, v.y, v.z);
+          object.rotation.set(0, v.rotationY, 0);
+          object.updateMatrix();
+          mesh.setMatrixAt(i, object.matrix);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        buildingGroup.add(mesh);
       };
-      addWindows(windowLit, this.materials.windowLit); addWindows(windowDark, this.materials.windowDark);
-      colliders.push({ minX: gx * CHUNK + bx - w / 2, maxX: gx * CHUNK + bx + w / 2, minZ: gz * CHUNK + bz - d / 2, maxZ: gz * CHUNK + bz + d / 2, type: 'building' });
+      addWindows(windowLit, this.materials.windowLit);
+      addWindows(windowDark, this.materials.windowDark);
+      colliders.push({
+        minX: gx * CHUNK + bx - w / 2,
+        maxX: gx * CHUNK + bx + w / 2,
+        minZ: gz * CHUNK + bz - d / 2,
+        maxZ: gz * CHUNK + bz + d / 2,
+        type: 'building',
+      });
     }
     neonTrims.count = neonIndex;
     neonTrims.instanceMatrix.needsUpdate = true;

@@ -99,3 +99,36 @@ test('la pluie améliore le clearcoat et les reflets des deux matériaux asphalt
   assert.ok(game.includes('const roadMaterials=[this.world.materials.asphalt,this.world.materials.asphaltAlt]'));
   assert.ok(game.includes('material.envMapIntensity=this.weather===\'rain\'?1.65:1.0'));
 });
+
+
+test('la fumée de pneus possède une transparence indépendante et une vraie courbe de dissipation', async () => {
+  const effects = await read('src/effects/DriftEffects.js');
+  assert.ok(effects.includes("setAttribute('aAlpha'"));
+  assert.ok(effects.includes('lifeMax'));
+  assert.ok(effects.includes('Math.sin(Math.PI*age)'));
+  assert.ok(effects.includes('new THREE.ShaderMaterial'));
+  assert.ok(effects.includes('gl_PointSize=clamp'));
+});
+
+test('la pluie utilise des traînées inclinées et un nombre de gouttes adapté au profil Ultra', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes("this.profile.name === 'ULTRA' ? 1800"));
+  assert.ok(world.includes("new THREE.LineSegments(geo, mat)"));
+  assert.ok(world.includes("streaks.name = 'cinematic-rain-streaks'"));
+  assert.ok(world.includes('positions[offset + 4] = y - .78'));
+});
+
+test('les façades reçoivent des bandes néon instanciées et les fenêtres réagissent au cycle jour/nuit', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('city-neon-architectural-trims'));
+  assert.ok(world.includes('new THREE.InstancedMesh(this.geos.neonTrim'));
+  assert.ok(world.includes('this.materials.cityNeon.emissiveIntensity'));
+  assert.ok(world.includes('this.materials.windowLit.emissiveIntensity'));
+});
+
+test('la caméra accompagne légèrement le mouvement latéral pendant une dérive', async () => {
+  const game = await read('src/core/Game.js');
+  assert.ok(game.includes('const lateralDrift=clamp(s.yawRate*.045'));
+  assert.ok(game.includes('const cinematicRoll=clamp'));
+  assert.ok(game.includes('Math.min(Math.abs(s.yawRate)*.38,1.25)'));
+});

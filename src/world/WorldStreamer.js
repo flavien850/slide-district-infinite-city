@@ -186,6 +186,7 @@ export class WorldStreamer {
       ledgeX: box(1.45, 0.12, 0.24), ledgeZ: box(0.24, 0.12, 1.45),
       ac: box(0.95, 0.62, 0.55), roofBox: box(2.4, 1.2, 2.0),
       treeTrunk: new THREE.CylinderGeometry(0.18, 0.25, 3.2, 8), treeCrown: new THREE.IcosahedronGeometry(1.45, 1),
+      palmTrunk: new THREE.CylinderGeometry(0.22, 0.34, 7.4, 9), palmLeaf: new THREE.PlaneGeometry(3.8, 0.62, 1, 1),
       lampPole: new THREE.CylinderGeometry(0.065, 0.095, 7.3, 8), lampHead: new THREE.BoxGeometry(0.5, 0.18, 0.85),
       lampGlow: new THREE.SphereGeometry(0.16, 8, 6), bollard: new THREE.CylinderGeometry(0.12, 0.15, 0.85, 8),
       crosswalk: box(1.4, 0.022, 5.3), drain: box(1.3, 0.025, 0.28),
@@ -919,15 +920,39 @@ export class WorldStreamer {
       rooftop.instanceMatrix.needsUpdate = true;
       chunk.group.add(rooftop);
     }
+
+    // Shinjuku-style overhead utility cables add a distinct urban silhouette above the narrow streets.
+    if (this.city === 'tokyo') {
+      const wirePositions = [];
+      const samples = 30;
+      for (const side of [-1, 1]) for (const lane of [-1, 0, 1]) {
+        const fixed = side * (20.2 + lane * 0.22);
+        for (let i = 0; i < samples; i++) {
+          const z0 = -58 + i * 116 / samples;
+          const z1 = -58 + (i + 1) * 116 / samples;
+          const sag0 = 8.15 - Math.sin(i / samples * Math.PI) * .34;
+          const sag1 = 8.15 - Math.sin((i + 1) / samples * Math.PI) * .34;
+          wirePositions.push(fixed, sag0, z0, fixed, sag1, z1);
+        }
+      }
+      const wireGeometry = new THREE.BufferGeometry();
+      wireGeometry.setAttribute('position', new THREE.Float32BufferAttribute(wirePositions, 3));
+      const wires = new THREE.LineSegments(wireGeometry, new THREE.LineBasicMaterial({ color: 0x343b42, transparent: true, opacity: .8 }));
+      wires.name = 'shinjuku-overhead-utility-wires';
+      group.add(wires);
+    }
   }
 
   addTrackDetails(chunk) {
-    if (this.mode !== 'circuit' && this.mode !== 'drift') return;
+    const hasTrack = this.mode === 'circuit' || this.mode === 'drift';
+    if (!hasTrack && this.city !== 'alps') return;
     const { group, gx, gz } = chunk;
-    // Alternating red/white apex kerbs make every streamed junction legible as a race corner.
-    const kerbCount = 24;
-    const kerbs = new THREE.InstancedMesh(this.geos.trackKerb, this.materials.trackKerb, kerbCount);
-    kerbs.name = 'real-circuit-inspired-apex-kerbs';
+
+    if (hasTrack) {
+      // Alternating red/white apex kerbs make every streamed junction legible as a race corner.
+      const kerbCount = 24;
+      const kerbs = new THREE.InstancedMesh(this.geos.trackKerb, this.materials.trackKerb, kerbCount);
+      kerbs.name = 'real-circuit-inspired-apex-kerbs';
     const dummy = new THREE.Object3D();
     let index = 0;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -949,6 +974,8 @@ export class WorldStreamer {
     group.add(kerbs);
 
     // Alpine sections borrow the visual language of real mountain-road circuits: guardrails and reflector posts.
+    }
+
     if (this.city === 'alps') {
       const railCount = 18;
       const rails = new THREE.InstancedMesh(this.geos.building, this.materials.trackBarrier, railCount);
@@ -1041,16 +1068,46 @@ export class WorldStreamer {
       minZ: gz * CHUNK + z - 0.14, maxZ: gz * CHUNK + z + 0.14,
       type: 'street-lamp',
     }));
-    // Trees and planters, varied species silhouettes using instanced trunks/crowns.
+    // Real-world-inspired tree silhouettes: palms for Los Angeles, broadleaf street trees elsewhere.
     const treePositions = [];
-    for (const s of [-1, 1]) for (let p = -48; p <= 48; p += 24) treePositions.push([s * 20.5, 0, p + (rnd() - .5) * 4], [p + (rnd() - .5) * 4, 0, s * 20.5]);
-    const trunks = new THREE.InstancedMesh(this.geos.treeTrunk, this.materials.trunk, treePositions.length);
-    const crowns = new THREE.InstancedMesh(this.geos.treeCrown, this.materials.foliage, treePositions.length);
-    treePositions.forEach((v, i) => {
-      dummy.position.set(v[0], 1.65, v[2]); dummy.scale.set(1, .9 + rnd() * .5, 1); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(v[0], 4.0 + rnd() * .6, v[2]); dummy.scale.set(.85 + rnd() * .45, .8 + rnd() * .5, .85 + rnd() * .4); dummy.updateMatrix(); crowns.setMatrixAt(i, dummy.matrix);
-    });
-    group.add(trunks, crowns);
+    for (const side of [-1, 1]) {
+      for (let p = -48; p <= 48; p += 24) {
+        treePositions.push([side * 20.5, 0, p + (rnd() - .5) * 4]);
+        treePositions.push([p + (rnd() - .5) * 4, 0, side * 20.5]);
+      }
+    }
+    if (this.city === 'la') {
+      const trunks = new THREE.InstancedMesh(this.geos.palmTrunk, this.materials.trunk, treePositions.length);
+      const leaves = new THREE.InstancedMesh(this.geos.palmLeaf, this.materials.foliage, treePositions.length * 7);
+      let leafIndex = 0;
+      treePositions.forEach((position) => {
+        dummy.position.set(position[0], 3.7, position[2]);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        trunks.setMatrixAt(treePositions.indexOf(position), dummy.matrix);
+        for (let frond = 0; frond < 7; frond++) {
+          const angle = frond / 7 * Math.PI * 2;
+          dummy.position.set(position[0] + Math.cos(angle) * 1.45, 7.0 - (frond % 2) * .12, position[2] + Math.sin(angle) * 1.45);
+          dummy.rotation.set(-.18, -angle, .22);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          leaves.setMatrixAt(leafIndex++, dummy.matrix);
+        }
+      });
+      trunks.instanceMatrix.needsUpdate = true;
+      leaves.instanceMatrix.needsUpdate = true;
+      group.add(trunks, leaves);
+    } else {
+      const trunks = new THREE.InstancedMesh(this.geos.treeTrunk, this.materials.trunk, treePositions.length);
+      const crowns = new THREE.InstancedMesh(this.geos.treeCrown, this.materials.foliage, treePositions.length);
+      treePositions.forEach((v, i) => {
+        dummy.position.set(v[0], 1.65, v[2]); dummy.scale.set(1, .9 + rnd() * .5, 1); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(v[0], 4.0 + rnd() * .6, v[2]); dummy.scale.set(.85 + rnd() * .45, .8 + rnd() * .5, .85 + rnd() * .4); dummy.updateMatrix(); crowns.setMatrixAt(i, dummy.matrix);
+      });
+      trunks.instanceMatrix.needsUpdate = true;
+      crowns.instanceMatrix.needsUpdate = true;
+      group.add(trunks, crowns);
+    }
     // Short bollards near crossings.
     const bollards = new THREE.InstancedMesh(this.geos.bollard, this.materials.black, 32);
     let bi = 0;

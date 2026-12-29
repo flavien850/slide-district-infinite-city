@@ -47,40 +47,112 @@ function addMesh(parent, geometry, material, position, rotation = [0,0,0]) {
   const mesh = new THREE.Mesh(geometry, material); mesh.position.set(...position); mesh.rotation.set(...rotation); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 }
 
-function buildFallbackCar(color = '#16b9c9') {
-  const root = new THREE.Group();
-  const paint = new THREE.MeshPhysicalMaterial({ color, metalness: .86, roughness: .18, clearcoat: 1, clearcoatRoughness: .065, envMapIntensity: 1.55, reflectivity: .82 });
-  const rubberMat=rubber.clone(), rimMat=rim.clone(), darkMat=dark.clone(), glassMat=glass.clone(), redMat=red.clone(), whiteMat=white.clone();
-  const body = addMesh(root, new RoundedBoxGeometry(1.86,.52,3.98,5,.16), paint, [0,.72,0]); body.name='body-shell';
-  const hood = addMesh(root, new RoundedBoxGeometry(1.78,.18,1.08,4,.08), paint, [0,.99,1.32]); hood.name='hood-panel';
-  const rear = addMesh(root, new RoundedBoxGeometry(1.78,.2,.9,4,.08), paint, [0,.99,-1.47]); rear.name='rear-panel';
-  const cabin = addMesh(root, new RoundedBoxGeometry(1.48,.76,1.8,5,.12), paint, [0,1.24,-.08]); cabin.name='cabin-shell';
-  const roof = addMesh(root, new RoundedBoxGeometry(1.32,.09,1.18,4,.04), darkMat, [0,1.65,-.12]); roof.name='roof-panel';
-  addMesh(root, new RoundedBoxGeometry(1.34,.05,.08,3,.02), glassMat, [0,1.38,.83],[-.42,0,0]);
-  addMesh(root, new RoundedBoxGeometry(1.30,.05,.08,3,.02), glassMat, [0,1.39,-1.03],[.46,0,0]);
-  for(const s of [-1,1]){
-    addMesh(root,new RoundedBoxGeometry(.05,.34,1.32,3,.025),glassMat,[s*.75,1.34,-.1],[0,0,-s*.04]);
-    addMesh(root,new RoundedBoxGeometry(.17,.13,.28,3,.06),paint,[s*.96,1.2,.72]);
-    addMesh(root,new RoundedBoxGeometry(.06,.38,.08,2,.02),darkMat,[s*.57,1.5,-1.65]);
-    addMesh(root,new RoundedBoxGeometry(.10,.12,.62,3,.03),redMat,[s*.58,.78,-1.98]);
-    addMesh(root,new RoundedBoxGeometry(.14,.11,.44,3,.03),whiteMat,[s*.58,.82,1.98]);
-    addMesh(root,new THREE.CylinderGeometry(.075,.085,.22,18),rimMat,[s*.45,.45,-2.02],[Math.PI/2,0,0]);
+function buildFallbackCar(color = '#16b9c9', id = 'sports') {
+  const variants = {
+    sports: { width:1.9, length:4.08, bodyH:.54, bodyY:.72, cabinW:1.48, cabinH:.68, cabinL:1.72, cabinY:1.22, cabinZ:-.08, roofW:1.29, roofL:1.08, roofY:1.59, wheelBase:2.58, track:1.68, wheelR:.39, hood:1.22, rearWing:true },
+    hatch: { width:1.84, length:3.88, bodyH:.58, bodyY:.75, cabinW:1.5, cabinH:.78, cabinL:1.94, cabinY:1.3, cabinZ:-.18, roofW:1.38, roofL:1.28, roofY:1.72, wheelBase:2.48, track:1.6, wheelR:.38, hood:1.0, hatch:true },
+    sedan: { width:1.88, length:4.38, bodyH:.55, bodyY:.73, cabinW:1.49, cabinH:.77, cabinL:2.08, cabinY:1.27, cabinZ:.02, roofW:1.34, roofL:1.52, roofY:1.68, wheelBase:2.9, track:1.65, wheelR:.39, hood:1.35, trunk:true },
+    gt: { width:1.96, length:4.42, bodyH:.53, bodyY:.72, cabinW:1.43, cabinH:.65, cabinL:1.68, cabinY:1.2, cabinZ:-.02, roofW:1.28, roofL:1.08, roofY:1.55, wheelBase:2.75, track:1.7, wheelR:.4, hood:1.46, rearWing:true },
+    sportSedan: { width:1.94, length:4.42, bodyH:.57, bodyY:.74, cabinW:1.5, cabinH:.75, cabinL:2.02, cabinY:1.29, cabinZ:.02, roofW:1.35, roofL:1.48, roofY:1.68, wheelBase:2.84, track:1.7, wheelR:.4, hood:1.31, trunk:true, rearWing:true },
+    suv: { width:2.02, length:4.46, bodyH:.72, bodyY:.86, cabinW:1.62, cabinH:.88, cabinL:2.05, cabinY:1.52, cabinZ:-.05, roofW:1.52, roofL:1.62, roofY:2.0, wheelBase:2.92, track:1.76, wheelR:.45, hood:1.2, suv:true },
+    convertible: { width:1.92, length:4.12, bodyH:.56, bodyY:.74, cabinW:1.48, cabinH:.42, cabinL:1.7, cabinY:1.12, cabinZ:-.08, roofW:1.25, roofL:1.05, roofY:1.54, wheelBase:2.62, track:1.68, wheelR:.4, hood:1.3, open:true },
+  };
+  const shape=variants[id]||variants.sports;
+  const root=new THREE.Group();
+  root.name=`fallback-${id}-vehicle`;
+  const paint=new THREE.MeshPhysicalMaterial({color,metalness:.86,roughness:.18,clearcoat:1,clearcoatRoughness:.065,envMapIntensity:1.55,reflectivity:.82});
+  const rubberMat=rubber.clone(),rimMat=rim.clone(),darkMat=dark.clone(),glassMat=glass.clone(),redMat=red.clone(),whiteMat=white.clone();
+  const bodyLength=shape.length;
+  const frontZ=bodyLength*.5-.13;
+  const rearZ=-bodyLength*.5+.13;
+  const body=new THREE.Mesh(new RoundedBoxGeometry(shape.width,shape.bodyH,bodyLength,5,.15),paint);
+  body.name='body-shell';body.position.y=shape.bodyY;body.castShadow=true;body.receiveShadow=true;root.add(body);
+
+  const hoodLength=shape.hood;
+  const hood=new THREE.Mesh(new RoundedBoxGeometry(shape.width-.12,.16,hoodLength,4,.065),paint);
+  hood.name='hood-panel';hood.position.set(0,shape.bodyY+shape.bodyH*.48,bodyLength*.5-hoodLength*.52-.06);hood.castShadow=true;root.add(hood);
+  const rearDeckLength=shape.hatch?.92:shape.trunk?1.12:.84;
+  const rearDeck=new THREE.Mesh(new RoundedBoxGeometry(shape.width-.14,.17,rearDeckLength,4,.06),paint);
+  rearDeck.name=shape.hatch?'rear-hatch-panel':'rear-deck-panel';
+  rearDeck.position.set(0,shape.bodyY+shape.bodyH*.47,-bodyLength*.5+rearDeckLength*.54+.06);rearDeck.castShadow=true;root.add(rearDeck);
+
+  const cabin=new THREE.Mesh(new RoundedBoxGeometry(shape.cabinW,shape.cabinH,shape.cabinL,5,.12),paint);
+  cabin.name='cabin-shell';cabin.position.set(0,shape.cabinY,shape.cabinZ);cabin.castShadow=true;root.add(cabin);
+  if(!shape.open){
+    const roof=new THREE.Mesh(new RoundedBoxGeometry(shape.roofW,.10,shape.roofL,4,.04),darkMat);
+    roof.name='roof-panel';roof.position.set(0,shape.roofY,shape.cabinZ-.03);roof.castShadow=true;root.add(roof);
+  }else{
+    // Open cockpit and paired roll hoops make the convertible visually distinct.
+    for(const side of [-1,1]){
+      const hoop=new THREE.Mesh(new THREE.TorusGeometry(.23,.045,7,18,Math.PI),darkMat);
+      hoop.name='convertible-roll-hoop';hoop.rotation.z=Math.PI;hoop.position.set(side*.48,shape.cabinY+.35,shape.cabinZ-.48);root.add(hoop);
+      const seat=new THREE.Mesh(new RoundedBoxGeometry(.48,.52,.45,3,.06),darkMat);
+      seat.position.set(side*.38,shape.cabinY-.12,shape.cabinZ-.12);root.add(seat);
+    }
   }
-  addMesh(root,new RoundedBoxGeometry(2.12,.075,.34,4,.04),darkMat,[0,1.63,-1.78]);
-  addMesh(root,new RoundedBoxGeometry(2.06,.07,.38,4,.04),paint,[0,1.66,-1.78]);
-  addMesh(root,new RoundedBoxGeometry(1.52,.17,.22,4,.04),darkMat,[0,.48,-1.88]);
-  // Wheels are independent pivots so steering and spin remain visible in the fallback.
+
+  const windshield=new THREE.Mesh(new RoundedBoxGeometry(shape.cabinW-.12,.055,.09,3,.02),glassMat);
+  windshield.position.set(0,shape.cabinY+shape.cabinH*.28,shape.cabinZ+shape.cabinL*.49);
+  windshield.rotation.x=-.48;root.add(windshield);
+  const rearGlass=new THREE.Mesh(new RoundedBoxGeometry(shape.cabinW-.16,.05,.09,3,.02),glassMat);
+  rearGlass.position.set(0,shape.cabinY+shape.cabinH*.26,shape.cabinZ-shape.cabinL*.49);
+  rearGlass.rotation.x=.52;root.add(rearGlass);
+  for(const side of [-1,1]){
+    const sideGlass=new THREE.Mesh(new RoundedBoxGeometry(.055,shape.open?.22:shape.cabinH*.52,shape.cabinL*.68,3,.025),glassMat);
+    sideGlass.position.set(side*(shape.cabinW*.5-.025),shape.cabinY+.02,shape.cabinZ);root.add(sideGlass);
+    const mirror=new THREE.Mesh(new RoundedBoxGeometry(.17,.13,.28,3,.05),paint);
+    mirror.position.set(side*(shape.width*.5+.025),shape.bodyY+.42,bodyLength*.18);root.add(mirror);
+    const tail=new THREE.Mesh(new RoundedBoxGeometry(.13,.12,.08,3,.025),redMat);
+    tail.position.set(side*(shape.width*.34),shape.bodyY+.12,rearZ-.015);root.add(tail);
+    const head=new THREE.Mesh(new RoundedBoxGeometry(.24,.09,.08,3,.025),whiteMat);
+    head.position.set(side*(shape.width*.34),shape.bodyY+.18,frontZ+.015);root.add(head);
+  }
+
+  const splitter=new THREE.Mesh(new RoundedBoxGeometry(shape.width+.08,.075,.24,4,.03),darkMat);
+  splitter.position.set(0,shape.bodyY-.16,frontZ+.07);root.add(splitter);
+  const diffuser=new THREE.Mesh(new RoundedBoxGeometry(shape.width*.78,.16,.28,4,.04),darkMat);
+  diffuser.position.set(0,shape.bodyY-.17,rearZ-.08);root.add(diffuser);
+  for(const side of [-1,1]){
+    const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.20,16),rimMat);
+    exhaust.rotation.x=Math.PI/2;exhaust.position.set(side*.48,shape.bodyY-.13,rearZ-.22);root.add(exhaust);
+  }
+  if(shape.rearWing||shape.hatch){
+    const wing=new THREE.Mesh(new RoundedBoxGeometry(shape.width*.92,.065,.24,4,.025),darkMat);
+    wing.name='rear-spoiler';wing.position.set(0,shape.roofY-(shape.hatch?.01: .02),rearZ+.08);root.add(wing);
+    for(const side of [-1,1]){
+      const support=new THREE.Mesh(new RoundedBoxGeometry(.07,.22,.07,3,.02),rimMat);
+      support.position.set(side*shape.width*.27,wing.position.y-.13,wing.position.z);root.add(support);
+    }
+  }
+  if(shape.suv){
+    for(const side of [-1,1]){
+      const rail=new THREE.Mesh(new RoundedBoxGeometry(.07,.06,shape.cabinL*.9,3,.02),rimMat);
+      rail.position.set(side*shape.cabinW*.43,shape.roofY+.09,shape.cabinZ);root.add(rail);
+      const arch=new THREE.Mesh(new THREE.TorusGeometry(.43,.055,7,24,Math.PI),darkMat);
+      arch.position.set(side*shape.width*.47,shape.bodyY-.04,0);root.add(arch);
+    }
+  }
+
   const wheels=[];
-  for(const [x,z] of [[-.94,1.27],[.94,1.27],[-.94,-1.28],[.94,-1.28]]){
-    const pivot=new THREE.Group();pivot.position.set(x,.46,z);root.add(pivot);
-    addMesh(pivot,new THREE.CylinderGeometry(.39,.39,.29,32),rubberMat,[0,0,0],[0,0,Math.PI/2]);
-    addMesh(pivot,new THREE.CylinderGeometry(.245,.245,.31,28),rimMat,[0,0,0],[0,0,Math.PI/2]);
-    addMesh(pivot,new THREE.CylinderGeometry(.18,.18,.32,24),darkMat,[0,0,0],[0,0,Math.PI/2]);
-    for(let i=0;i<10;i++){const a=i/10*Math.PI*2;addMesh(pivot,new THREE.BoxGeometry(.045,.23,.055),rimMat,[0,Math.sin(a)*.11,Math.cos(a)*.11],[-a,0,0]);}
+  const wheelX=shape.track*.5;
+  const wheelZ=shape.wheelBase*.5;
+  for(const [x,z] of [[-wheelX,wheelZ],[wheelX,wheelZ],[-wheelX,-wheelZ],[wheelX,-wheelZ]]){
+    const pivot=new THREE.Group();pivot.position.set(x,shape.bodyY-shape.wheelR*.69,z);root.add(pivot);
+    const tyre=new THREE.Mesh(new THREE.CylinderGeometry(shape.wheelR,shape.wheelR,.29,32),rubberMat);
+    tyre.rotation.z=Math.PI/2;tyre.name='fallback-tyre';pivot.add(tyre);
+    const rimMesh=new THREE.Mesh(new THREE.CylinderGeometry(shape.wheelR*.62,shape.wheelR*.62,.31,28),rimMat);
+    rimMesh.rotation.z=Math.PI/2;rimMesh.name='fallback-rim';pivot.add(rimMesh);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(shape.wheelR*.42,shape.wheelR*.42,.32,24),darkMat);
+    hub.rotation.z=Math.PI/2;pivot.add(hub);
+    for(let i=0;i<10;i++){
+      const angle=i/10*Math.PI*2;
+      const spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,shape.wheelR*.62,.055),rimMat);
+      spoke.position.set(0,Math.sin(angle)*shape.wheelR*.31,Math.cos(angle)*shape.wheelR*.31);
+      spoke.rotation.x=-angle;pivot.add(spoke);
+    }
     wheels.push(pivot);
   }
-  const frontLights=[],rearLights=[];
-  return { root, wheels, paintMaterials:[paint], frontLights,rearLights, fallback:true };
+  return {root,wheels,paintMaterials:[paint],frontLights:[],rearLights:[],fallback:true,variant:id};
 }
 
 export class CarModel {
@@ -97,7 +169,7 @@ export class CarModel {
   installFallback() {
     if(this.disposed)return;
     if(this.model){this.group.remove(this.model);disposeObject3D(this.model);}
-    this.fallbackParts=buildFallbackCar(this.color);
+    this.fallbackParts=buildFallbackCar(this.color,this.id);
     this.model=this.fallbackParts.root;
     this.group.add(this.model);
     this.captureDamageMeshes();

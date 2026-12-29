@@ -128,16 +128,16 @@ test('les façades reçoivent des bandes néon instanciées et les fenêtres ré
 
 test('la caméra accompagne légèrement le mouvement latéral pendant une dérive', async () => {
   const game = await read('src/core/Game.js');
-  assert.ok(game.includes('const lateralDrift=clamp(s.yawRate*.045'));
+  assert.ok(game.includes('const lateralDrift=clamp(s.yawRate*.052'));
   assert.ok(game.includes('const cinematicRoll=clamp'));
-  assert.ok(game.includes('Math.min(Math.abs(s.yawRate)*.38,1.25)'));
+  assert.ok(game.includes('Math.min(Math.abs(s.yawRate)*.55,2.4)'));
 });
 
 
 test('la peinture des voitures renforce le vernis et les reflets HDR', async () => {
   const car = await read('src/vehicle/CarModel.js');
-  assert.ok(car.includes('clearcoatRoughness: .065'));
-  assert.ok(car.includes('envMapIntensity: 1.55'));
+  assert.ok(car.includes('clearcoatRoughness:.065'));
+  assert.ok(car.includes('envMapIntensity:1.55'));
   assert.ok(car.includes('mat.envMapIntensity=Math.max(mat.envMapIntensity??1,1.35)'));
   assert.ok(car.includes('mat.clearcoat=1;mat.clearcoatRoughness=.065'));
 });

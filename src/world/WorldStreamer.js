@@ -71,6 +71,8 @@ export class WorldStreamer {
       shopAwning: new THREE.MeshStandardMaterial({ color: cityStyle.neon, emissive: cityStyle.neon, emissiveIntensity: 0.045, metalness: 0.16, roughness: 0.58 }),
       wood: new THREE.MeshStandardMaterial({ color: 0x68432e, roughness: 0.82 }),
       chaletRoof: new THREE.MeshStandardMaterial({ color: 0x33383d, metalness: 0.35, roughness: 0.63 }),
+      vending: new THREE.MeshStandardMaterial({ color: 0xd83932, metalness: 0.34, roughness: 0.3 }),
+      vendingScreen: new THREE.MeshBasicMaterial({ color: 0x8ddff4 }),
       rock: new THREE.MeshStandardMaterial({ color: 0x686b67, roughness: 0.96 }),
       trackKerb: new THREE.MeshStandardMaterial({ color: 0xf0f0ea, roughness: 0.76 }),
       trackGrid: new THREE.MeshStandardMaterial({ color: 0xf1f1ed, roughness: 0.86 }),
@@ -198,7 +200,7 @@ export class WorldStreamer {
       crosswalk: box(1.4, 0.022, 5.3), drain: box(1.3, 0.025, 0.28),
       barrier: box(2.4, 1.15, 0.65), cone: new THREE.ConeGeometry(0.22, 0.65, 12),
       puddle: new THREE.CircleGeometry(1, 24), manhole: new THREE.CircleGeometry(0.48, 24), manholeRing: new THREE.TorusGeometry(0.46, 0.045, 6, 28), patch: new THREE.CircleGeometry(1, 18), lampBeam: new THREE.ConeGeometry(1.05, 7.6, 12, 1, true),
-      neonTrim: box(0.095, 1, 0.055), shopGlass: box(1, 1, 0.08), shopFrame: box(0.09, 1, 0.13), shopAwning: box(1, 0.15, 0.72), trackKerb: box(1.7, 0.14, 0.55),
+      neonTrim: box(0.095, 1, 0.055), shopGlass: box(1, 1, 0.08), shopFrame: box(0.09, 1, 0.13), shopAwning: box(1, 0.15, 0.72), balconySlab: box(2.6, 0.13, 0.62), balconyRail: box(2.55, 0.08, 0.08), vendingMachine: box(0.92, 1.82, 0.72), vendingScreen: box(0.56, 1.06, 0.045), billboard: box(1, 1, 0.18), trackKerb: box(1.7, 0.14, 0.55),
       trafficPole: new THREE.CylinderGeometry(0.07, 0.09, 4.7, 8), trafficBox: box(0.46, 1.05, 0.38),
       carBody: box(1.75, 0.62, 3.8), carCabin: box(1.48, 0.72, 1.75), tire: new THREE.CylinderGeometry(0.38, 0.38, 0.28, 20),
     };
@@ -1101,6 +1103,12 @@ export class WorldStreamer {
     const glass = new THREE.InstancedMesh(this.geos.shopGlass, this.materials.shopGlass, slots.length * 3);
     const frames = new THREE.InstancedMesh(this.geos.shopFrame, this.materials.metal, slots.length * 4);
     const awnings = new THREE.InstancedMesh(this.geos.shopAwning, this.materials.shopAwning, slots.length);
+    const balconySlabs = this.city === 'paris' ? new THREE.InstancedMesh(this.geos.balconySlab, this.materials.concrete, slots.length * 12) : null;
+    const balconyRails = this.city === 'paris' ? new THREE.InstancedMesh(this.geos.balconyRail, this.materials.metal, slots.length * 12) : null;
+    const mansard = this.city === 'paris' ? new THREE.InstancedMesh(this.geos.building, this.materials.black, slots.length * 2) : null;
+    const vendingMachines = this.city === 'tokyo' ? new THREE.InstancedMesh(this.geos.vendingMachine, this.materials.vending, 4) : null;
+    const vendingScreens = this.city === 'tokyo' ? new THREE.InstancedMesh(this.geos.vendingScreen, this.materials.vendingScreen, 4) : null;
+    const laBillboards = this.city === 'la' ? new THREE.InstancedMesh(this.geos.billboard, this.materials.cityNeon, slots.length) : null;
     const cornices = this.city === 'paris'
       ? new THREE.InstancedMesh(this.geos.building, this.materials.concrete, slots.length)
       : null;
@@ -1109,6 +1117,7 @@ export class WorldStreamer {
       : null;
     const dummy = new THREE.Object3D();
     let glassIndex = 0, frameIndex = 0, awningIndex = 0, corniceIndex = 0, roofIndex = 0;
+    let balconyIndex = 0, mansardIndex = 0, vendingIndex = 0, billboardIndex = 0;
 
     for (const slot of slots) {
       // Ground-floor glazing and metal mullions turn blank procedural boxes into street-level storefronts.
@@ -1148,6 +1157,39 @@ export class WorldStreamer {
           rooftop.setMatrixAt(roofIndex++, dummy.matrix);
         }
       }
+
+      if (balconySlabs && balconyRails && mansard) {
+        const levels = Math.min(4, Math.max(2, Math.floor(slot.h / 3.6) - 1));
+        for (let floor = 0; floor < levels; floor++) {
+          const y = 3.15 + floor * 3.15;
+          for (let column = -1; column <= 1; column++) {
+            const x = slot.bx + column * Math.min(5.1, slot.w * 0.29);
+            dummy.position.set(x, y, slot.bz + slot.d * 0.5 + 0.36);
+            dummy.rotation.set(0, 0, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            balconySlabs.setMatrixAt(balconyIndex, dummy.matrix);
+            dummy.position.set(x, y + 0.34, slot.bz + slot.d * 0.5 + 0.64);
+            dummy.updateMatrix();
+            balconyRails.setMatrixAt(balconyIndex++, dummy.matrix);
+          }
+        }
+        for (const side of [-1, 1]) {
+          dummy.position.set(slot.bx, slot.h + 0.36, slot.bz + side * slot.d * 0.24);
+          dummy.rotation.set(side * 0.34, 0, 0);
+          dummy.scale.set(slot.w * 0.55, 0.26, slot.d * 0.62);
+          dummy.updateMatrix();
+          mansard.setMatrixAt(mansardIndex++, dummy.matrix);
+        }
+      }
+
+      if (laBillboards) {
+        dummy.position.set(slot.bx, slot.h + 2.5, slot.bz + slot.d * 0.5 + 0.6);
+        dummy.scale.set(Math.min(8.5, slot.w * 0.42), 2.8, 1);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        laBillboards.setMatrixAt(billboardIndex++, dummy.matrix);
+      }
     }
 
     glass.count = glassIndex;
@@ -1166,6 +1208,37 @@ export class WorldStreamer {
       rooftop.count = roofIndex;
       rooftop.instanceMatrix.needsUpdate = true;
       chunk.group.add(rooftop);
+    }
+    if (balconySlabs && balconyRails && balconyIndex) {
+      balconySlabs.count = balconyIndex;
+      balconyRails.count = balconyIndex;
+      balconySlabs.instanceMatrix.needsUpdate = true;
+      balconyRails.instanceMatrix.needsUpdate = true;
+      chunk.group.add(balconySlabs, balconyRails);
+      mansard.count = mansardIndex;
+      mansard.instanceMatrix.needsUpdate = true;
+      chunk.group.add(mansard);
+    }
+    if (laBillboards && billboardIndex) {
+      laBillboards.count = billboardIndex;
+      laBillboards.instanceMatrix.needsUpdate = true;
+      chunk.group.add(laBillboards);
+    }
+    if (vendingMachines && vendingScreens) {
+      const vendingPositions = [[-22, 14.8], [22, 14.8], [-22, -14.8], [22, -14.8]];
+      vendingPositions.forEach(([x, z], i) => {
+        dummy.position.set(x, 0.93, z);
+        dummy.rotation.set(0, z < 0 ? Math.PI : 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        vendingMachines.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(x, 0.99, z + (z < 0 ? -0.375 : 0.375));
+        dummy.updateMatrix();
+        vendingScreens.setMatrixAt(i, dummy.matrix);
+      });
+      vendingMachines.instanceMatrix.needsUpdate = true;
+      vendingScreens.instanceMatrix.needsUpdate = true;
+      chunk.group.add(vendingMachines, vendingScreens);
     }
 
     // Shinjuku-style overhead utility cables add a distinct urban silhouette above the narrow streets.

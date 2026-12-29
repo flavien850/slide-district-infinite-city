@@ -26,14 +26,15 @@ test('le réglage de direction est appliqué au clavier, tactile et aux manettes
   assert.ok(html.includes('id="steering-invert"'));
 });
 
-test('les modes circuit et drift sont transmis à la génération des secteurs', async () => {
+test('le menu ne propose que l’exploration libre et le drift sur la vraie carte', async () => {
   const game = await read('src/core/Game.js');
-  const world = await read('src/world/WorldStreamer.js');
-  assert.ok(game.includes('mode:this.mode'));
-  assert.ok(game.includes('mode: this.mode'));
-  assert.ok(game.includes('const modeChanged = mode !== this.mode'));
-  assert.ok(world.includes("mode = 'free'"));
-  assert.ok(world.includes("const hasTrack=this.mode==='circuit'||this.mode==='drift'"));
+  const html = await read('index.html');
+  assert.ok(game.includes("this.mode = mode === 'drift' ? 'drift' : 'free';"));
+  assert.ok(game.includes("this.track = 'shinjuku-real';"));
+  assert.ok(html.includes('value="free"'));
+  assert.ok(html.includes('value="drift"'));
+  assert.equal(html.includes('value="circuit"'), false);
+  assert.equal(html.includes('id="track-select"'), false);
 });
 
 test('les façades instancient vitrines, cadres, auvents et corniches', async () => {

@@ -32,6 +32,7 @@ test('les mannequins instanciés sont ajoutés à la scène stockée par le syst
 const game = await readFile(new URL('../src/core/Game.js', import.meta.url), 'utf8');
 const effects = await readFile(new URL('../src/effects/DriftEffects.js', import.meta.url), 'utf8');
 const world = await readFile(new URL('../src/world/WorldStreamer.js', import.meta.url), 'utf8');
+const shinjukuWorld = await readFile(new URL('../src/world/ShinjukuWorld.js', import.meta.url), 'utf8');
 
 
 test('la qualité graphique ajuste le streaming de la ville réelle sans reconstruire des secteurs aléatoires', () => {
@@ -48,7 +49,7 @@ test('la qualité graphique ajuste le streaming de la ville réelle sans reconst
 test('un changement de voiture ne recrée pas de trafic artificiel sur une grille inventée', () => {
   assert.doesNotMatch(game, /new TrafficSystem/);
   assert.doesNotMatch(game, /this\.traffic/);
-  assert.match(game, /on\('garage-car','change',async\(e\)=>\{await this\.changeCar\(e\.target\.value\);\}\)/);
+  assert.ok(game.includes("on('garage-car','change',async(e)=>{await this.changeCar(e.target.value);});"));
   assert.match(game, /new ShinjukuWorld/);
 });
 
@@ -84,7 +85,6 @@ test('les immeubles des quartiers ont huit profils de silhouettes procédurales'
   assert.match(world, /const roofMass = masses\.reduce/);
 });
 
-const shinjukuWorld = await readFile(new URL('../src/world/ShinjukuWorld.js', import.meta.url), 'utf8');
 const packageData = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 
 test('le jeu charge le vrai Shinjuku 2025 en 3D Tiles et non un quartier procédural', () => {

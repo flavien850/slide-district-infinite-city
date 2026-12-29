@@ -118,7 +118,7 @@ export class Game {
     on('diagnostics-close','click',()=>this.diagnostics.showPanel(false));
     on('diagnostics-export','click',()=>this.diagnostics.export());
     on('diagnostics-retry','click',()=>window.location.reload());
-    on('garage-car','change',async(e)=>{await this.changeCar(e.target.value,{refreshTraffic:false});});
+    on('garage-car','change',async(e)=>{await this.changeCar(e.target.value);});
     on('garage-paint','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('paint-select').value=this.paint;});
     for(const [id,key] of [['power-tune','power'],['grip-tune','grip'],['diff-tune','diff'],['susp-tune','susp']]) on(id,'input',(e)=>{this.config[key]=Number(e.target.value)/100;const out=$(key==='power'?'power-out':key==='grip'?'grip-out':key==='diff'?'diff-out':'susp-out');out.textContent=`${e.target.value}%`;});
     document.querySelectorAll('[data-close]').forEach((el)=>{const fn=()=>this.hideDialog(el.dataset.close);el.addEventListener('click',fn);this.eventHandlers.push(()=>el.removeEventListener('click',fn));});

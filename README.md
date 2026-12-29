@@ -92,7 +92,7 @@ Depuis le menu, ouvre « Voir le chargement et les erreurs ». Chaque étape don
 
 Le workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) installe les dépendances, lance les vérifications/tests, télécharge les ressources CC0 facultatives, compile avec Vite puis publie uniquement `dist/`.
 
-Le dépôt doit exister avant publication. Crée un dépôt public vide `slide-district-infinite-city` dans le compte `flavien850`, envoie les fichiers du projet sur `main`, puis sélectionne **Settings → Pages → Deploy from a branch → `gh-pages` → `/(root)`**. Le workflow publie automatiquement le contenu compilé de `dist/` dans cette branche. Le connecteur GitHub utilisé ici ne propose pas l'API de création d'un dépôt neuf ; le dépôt `elunea-ai` ne doit pas être modifié.
+Le dépôt doit exister avant publication. Crée un dépôt public vide `slide-district-infinite-city` dans le compte `flavien850`, envoie les fichiers du projet sur `main`, Le workflow publie le contenu compilé de `dist/` sur `gh-pages`, puis crée ou met à jour automatiquement le site GitHub Pages avec cette branche. Il nécessite la permission de workflow **Pages: write**. Le connecteur GitHub utilisé ici ne propose pas l'API de création d'un dépôt neuf ; le dépôt `elunea-ai` ne doit pas être modifié.
 
 URL attendue après publication : `https://flavien850.github.io/slide-district-infinite-city/`.
 

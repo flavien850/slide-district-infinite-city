@@ -4,7 +4,7 @@ import { loadDiagnostics } from './LoadDiagnostics.js';
 import { WorldStreamer, TRACKS } from '../world/WorldStreamer.js';
 import { TrafficSystem } from '../world/TrafficSystem.js';
 import { CarModel, CAR_CATALOG } from '../vehicle/CarModel.js';
-import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, mapSteeringInput } from '../vehicle/VehiclePhysics.js';
+import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, mapSteeringInput, resolveBrakeAndReverse } from '../vehicle/VehiclePhysics.js';
 import { applyImpactDamage, createDamageState, getVehicleCondition, repairVehicleDamage } from '../vehicle/VehicleDamage.js';
 import { DriftEffects } from '../effects/DriftEffects.js';
 import { clamp, damp } from '../utils/math.js';
@@ -335,22 +335,18 @@ export class Game {
       if(pad.buttons?.[0]?.pressed)handbrake=1;
     }
 
-    // S / Arrow Down (or the brake trigger) brakes while rolling forward,
-    // then selects reverse once the car is almost stopped.
-    let reverse = 0;
-    const forwardSpeed = this.state?.forwardSpeed ?? 0;
-    const speed = this.state?.speed ?? 0;
-    if (brake > 0 && (forwardSpeed < 0 || speed < 0.95)) {
-      reverse = brake;
-      brake = 0;
-    }
+    // Brake while moving in either direction; engage reverse only once the
+    // vehicle is almost stopped so holding S while reversing slows the car.
+    const brakeMode = resolveBrakeAndReverse({ brake, speed: this.state?.speed ?? 0 });
+    brake = brakeMode.brake;
+    const reverse = brakeMode.reverse;
     if (reverse > 0) throttle = 0;
     return {throttle,brake,reverse,steer,handbrake};
   }
 
   updateWeather(dt){
     if(this.weatherMode==='auto'){
-      this.weatherClock+=1/60;
+      this.weatherClock+=dt;
       const phase=Math.sin(this.weatherClock/165);
       this.weather=phase>.42?'rain':'dry';
     }

@@ -319,6 +319,7 @@ export class Game {
     }
     $('weather-label').textContent=this.weather==='rain'?'PLUIE':'SEC';
     const wet=this.weather==='rain'?.72:0;
+    this.world?.setWeather?.(wet);
     const materials=this.world?.materials;
     // The real-world tileset owns its road surfaces; only the legacy offline
     // renderer needs the procedural PBR material controls below.
@@ -445,7 +446,6 @@ export class Game {
       this.accumulator+=Math.min(dt,.05);let steps=0;
       while(this.accumulator>=this.fixedStep&&steps<6){this.fixedUpdate(this.fixedStep);this.accumulator-=this.fixedStep;steps++;}
       if(steps===6)this.accumulator=0;
-      this.world.update(dt,this.state,this.time,this.weather);
       this.effects.update(dt,this.state,this.input);
     }
     this.car.update(this.state,dt,this.started&&!this.paused?this.input:{brake:0});this.updateCamera(dt);this.world.updateTiles?.();this.updateHUD();

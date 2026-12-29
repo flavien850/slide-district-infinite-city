@@ -75,6 +75,8 @@ export class ShinjukuWorld {
     this.spawnPoint = { x: 0, z: 0, yaw: 0 };
     this.collisionSequence = 0;
     this.collisionCooldown = 0;
+    this.roadWetness = 0;
+    this.roadMaterialBaselines = new WeakMap();
     this.raycaster = new THREE.Raycaster();
     this.raycaster.firstHitOnly = true;
     this.intersections = [];
@@ -131,6 +133,7 @@ export class ShinjukuWorld {
       tiles.addEventListener('load-model', () => {
         layer.models++;
         this.loadedModels[id] = layer.models;
+        if (id === 'roads' && this.roadWetness > 0) this.applyRoadWetness(tiles.group);
       });
       tiles.addEventListener('load-error', (event) => {
         const message = event?.error?.message || event?.message || 'Échec de chargement d’une tuile 3D.';
@@ -240,6 +243,38 @@ export class ShinjukuWorld {
     });
   }
 
+  setWeather(wetness = 0) {
+    const next = Math.max(0, Math.min(1, Number(wetness) || 0));
+    if (Math.abs(next - this.roadWetness) < 0.025) return;
+    this.roadWetness = next;
+    const roads = this.layers.get('roads')?.tiles?.group;
+    if (roads) this.applyRoadWetness(roads);
+  }
+
+  applyRoadWetness(root) {
+    root?.traverse((object) => {
+      if (!object.isMesh) return;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        if (!material || !('roughness' in material)) continue;
+        let baseline = this.roadMaterialBaselines.get(material);
+        if (!baseline) {
+          baseline = {
+            roughness: material.roughness ?? 0.82,
+            clearcoat: material.clearcoat ?? 0,
+            clearcoatRoughness: material.clearcoatRoughness ?? 0.5,
+          };
+          this.roadMaterialBaselines.set(material, baseline);
+        }
+        material.roughness = baseline.roughness + (0.34 - baseline.roughness) * this.roadWetness;
+        if ('clearcoat' in material) {
+          material.clearcoat = baseline.clearcoat + (0.38 - baseline.clearcoat) * this.roadWetness;
+          material.clearcoatRoughness = baseline.clearcoatRoughness + (0.24 - baseline.clearcoatRoughness) * this.roadWetness;
+        }
+      }
+    });
+  }
+
   setQuality(profile) {
     this.quality = profile;
     const errorTarget = profile?.name === 'ÉCONOMIE' ? 24
@@ -326,7 +361,7 @@ export class ShinjukuWorld {
     this.updateTiles();
   }
 
-  createCollision(state, nx, nz, impactSpeed, type, x = state.x, z = state.z) {
+  createCollision(state, nx, nz, impactSpeed, type, x = state.x, z = state.z, y = 0.67) {
     state.x += nx * 0.16;
     state.z += nz * 0.16;
     const normalVelocity = state.vx * nx + state.vz * nz;
@@ -342,7 +377,7 @@ export class ShinjukuWorld {
         sequence: state.collisionSequence,
         nx, nz, impactSpeed,
         colliderType: type,
-        x, z,
+        x, y, z,
         yaw: state.yaw,
       };
     }
@@ -386,7 +421,7 @@ export class ShinjukuWorld {
       const impactSpeed = Math.max(0, -(state.vx * sample.dir.x + state.vz * sample.dir.z));
       if (impactSpeed > 0.1) {
         this.collisionCooldown = 0.26;
-        return this.createCollision(state, nx, nz, impactSpeed, 'bâtiment', hit.point.x, hit.point.z);
+        return this.createCollision(state, nx, nz, impactSpeed, 'bâtiment', hit.point.x, hit.point.z, hit.point.y);
       }
       return false;
     }

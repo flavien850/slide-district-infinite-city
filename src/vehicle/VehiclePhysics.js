@@ -1,10 +1,14 @@
 const G = 9.81;
-const WHEEL_POS = [
-  { x: -0.79, z: 1.28, axle: 0, side: -1 },
-  { x:  0.79, z: 1.28, axle: 0, side:  1 },
-  { x: -0.79, z:-1.27, axle: 1, side: -1 },
-  { x:  0.79, z:-1.27, axle: 1, side:  1 },
-];
+export function getWheelContactLayout({ wheelbase = 2.55, track = 1.58 } = {}) {
+  const halfWheelbase = Math.max(0.5, Math.abs(wheelbase)) * 0.5;
+  const halfTrack = Math.max(0.5, Math.abs(track)) * 0.5;
+  return [
+    { x: -halfTrack, z: halfWheelbase, axle: 0, side: -1 },
+    { x:  halfTrack, z: halfWheelbase, axle: 0, side:  1 },
+    { x: -halfTrack, z: -halfWheelbase, axle: 1, side: -1 },
+    { x:  halfTrack, z: -halfWheelbase, axle: 1, side:  1 },
+  ];
+}
 const GEAR_RATIOS = [3.18, 2.12, 1.52, 1.18, 0.94, 0.78];
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -171,8 +175,9 @@ export function stepVehiclePhysics(s, input, dt, surface = {}) {
 
   let sumFx = 0, sumFy = 0, yawMoment = 0;
   const wheelForces = [];
+  const wheelPositions = getWheelContactLayout(s);
   for (let i = 0; i < 4; i++) {
-    const p = WHEEL_POS[i];
+    const p = wheelPositions[i];
     const driven = drivenRear.includes(i);
     const vRight0 = lateral + s.yawRate * p.z;
     const vForward0 = forward - s.yawRate * p.x;

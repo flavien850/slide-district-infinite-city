@@ -116,3 +116,35 @@ test('le fond aérien réel PLATEAU 2023 est chargé en 25 tuiles glissantes aut
   assert.match(shinjukuWorld, /this\.orthoGroup\.remove/);
   assert.match(shinjukuWorld, /this\.orthoGeometry\.dispose/);
 });
+
+
+test('les roues dynamiques de la physique utilisent empattement et voie propres au véhicule', async () => {
+  const physics = await readFile(new URL('../src/vehicle/VehiclePhysics.js', import.meta.url), 'utf8');
+  assert.match(physics, /export function getWheelContactLayout/);
+  assert.match(physics, /const wheelPositions = getWheelContactLayout\(s\)/);
+  assert.doesNotMatch(physics, /const WHEEL_POS =/);
+});
+
+test('la déformation de carrosserie conserve la hauteur exacte du point de contact', async () => {
+  assert.match(shinjukuWorld, /hit\.point\.x, hit\.point\.z, hit\.point\.y/);
+  assert.match(shinjukuWorld, /x, y, z,/);
+  assert.match(car, /Number\.isFinite\(impact\.y\)\?impact\.y:\.67/);
+});
+
+test('les tuiles 3D ne sont actualisées qu’une fois par image après la mise à jour de la caméra', () => {
+  assert.doesNotMatch(game, /this\.world\.update\(dt,this\.state,this\.time,this\.weather\)/);
+  assert.match(game, /this\.updateCamera\(dt\);this\.world\.updateTiles\?\.\(\)/);
+});
+
+test('la météo humide modifie les matériaux des vraies routes PLATEAU et restaure leur finition sèche', async () => {
+  assert.match(shinjukuWorld, /setWeather\(wetness = 0\)/);
+  assert.match(shinjukuWorld, /applyRoadWetness\(tiles\.group\)/);
+  assert.match(shinjukuWorld, /material\.roughness = baseline\.roughness/);
+  assert.match(game, /this\.world\?\.setWeather\?\.\(wet\)/);
+});
+
+test('le sélecteur de peinture ne recolore pas par défaut les matériaux GLB génériques', () => {
+  assert.match(car, /if\(likelyPaint && !nonPaint && mat\.color\)/);
+  assert.match(car, /player-car-paint/);
+  assert.doesNotMatch(car, /likelyPaint\|\|\(!nonPaint&&obj\.isMesh\)/);
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip } from '../src/vehicle/VehiclePhysics.js';
+import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, getWheelContactLayout } from '../src/vehicle/VehiclePhysics.js';
 
 const run = (input, seconds = 4, surface = {}) => {
   const s = createVehicleState({ mass: 1320, maxTorque: 470, drive: 'RWD' });
@@ -59,4 +59,20 @@ test('la marche arrière utilise un couple signé et déplace réellement la voi
   assert.ok(s.reverseActive);
   assert.ok(s.forwardSpeed < -2, `vitesse arrière attendue, obtenue ${s.forwardSpeed}`);
   assert.ok(s.wheelOmega.some((omega) => omega < 0));
+});
+
+
+test('les positions des roues suivent l’empattement et la voie propres à chaque voiture', () => {
+  const sports = getWheelContactLayout({ wheelbase: 2.64, track: 1.68 });
+  const suv = getWheelContactLayout({ wheelbase: 2.91, track: 1.76 });
+  assert.equal(sports.length, 4);
+  assert.equal(suv.length, 4);
+  assert.equal(sports[0].x, -0.84);
+  assert.equal(sports[1].x, 0.84);
+  assert.equal(sports[0].z, 1.32);
+  assert.equal(sports[2].z, -1.32);
+  assert.equal(suv[0].x, -0.88);
+  assert.equal(suv[0].z, 1.455);
+  assert.notEqual(sports[0].x, suv[0].x);
+  assert.notEqual(sports[0].z, suv[0].z);
 });

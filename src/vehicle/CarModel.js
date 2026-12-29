@@ -216,7 +216,7 @@ export class CarModel {
           const materialName=`${mat.name ?? ''} ${name}`.toLowerCase();
           const likelyPaint=/body|paint|car.?paint|shell|exterior/.test(materialName);
           const nonPaint=/glass|window|windshield|tire|tyre|rubber|wheel|rim|interior|lamp|light|headlamp|exhaust|carbon|spoiler|wing|brake|disc/.test(materialName);
-          if((likelyPaint||(!nonPaint&&obj.isMesh)) && mat.color){
+          if(likelyPaint && !nonPaint && mat.color){
             mat.color.set(this.color);
             mat.metalness=Math.max(mat.metalness??0,.58);
             mat.roughness=Math.min(mat.roughness??.35,.24);
@@ -229,6 +229,16 @@ export class CarModel {
         });
       }
     });
+
+    if (candidatePaintMaterials.length === 0) {
+      loadDiagnostics.fallback(
+        'player-car-paint',
+        'Peinture de la voiture',
+        'Aucune matière de carrosserie nommée sans ambiguïté dans ce GLB ; les matériaux originaux sont préservés pour éviter de recolorer les vitres, roues ou l’habitacle.'
+      );
+    } else {
+      loadDiagnostics.done('player-car-paint', 'Peinture de la voiture', `${candidatePaintMaterials.length} matière(s) de carrosserie identifiée(s).`);
+    }
 
     // Catalog cars are authored in metres, +Y up, +Z forward, with the rear at -Z.
     // Keep the original (unscaled) bounds for child attachments: child coordinates
@@ -383,7 +393,7 @@ export class CarModel {
     // the car really touched the obstacle.
     let worldPoint;
     if(Number.isFinite(impact.x)&&Number.isFinite(impact.z)){
-      worldPoint=new THREE.Vector3(impact.x,.67,impact.z);
+      worldPoint=new THREE.Vector3(impact.x,Number.isFinite(impact.y)?impact.y:.67,impact.z);
     }else{
       const fallbackPoint=new THREE.Vector3(
         zone==='left'?.84:zone==='right'?-.84:clampDamage(localNx*.35,-.28,.28),

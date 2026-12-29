@@ -231,6 +231,7 @@ export class WorldStreamer {
       trafficPole: new THREE.CylinderGeometry(0.07, 0.09, 4.7, 8), trafficBox: box(0.46, 1.05, 0.38),
       carBody: box(1.75, 0.62, 3.8), carCabin: box(1.48, 0.72, 1.75), tire: new THREE.CylinderGeometry(0.38, 0.38, 0.28, 20),
       roofTank: new THREE.CylinderGeometry(0.58, 0.62, 1.35, 16), roofTankLeg: box(0.10, 0.78, 0.10),
+      roofFan: new THREE.CylinderGeometry(0.28, 0.28, 0.14, 16),
       roofAntenna: new THREE.CylinderGeometry(0.045, 0.065, 3.8, 8), roofAntennaRing: new THREE.TorusGeometry(0.24, 0.035, 6, 16),
       roofBillboard: box(8, 2.4, 0.22), roofChimney: box(0.75, 1.8, 0.72),
     };
@@ -1091,14 +1092,17 @@ export class WorldStreamer {
       const addWindow = (x, y, z, rotationY, lit) => (lit ? windowLit : windowDark).push({ x, y, z, rotationY });
 
       const podium = masses[0];
-      const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 2.3, d + 0.3), this.materials.concrete);
+      const plinth = new THREE.Mesh(this.geos.building, this.materials.concrete);
+      plinth.scale.set(w + 0.3, 2.3, d + 0.3);
       plinth.position.set(bx, 1.15, bz); plinth.castShadow = true; buildingGroup.add(plinth);
 
       for (const mass of masses) {
-        const shell = new THREE.Mesh(new THREE.BoxGeometry(mass.w, mass.h, mass.d), buildingMat);
+        const shell = new THREE.Mesh(this.geos.building, buildingMat);
+        shell.scale.set(mass.w, mass.h, mass.d);
         shell.position.set(mass.cx, mass.y + mass.h / 2, mass.cz);
         shell.castShadow = true; shell.receiveShadow = true; buildingGroup.add(shell);
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(mass.w + 0.7, 0.38, mass.d + 0.7), this.materials.metal);
+        const roof = new THREE.Mesh(this.geos.building, this.materials.metal);
+        roof.scale.set(mass.w + 0.7, 0.38, mass.d + 0.7);
         roof.position.set(mass.cx, mass.y + mass.h + 0.18, mass.cz);
         roof.castShadow = true; buildingGroup.add(roof);
 
@@ -1121,13 +1125,15 @@ export class WorldStreamer {
           }
 
           if (this.city !== 'tokyo' && row > 0 && row % 2 === 1) {
-            const band = new THREE.Mesh(new THREE.BoxGeometry(mass.w + 0.35, 0.10, mass.d + 0.35), this.materials.curb);
+            const band = new THREE.Mesh(this.geos.building, this.materials.curb);
+            band.scale.set(mass.w + 0.35, 0.10, mass.d + 0.35);
             band.position.set(mass.cx, y - 1.48, mass.cz);
             buildingGroup.add(band);
           }
         }
         if (this.city === 'tokyo' && mass.h > 8) {
-          const band = new THREE.Mesh(new THREE.BoxGeometry(mass.w + 0.4, 0.16, mass.d + 0.4), this.materials.metal);
+          const band = new THREE.Mesh(this.geos.building, this.materials.metal);
+          band.scale.set(mass.w + 0.4, 0.16, mass.d + 0.4);
           band.position.set(mass.cx, mass.y + mass.h * 0.48, mass.cz);
           buildingGroup.add(band);
         }
@@ -1141,7 +1147,7 @@ export class WorldStreamer {
         const az = roofMass.cz + (rnd() - 0.5) * roofMass.d * 0.62;
         const ac = new THREE.Mesh(this.geos.ac, this.materials.metal);
         ac.position.set(ax, roofY + 0.52, az); buildingGroup.add(ac);
-        const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.14, 16), this.materials.black);
+        const fan = new THREE.Mesh(this.geos.roofFan, this.materials.black);
         fan.position.set(ax, roofY + 0.86, az); buildingGroup.add(fan);
       }
 
@@ -1193,7 +1199,8 @@ export class WorldStreamer {
           const x = bx - w / 2 + (i + 0.5) * w / balconyCount;
           const balcony = new THREE.Mesh(this.geos.ledgeX, this.materials.concrete);
           balcony.position.set(x, 4.2, bz + d / 2 + 0.55); buildingGroup.add(balcony);
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.65, 0.07), this.materials.metal);
+          const rail = new THREE.Mesh(this.geos.building, this.materials.metal);
+          rail.scale.set(1.35, 0.65, 0.07);
           rail.position.set(x, 4.57, bz + d / 2 + 0.66); buildingGroup.add(rail);
         }
       }

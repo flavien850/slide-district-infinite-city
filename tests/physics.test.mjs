@@ -52,3 +52,11 @@ test('température et usure des pneus restent dans leurs bornes', () => {
   assert.ok(s.tyreTemperature.every(v => v >= 18 && v <= 155));
   assert.ok(s.tyreWear.every(v => v >= 0 && v <= 1));
 });
+
+
+test('la marche arrière utilise un couple signé et déplace réellement la voiture en arrière', () => {
+  const s = run({ throttle: 0, reverse: 1, brake: 0, steer: 0, handbrake: 0 }, 3);
+  assert.ok(s.reverseActive);
+  assert.ok(s.forwardSpeed < -2, `vitesse arrière attendue, obtenue ${s.forwardSpeed}`);
+  assert.ok(s.wheelOmega.some((omega) => omega < 0));
+});

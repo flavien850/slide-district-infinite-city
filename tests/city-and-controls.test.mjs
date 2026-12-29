@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { mapSteeringInput } from '../src/vehicle/VehiclePhysics.js';
+import { mapSteeringInput, resolveBrakeAndReverse } from '../src/vehicle/VehiclePhysics.js';
 
 const read = (file) => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
 
@@ -86,11 +86,23 @@ test('le modèle importé conserve un aileron arrière lorsqu il est absent du G
   assert.ok(car.includes('interior|lamp|light|headlamp|exhaust|carbon|spoiler|wing|brake|disc'));
 });
 
-test('S et la gâchette de frein passent en marche arrière quand le véhicule est presque arrêté', async () => {
+test('S freine la voiture même lorsqu elle roule déjà en marche arrière', () => {
+  assert.deepEqual(resolveBrakeAndReverse({ brake: 1, speed: 5 }), { brake: 1, reverse: 0 });
+  assert.deepEqual(resolveBrakeAndReverse({ brake: 1, speed: 0.4 }), { brake: 0, reverse: 1 });
+  assert.deepEqual(resolveBrakeAndReverse({ brake: 0, speed: 0 }), { brake: 0, reverse: 0 });
+});
+
+test('la lecture des commandes utilise la vitesse totale pour gérer frein et marche arrière', async () => {
   const game = await read('src/core/Game.js');
-  assert.ok(game.includes('if (brake > 0 && (forwardSpeed < 0 || speed < 0.95))'));
+  assert.ok(game.includes('resolveBrakeAndReverse({ brake, speed: this.state?.speed ?? 0 })'));
   assert.ok(game.includes('return {throttle,brake,reverse,steer,handbrake}'));
   assert.ok(game.includes("this.state.reverseActive?'R':this.state.gear"));
+});
+
+test('le cycle météo avance selon le temps réel et non le nombre d images', async () => {
+  const game = await read('src/core/Game.js');
+  assert.ok(game.includes('this.weatherClock+=dt;'));
+  assert.equal(game.includes('this.weatherClock+=1/60;'), false);
 });
 
 

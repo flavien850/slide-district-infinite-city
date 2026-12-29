@@ -9,16 +9,57 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { loadDiagnostics } from './LoadDiagnostics.js';
 
 const GRADE_SHADER = {
-  uniforms: { tDiffuse: { value: null }, amount: { value: 0.18 }, vignette: { value: 0.22 }, grain: { value: 0.012 }, time: { value: 0 } },
+  uniforms: {
+    tDiffuse: { value: null },
+    amount: { value: 0.18 },
+    vignette: { value: 0.22 },
+    grain: { value: 0.006 },
+    time: { value: 0 },
+    wetness: { value: 0 },
+    night: { value: 0 },
+    cityTint: { value: new THREE.Vector3(0.01, 0.025, 0.04) },
+  },
   vertexShader: `varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float amount; uniform float vignette; uniform float grain; uniform float time; varying vec2 vUv;
-    float noise(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+time*13.0)*43758.5453);}
-    void main(){vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; float l=dot(col,vec3(.2126,.7152,.0722));
-      vec3 cool=col*vec3(.94,1.015,1.055); vec3 warm=col*vec3(1.055,1.005,.94); col=mix(cool,warm,smoothstep(.15,.82,l)*.30);
-      col=mix(col,vec3(l),-amount*.05); col=pow(max(col,vec3(0.0)),vec3(.985));
-      float d=distance(vUv,vec2(.5)); col*=1.0-vignette*smoothstep(.32,.78,d);
-      col+=(noise(vUv*vec2(1800.,1000.))-.5)*grain; gl_FragColor=vec4(col,c.a);
+    uniform sampler2D tDiffuse;
+    uniform float amount;
+    uniform float vignette;
+    uniform float grain;
+    uniform float time;
+    uniform float wetness;
+    uniform float night;
+    uniform vec3 cityTint;
+    varying vec2 vUv;
+    float noise(vec2 p){
+      return fract(sin(dot(p,vec2(12.9898,78.233))+time*13.0)*43758.5453);
+    }
+    void main(){
+      vec4 source=texture2D(tDiffuse,vUv);
+      vec3 col=max(source.rgb,vec3(0.0));
+      float l=dot(col,vec3(.2126,.7152,.0722));
+      float shadowWeight=1.0-smoothstep(.08,.72,l);
+      float highlightWeight=smoothstep(.42,.95,l);
+
+      // Controlled film contrast keeps dark bodywork readable while retaining bright neon.
+      col=(col-vec3(.18))*(1.035+amount*.045)+vec3(.18);
+      vec3 coolShadows=vec3(.012,.036,.060)+cityTint*.35;
+      vec3 warmHighlights=vec3(.070,.030,.008);
+      col+=coolShadows*shadowWeight*amount;
+      col+=warmHighlights*highlightWeight*amount;
+
+      float luminance=dot(col,vec3(.2126,.7152,.0722));
+      col=mix(vec3(luminance),col,1.035-wetness*.045);
+      col=mix(col,col*vec3(1.015,1.0,.975),wetness*.14);
+      col=pow(max(col,vec3(0.0)),vec3(.985));
+
+      vec2 centred=(vUv-vec2(.5))*vec2(1.0,.92);
+      float edge=dot(centred,centred);
+      float vignetteAmount=vignette*(.70+night*.42);
+      col*=1.0-vignetteAmount*smoothstep(.12,.66,edge);
+
+      float grainAmount=grain*(.55+night*.45);
+      col+=(noise(vUv*vec2(1800.,1000.))-.5)*grainAmount;
+      gl_FragColor=vec4(max(col,vec3(0.0)),source.a);
     }`
 };
 
@@ -67,7 +108,8 @@ export class GameRenderer {
     // first scene does not allocate expensive shadows and bloom by default.
     if (q === 'auto') q = lowDevice ? 'low' : 'balanced';
     if (q === 'low') return { name: 'ÉCONOMIE', pixelRatio: 0.85, antialias: false, shadows: false, shadowSize: 512, bloom: false, bloomStrength: 0, renderScale: 0.78, far: 270, pedestrians: 8, traffic: 3 };
-    if (q === 'high') return { name: 'ÉLEVÉ', pixelRatio: 1.45, antialias: true, shadows: true, shadowSize: 1536, bloom: true, bloomStrength: 0.45, renderScale: 1, far: 600, pedestrians: 28, traffic: 7 };
+    if (q === 'high') return { name: 'ÉLEVÉ', pixelRatio: 1.45, antialias: true, shadows: true, shadowSize: 1536, bloom: true, bloomStrength: 0.52, renderScale: 1, far: 620, pedestrians: 30, traffic: 8 };
+    if (q === 'ultra') return { name: 'ULTRA', pixelRatio: 1.7, antialias: true, shadows: true, shadowSize: 2048, bloom: true, bloomStrength: 0.68, renderScale: 1, far: 690, pedestrians: 36, traffic: 10 };
     return { name: 'ÉQUILIBRÉ', pixelRatio: 1.12, antialias: false, shadows: true, shadowSize: 768, bloom: true, bloomStrength: 0.25, renderScale: 0.9, far: 390, pedestrians: 16, traffic: 5 };
   }
 
@@ -83,6 +125,7 @@ export class GameRenderer {
     this.sun.shadow.camera.near = 1; this.sun.shadow.camera.far = 280;
     this.sun.shadow.bias = -0.00022;
     this.sun.shadow.normalBias = 0.025;
+    this.sun.shadow.radius = this.profile.name === 'ULTRA' ? 5 : this.profile.name === 'ÉLEVÉ' ? 3 : 2;
     this.scene.add(this.sun);
     this.sunTarget = new THREE.Object3D(); this.scene.add(this.sunTarget); this.sun.target = this.sunTarget;
     this.fill = new THREE.DirectionalLight(0x78a9e3, 0.55); this.fill.position.set(60, 35, -80); this.scene.add(this.fill);
@@ -94,6 +137,7 @@ export class GameRenderer {
     const room = new RoomEnvironment();
     const env = pmrem.fromScene(room, 0.04).texture;
     this.scene.environment = env;
+    this.scene.environmentIntensity = 0.9;
     room.dispose(); pmrem.dispose();
     this.environmentTexture = env;
     // Prefer the locally installed HDRI so the published game does not wait on a third-party host.
@@ -169,6 +213,7 @@ export class GameRenderer {
     this.sun.shadow.map?.dispose();
     this.sun.shadow.map = null;
     this.sun.shadow.mapSize.set(this.profile.shadowSize, this.profile.shadowSize);
+    this.sun.shadow.radius = this.profile.name === 'ULTRA' ? 5 : this.profile.name === 'ÉLEVÉ' ? 3 : 2;
     this.sun.shadow.needsUpdate = true;
     if (this.profile.bloom && !this.composer) this.setupPostProcessing();
     if (this.profile.bloom && this.bloomPass) {
@@ -185,19 +230,38 @@ export class GameRenderer {
     const day = Math.max(0, Math.sin((time - 6) / 24 * Math.PI * 2));
     const dusk = Math.exp(-Math.pow((time - 19.2) / 1.8, 2));
     const night = 1 - day;
+    const wet = Math.max(0, Math.min(1, wetness));
+    const cityTints = {
+      tokyo: new THREE.Vector3(0.015, 0.045, 0.075),
+      paris: new THREE.Vector3(0.075, 0.045, 0.018),
+      la: new THREE.Vector3(0.075, 0.030, 0.012),
+      alps: new THREE.Vector3(0.020, 0.055, 0.070),
+    };
     const sky = new THREE.Color().setRGB(0.025 + day * 0.33 + dusk * 0.28, 0.045 + day * 0.49 + dusk * 0.12, 0.09 + day * 0.58 - dusk * 0.03);
     this.scene.background.copy(sky);
     this.scene.fog.color.copy(sky);
-    this.scene.fog.density = 0.0011 + night * 0.00065;
+    this.scene.fog.density = 0.0009 + night * 0.00078 + wet * 0.00034;
     this.sun.intensity = 0.06 + day * 3.1 + dusk * 0.85;
     this.sun.color.setRGB(1, 0.80 + day * 0.16, 0.62 + day * 0.34);
     this.sun.position.set(-75, 15 + day * 120, 35);
     this.hemi.intensity = 0.12 + day * 1.25;
     this.hemi.color.set(0x9acfff); this.hemi.groundColor.set(0x282b33);
     this.fill.intensity = 0.12 + night * 0.24;
-    this.renderer.toneMappingExposure = 0.80 + day * 0.28 + dusk * 0.08;
-    if (this.gradePass) this.gradePass.uniforms.amount.value = night * 0.32 + dusk * 0.12;
-    return { day, night, dusk };
+    this.renderer.toneMappingExposure = 0.78 + day * 0.30 + dusk * 0.10 - wet * 0.035;
+    this.scene.environmentIntensity = 0.70 + day * 0.28 + night * 0.34 + wet * 0.22;
+    if (this.gradePass) {
+      this.gradePass.uniforms.amount.value = night * 0.58 + dusk * 0.34 + wet * 0.14;
+      this.gradePass.uniforms.wetness.value = wet;
+      this.gradePass.uniforms.night.value = night;
+      this.gradePass.uniforms.cityTint.value.copy(cityTints[city] || cityTints.tokyo);
+    }
+    if (this.bloomPass) {
+      const glowFactor = 0.34 + night * 0.76 + dusk * 0.34 + wet * 0.24;
+      this.bloomPass.strength = this.profile.bloomStrength * glowFactor;
+      this.bloomPass.threshold = Math.max(0.62, 0.88 - night * 0.17 - wet * 0.08);
+      this.bloomPass.radius = 0.42 + night * 0.22 + wet * 0.08;
+    }
+    return { day, night, dusk, wetness: wet };
   }
 
   update(dt) {

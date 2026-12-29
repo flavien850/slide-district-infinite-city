@@ -6,6 +6,7 @@ import { resolveAABBCollision } from './Collision.js';
 import { createPBRTextures } from './PBRTextures.js';
 import { loadGLTFWithStatus } from '../core/AssetLoading.js';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
+import { createCityFacadeMaterial } from './CityFacadeMaterial.js';
 
 const CHUNK = 120;
 const alpineRoadCenter = (z) => 14 * Math.sin(z / 62) + 4 * Math.sin(z / 19);
@@ -79,8 +80,11 @@ export class WorldStreamer {
     const metal = createPBRTextures('metal', [2, 2], mapSize);
     const asphaltAlt = createPBRTextures('asphalt', [5, 5], mapSize);
     const constructionGround = createPBRTextures('concrete', [7, 7], mapSize);
+    const facade = createCityFacadeMaterial(this.city);
+    this.facadeTextures = facade.textures;
     this.pbrMaps = [asphalt, concrete, brick, sidewalk, metal, asphaltAlt, constructionGround];
     this.materials = {
+      cityFacade: facade.material,
       asphalt: new THREE.MeshPhysicalMaterial({ map: asphalt.map, normalMap: asphalt.normalMap, roughnessMap: asphalt.roughnessMap, roughness: this.weather === 'rain' ? 0.28 : 0.88, metalness: this.weather === 'rain' ? 0.16 : 0.02, clearcoat: this.weather === 'rain' ? 0.85 : 0.12, clearcoatRoughness: this.weather === 'rain' ? 0.12 : 0.55 }),
       asphaltAlt: new THREE.MeshPhysicalMaterial({ map: asphaltAlt.map, normalMap: asphaltAlt.normalMap, roughnessMap: asphaltAlt.roughnessMap, roughness: this.weather === 'rain' ? 0.25 : 0.84, metalness: this.weather === 'rain' ? 0.18 : 0.025, clearcoat: this.weather === 'rain' ? 0.88 : 0.16, clearcoatRoughness: this.weather === 'rain' ? 0.1 : 0.48 }),
       concrete: new THREE.MeshStandardMaterial({ map: concrete.map, normalMap: concrete.normalMap, roughnessMap: concrete.roughnessMap, roughness: 0.88 }),
@@ -226,6 +230,9 @@ export class WorldStreamer {
       neonTrim: box(0.095, 1, 0.055), shopGlass: box(1, 1, 0.08), shopFrame: box(0.09, 1, 0.13), shopAwning: box(1, 0.15, 0.72), balconySlab: box(2.6, 0.13, 0.62), balconyRail: box(2.55, 0.08, 0.08), vendingMachine: box(0.92, 1.82, 0.72), vendingScreen: box(0.56, 1.06, 0.045), billboard: box(1, 1, 0.18), trackKerb: box(1.7, 0.14, 0.55),
       trafficPole: new THREE.CylinderGeometry(0.07, 0.09, 4.7, 8), trafficBox: box(0.46, 1.05, 0.38),
       carBody: box(1.75, 0.62, 3.8), carCabin: box(1.48, 0.72, 1.75), tire: new THREE.CylinderGeometry(0.38, 0.38, 0.28, 20),
+      roofTank: new THREE.CylinderGeometry(0.58, 0.62, 1.35, 16), roofTankLeg: box(0.10, 0.78, 0.10),
+      roofAntenna: new THREE.CylinderGeometry(0.045, 0.065, 3.8, 8), roofAntennaRing: new THREE.TorusGeometry(0.24, 0.035, 6, 16),
+      roofBillboard: box(8, 2.4, 0.22), roofChimney: box(0.75, 1.8, 0.72),
     };
   }
 
@@ -1019,7 +1026,7 @@ export class WorldStreamer {
     const { group, gx, gz, colliders } = chunk;
     if (this.city === 'alps') { this.addAlpineCabins(chunk, rnd); return; }
     const style = CITY[this.city] ?? CITY.tokyo;
-    const buildingMat = style.style === 'stone' ? this.materials.concrete : style.style === 'glass' ? this.materials.glass : this.materials.brick;
+    const buildingMat = this.materials.cityFacade ?? (style.style === 'stone' ? this.materials.concrete : style.style === 'glass' ? this.materials.glass : this.materials.brick);
     chunk.buildingSlots = [];
     const neonTrims = new THREE.InstancedMesh(this.geos.neonTrim, this.materials.cityNeon, 8);
     neonTrims.name = 'city-neon-architectural-trims';
@@ -1077,6 +1084,43 @@ export class WorldStreamer {
         const ac = new THREE.Mesh(this.geos.ac, this.materials.metal); ac.position.set(ax, h + .72, az); buildingGroup.add(ac);
         const fan = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, .14, 16), this.materials.black); fan.position.set(ax, h + 1.1, az); buildingGroup.add(fan);
       }
+
+      // Distinct rooftop silhouettes: dense service equipment in Tokyo, water tanks
+      // and illuminated roadside signage in Los Angeles, chimneys in Paris.
+      if (this.city === 'tokyo' && rnd() > 0.24) {
+        const tx = bx + (rnd() - 0.5) * w * 0.34;
+        const tz = bz + (rnd() - 0.5) * d * 0.34;
+        const tank = new THREE.Mesh(this.geos.roofTank, this.materials.metal);
+        tank.position.set(tx, h + 1.15, tz); tank.castShadow = true; buildingGroup.add(tank);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+          const leg = new THREE.Mesh(this.geos.roofTankLeg, this.materials.black);
+          leg.position.set(tx + sx * 0.43, h + 0.36, tz + sz * 0.43); buildingGroup.add(leg);
+        }
+        const mast = new THREE.Mesh(this.geos.roofAntenna, this.materials.black);
+        mast.position.set(tx + 1.2, h + 2.15, tz - 0.8); buildingGroup.add(mast);
+        const ring = new THREE.Mesh(this.geos.roofAntennaRing, this.materials.metal);
+        ring.position.set(tx + 1.2, h + 2.4, tz - 0.8); ring.rotation.x = Math.PI / 2; buildingGroup.add(ring);
+      } else if (this.city === 'la' && rnd() > 0.38) {
+        const tx = bx + (rnd() - 0.5) * w * 0.32;
+        const tz = bz + (rnd() - 0.5) * d * 0.32;
+        const tank = new THREE.Mesh(this.geos.roofTank, this.materials.black);
+        tank.position.set(tx, h + 1.08, tz); buildingGroup.add(tank);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+          const leg = new THREE.Mesh(this.geos.roofTankLeg, this.materials.metal);
+          leg.position.set(tx + sx * 0.43, h + 0.34, tz + sz * 0.43); buildingGroup.add(leg);
+        }
+        const rooftopSign = new THREE.Mesh(this.geos.roofBillboard, this.materials.cityNeon);
+        rooftopSign.position.set(bx + w * 0.27, h + 1.95, bz + d * 0.5 + 0.28);
+        rooftopSign.rotation.y = Math.PI; rooftopSign.castShadow = true; buildingGroup.add(rooftopSign);
+      } else if (this.city === 'paris' && rnd() > 0.22) {
+        for (let chimneyIndex = 0; chimneyIndex < 2; chimneyIndex++) {
+          const chimney = new THREE.Mesh(this.geos.roofChimney, this.materials.concrete);
+          chimney.position.set(bx + (chimneyIndex ? 1 : -1) * w * 0.28, h + 0.95, bz + (rnd() - 0.5) * d * 0.46);
+          chimney.castShadow = true; buildingGroup.add(chimney);
+          const cap = new THREE.Mesh(this.geos.ledgeX, this.materials.metal);
+          cap.position.set(chimney.position.x, h + 1.88, chimney.position.z); buildingGroup.add(cap);
+        }
+      }
       if (this.city === 'paris') {
         for (let i = 0; i < Math.min(5, colsX); i++) {
           const x = bx - w / 2 + (i + .5) * w / Math.min(5, colsX);
@@ -1086,9 +1130,16 @@ export class WorldStreamer {
       }
       const signCanvas = document.createElement('canvas'); signCanvas.width = 512; signCanvas.height = 128;
       const ctx = signCanvas.getContext('2d');
-      ctx.fillStyle = this.city === 'tokyo' ? '#101d2a' : '#18222a'; ctx.fillRect(0, 0, 512, 128);
+      ctx.fillStyle = this.city === 'tokyo' ? '#101d2a' : this.city === 'paris' ? '#25201b' : '#18222a'; ctx.fillRect(0, 0, 512, 128);
       ctx.fillStyle = `#${style.neon.toString(16).padStart(6, '0')}`; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 18;
-      ctx.font = 'bold 48px Arial'; ctx.textAlign = 'center'; ctx.fillText(['GARAGE 24','TOKYO DRIFT','NIGHT MARKET','MOTOR WORKS','CITY SUPPLY'][Math.floor(rnd() * 5)], 256, 80);
+      const signWords = {
+        tokyo: ['新宿','ラーメン','居酒屋','24H PARKING','DRIFT GARAGE'],
+        paris: ['CAFÉ DE PARIS','BOULANGERIE','HÔTEL','GARAGE','PARKING'],
+        la: ['AUTO SERVICE','MOTEL','DINER','GAS & GO','BODY SHOP'],
+      };
+      ctx.font = this.city === 'tokyo' ? 'bold 56px sans-serif' : 'bold 42px Arial';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText((signWords[this.city] || signWords.la)[Math.floor(rnd() * 5)], 256, 66);
       const signTex = new THREE.CanvasTexture(signCanvas); signTex.colorSpace = THREE.SRGBColorSpace;
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(9, w * .72), 2.25), new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }));
       sign.position.set(bx, 3.55, bz + d / 2 + .14); buildingGroup.add(sign);
@@ -1890,6 +1941,7 @@ export class WorldStreamer {
     this.softTexture.dispose();
     Object.values(this.materials).forEach(m=>m.dispose());
     this.pbrMaps?.forEach(m=>m.dispose());
+    this.facadeTextures?.forEach(texture => texture.dispose());
     this.externalPbrTextures?.forEach(texture => texture.dispose());
     if (this.constructionTemplate) this.disposeAssetScene(this.constructionTemplate);
     for (const template of this.detailTemplates.values()) this.disposeAssetScene(template);

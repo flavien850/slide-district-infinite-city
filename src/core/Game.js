@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GameRenderer } from './Renderer.js';
 import { loadDiagnostics } from './LoadDiagnostics.js';
-import { WorldStreamer } from '../world/WorldStreamer.js';
+import { WorldStreamer, TRACKS } from '../world/WorldStreamer.js';
 import { TrafficSystem } from '../world/TrafficSystem.js';
 import { CarModel, CAR_CATALOG } from '../vehicle/CarModel.js';
 import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, mapSteeringInput } from '../vehicle/VehiclePhysics.js';
@@ -17,7 +17,7 @@ export class Game {
     this.diagnostics = diagnostics;
     this.canvas=$('game');this.renderer=null;this.world=null;this.car=null;this.traffic=null;this.effects=null;
     this.state=null;this.input={throttle:0,brake:0,steer:0,handbrake:0};this.keys=new Set();this.invertSteering=true;
-    this.city='tokyo';this.mode='free';this.weatherMode='auto';this.weather='dry';this.timeMode='cycle';this.time=15.4;this.headlights=false;
+    this.city='tokyo';this.mode='free';this.track='tokyo-expressway';this.weatherMode='auto';this.weather='dry';this.timeMode='cycle';this.time=15.4;this.headlights=false;
     this.quality='auto';this.paint='#16b9c9';this.paused=true;this.started=false;this.running=true;
     this.accumulator=0;this.fixedStep=1/120;this.lastFrame=0;this.mapClock=0;this.weatherClock=0;this.autoHeadlights=false;this.score=0;this.combo=1;this.comboTime=0;this.bestCombo=1;
     this.config={power:1,grip:1,diff:.65,susp:.5};this.toastTimer=0;this.lastCollision=0;
@@ -37,7 +37,7 @@ export class Game {
       this.diagnostics.done('renderer','Moteur graphique',`WebGL 2 prêt · ${this.renderer.profile.name}.`);
 
       this.diagnostics.start('city-materials','Matériaux PBR','Génération asynchrone des matériaux de route, béton, brique et métal.');
-      this.world=new WorldStreamer(this.renderer.scene,{city:this.city,mode:this.mode,quality:this.renderer.profile,weather:this.weather,diagnostics:this.diagnostics});
+      this.world=new WorldStreamer(this.renderer.scene,{city:this.city,mode:this.mode,track:this.track,quality:this.renderer.profile,weather:this.weather,diagnostics:this.diagnostics});
       this.diagnostics.done('city-materials','Matériaux PBR','Matériaux procéduraux créés en local.');
 
       this.diagnostics.start('vehicle-physics','Physique automobile','Initialisation de la simulation à quatre roues.');
@@ -98,7 +98,16 @@ export class Game {
       $('world-preview-name').textContent = district.name;
       $('world-preview-detail').textContent = district.detail;
     };
-    on('city-select','change',updateDistrictPreview);
+    const cityTrack = {tokyo:'tokyo-expressway',paris:'paris-ring',la:'la-grand-prix',alps:'alpine-touge'};
+    const trackCity = {'tokyo-expressway':'tokyo','paris-ring':'paris','la-grand-prix':'la','alpine-touge':'alps'};
+    on('city-select','change',()=>{
+      $('track-select').value=cityTrack[$('city-select').value]||'tokyo-expressway';
+      updateDistrictPreview();
+    });
+    on('track-select','change',()=>{
+      $('city-select').value=trackCity[$('track-select').value]||'tokyo';
+      updateDistrictPreview();
+    });
     updateDistrictPreview();
     on('start-game','click',()=>this.startFromMenu().catch((error)=>{this.diagnostics.error('start-game','Démarrage de partie',error?.stack||error?.message||String(error));this.diagnostics.setLoadingVisible(false);this.diagnostics.showPanel(true);}));
     on('garage-open','click',()=>this.showDialog('garage'));
@@ -157,6 +166,7 @@ export class Game {
     try {
       const city = $('city-select').value;
       const mode = $('mode-select').value;
+      const track = $('track-select')?.value || 'tokyo-expressway';
       const carId = $('car-select').value;
       const quality = $('quality-select').value;
       const weather = $('weather-select').value;
@@ -168,12 +178,14 @@ export class Game {
       const qualityChanged = quality !== this.quality;
       const weatherChanged = nextWeather !== this.weather;
       const modeChanged = mode !== this.mode;
+      const trackChanged = track !== this.track;
       const carChanged = carId !== this.car.id;
 
       // Apply configuration before recreating the world so each sector receives
       // the selected city, driving mode, quality and weather.
       this.city = city;
       this.mode = mode;
+      this.track = track;
       this.invertSteering = invertSteering;
       this.quality = quality;
       this.weather = nextWeather;
@@ -181,11 +193,12 @@ export class Game {
         this.renderer.setQuality(quality);
         this.applySceneQualityLabel();
       }
-      if (cityChanged || qualityChanged || weatherChanged || modeChanged) {
+      if (cityChanged || qualityChanged || weatherChanged || modeChanged || trackChanged) {
         this.world.dispose();
         this.world = new WorldStreamer(this.renderer.scene, {
           city: this.city,
           mode: this.mode,
+          track: this.track,
           quality: this.renderer.profile,
           weather: this.weather,
           diagnostics: this.diagnostics,
@@ -297,9 +310,11 @@ export class Game {
   toggleLights(){this.headlights=!this.headlights;this.autoHeadlights=false;this.car?.setHeadlights(this.headlights);$('lights-toggle').textContent=this.headlights?'PHARES ON':'PHARES OFF';}
 
   resetCar(){
-    const spawnX=this.mode==='circuit'?7:0;
-    const spawnZ=this.mode==='circuit'?-48:-8;
-    this.state.x=spawnX;this.state.z=spawnZ;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=0;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.reverseActive=false;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(spawnX,0,spawnZ);this.score=0;this.combo=1;this.renderer.camera.position.set(spawnX,4,spawnZ-10);
+    const track=TRACKS[this.track]||TRACKS['tokyo-expressway'];
+    const spawnX=this.mode==='circuit'?track.start[0]:0;
+    const spawnZ=this.mode==='circuit'?track.start[1]:-8;
+    const spawnYaw=this.mode==='circuit'?track.startYaw:0;
+    this.state.x=spawnX;this.state.z=spawnZ;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=spawnYaw;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.reverseActive=false;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(spawnX,0,spawnZ);this.car.group.rotation.y=spawnYaw;this.score=0;this.combo=1;this.renderer.camera.position.set(spawnX,4,spawnZ-10);
   }
 
   readInput(){

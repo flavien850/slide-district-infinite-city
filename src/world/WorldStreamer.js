@@ -45,6 +45,7 @@ export class WorldStreamer {
   }
 
   makeMaterials() {
+    const cityStyle = CITY[this.city] ?? CITY.tokyo;
     const mapSize = this.profile.name === 'ÉLEVÉ' ? 768 : this.profile.name === 'ÉCONOMIE' ? 256 : 512;
     const asphalt = createPBRTextures('asphalt', [5, 5], mapSize);
     const concrete = createPBRTextures('concrete', [3, 3], mapSize);
@@ -64,6 +65,7 @@ export class WorldStreamer {
       glass: new THREE.MeshPhysicalMaterial({ color: 0x182b39, metalness: 0.55, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.5 }),
       windowLit: new THREE.MeshStandardMaterial({ color: 0xffdfaa, emissive: 0xffb95b, emissiveIntensity: 0.35, roughness: 0.48 }),
       windowDark: new THREE.MeshStandardMaterial({ color: 0x263e50, metalness: 0.58, roughness: 0.18 }),
+      cityNeon: new THREE.MeshStandardMaterial({ color: cityStyle.neon, emissive: cityStyle.neon, emissiveIntensity: 0.08, metalness: 0.22, roughness: 0.28 }),
       whiteLine: new THREE.MeshStandardMaterial({ color: 0xe9e5d7, roughness: 0.9 }),
       yellowLine: new THREE.MeshStandardMaterial({ color: 0xe5b74d, roughness: 0.9 }),
       curb: new THREE.MeshStandardMaterial({ color: 0xaaa99f, roughness: 0.95 }),
@@ -185,6 +187,7 @@ export class WorldStreamer {
       crosswalk: box(1.4, 0.022, 5.3), drain: box(1.3, 0.025, 0.28),
       barrier: box(2.4, 1.15, 0.65), cone: new THREE.ConeGeometry(0.22, 0.65, 12),
       puddle: new THREE.CircleGeometry(1, 24), manhole: new THREE.CircleGeometry(0.48, 24), manholeRing: new THREE.TorusGeometry(0.46, 0.045, 6, 28), patch: new THREE.CircleGeometry(1, 18), lampBeam: new THREE.ConeGeometry(1.05, 7.6, 12, 1, true),
+      neonTrim: box(0.095, 1, 0.055),
       trafficPole: new THREE.CylinderGeometry(0.07, 0.09, 4.7, 8), trafficBox: box(0.46, 1.05, 0.38),
       carBody: box(1.75, 0.62, 3.8), carCabin: box(1.48, 0.72, 1.75), tire: new THREE.CylinderGeometry(0.38, 0.38, 0.28, 20),
     };
@@ -740,6 +743,10 @@ export class WorldStreamer {
     const style = CITY[this.city] ?? CITY.tokyo;
     const buildingMat = style.style === 'stone' ? this.materials.concrete : style.style === 'glass' ? this.materials.glass : this.materials.brick;
     chunk.buildingSlots = [];
+    const neonTrims = new THREE.InstancedMesh(this.geos.neonTrim, this.materials.cityNeon, 8);
+    neonTrims.name = 'city-neon-architectural-trims';
+    const neonTransform = new THREE.Object3D();
+    let neonIndex = 0;
 
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const bx = sx * (37 + rnd() * 5), bz = sz * (37 + rnd() * 5);
@@ -808,6 +815,16 @@ export class WorldStreamer {
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(9, w * .72), 2.25), new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }));
       sign.position.set(bx, 3.55, bz + d / 2 + .14); buildingGroup.add(sign);
 
+      if (this.city !== 'alps') {
+        for (const side of [-1, 1]) {
+          neonTransform.position.set(bx + side * (w * 0.5 - 0.16), h * 0.44, bz + d * 0.5 + 0.105);
+          neonTransform.rotation.set(0, 0, 0);
+          neonTransform.scale.set(1, h * 0.76, 1);
+          neonTransform.updateMatrix();
+          neonTrims.setMatrixAt(neonIndex++, neonTransform.matrix);
+        }
+      }
+
       const addWindows = (arr, material) => {
         if (!arr.length) return;
         const mesh = new THREE.InstancedMesh(this.geos.window, material, arr.length);
@@ -819,6 +836,9 @@ export class WorldStreamer {
       addWindows(windowLit, this.materials.windowLit); addWindows(windowDark, this.materials.windowDark);
       colliders.push({ minX: gx * CHUNK + bx - w / 2, maxX: gx * CHUNK + bx + w / 2, minZ: gz * CHUNK + bz - d / 2, maxZ: gz * CHUNK + bz + d / 2, type: 'building' });
     }
+    neonTrims.count = neonIndex;
+    neonTrims.instanceMatrix.needsUpdate = true;
+    if (neonIndex > 0) group.add(neonTrims);
   }
 
   addStreetFurniture(chunk, rnd) {
@@ -954,12 +974,24 @@ export class WorldStreamer {
   }
 
   createRain() {
-    const count = this.profile.name === 'ÉLEVÉ' ? 1300 : this.profile.name === 'ÉQUILIBRÉ' ? 650 : 260;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) { positions[i*3] = (Math.random()-.5)*95; positions[i*3+1] = Math.random()*35; positions[i*3+2] = (Math.random()-.5)*95; }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(positions,3));
-    const mat = new THREE.PointsMaterial({ color: 0xa9d9f7, size: .075, transparent: true, opacity: .48, depthWrite: false });
-    const points = new THREE.Points(geo, mat); points.frustumCulled = false; this.scene.add(points); return points;
+    const count = this.profile.name === 'ULTRA' ? 1800 : this.profile.name === 'ÉLEVÉ' ? 1300 : this.profile.name === 'ÉQUILIBRÉ' ? 650 : 260;
+    const positions = new Float32Array(count * 6);
+    for (let i = 0; i < count; i++) {
+      const offset = i * 6;
+      const x = (Math.random() - .5) * 95;
+      const y = Math.random() * 35;
+      const z = (Math.random() - .5) * 95;
+      positions[offset] = x; positions[offset + 1] = y; positions[offset + 2] = z;
+      positions[offset + 3] = x + .12; positions[offset + 4] = y - .78; positions[offset + 5] = z + .035;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.LineBasicMaterial({ color: 0xb9d8ee, transparent: true, opacity: .36, depthWrite: false });
+    const streaks = new THREE.LineSegments(geo, mat);
+    streaks.name = 'cinematic-rain-streaks';
+    streaks.frustumCulled = false;
+    this.scene.add(streaks);
+    return streaks;
   }
 
   update(dt, state, time, weather) {
@@ -968,14 +1000,31 @@ export class WorldStreamer {
     this.processChunkQueue(this.profile.name === 'ÉCONOMIE' ? 1 : 2);
     this.pedestrians.update(dt, state.x, state.z);
     this.rain.visible = weather === 'rain';
-    const nightFactor = 1 - Math.max(0, Math.sin((time - 6) / 24 * Math.PI * 2));
+    const nightFactor = Math.pow(1 - Math.max(0, Math.sin((time - 6) / 24 * Math.PI * 2)), 0.82);
     this.materials.volumetric.opacity = this.profile.name === 'ÉCONOMIE' ? 0 : 0.018 + nightFactor * 0.048;
     this.materials.volumetricSoft.opacity = this.profile.name === 'ÉCONOMIE' ? 0 : 0.006 + nightFactor * 0.018;
+    this.materials.windowLit.emissiveIntensity = 0.045 + nightFactor * 0.92;
+    this.materials.cityNeon.emissiveIntensity = (this.profile.name === 'ÉCONOMIE' ? 1.05 : 2.15) * nightFactor;
     this.materials.puddle.opacity = weather === 'rain' ? 0.68 : 0.0;
+    this.rain.material.opacity = weather === 'rain' ? 0.36 : 0.0;
     if (this.rain.visible) {
-      const p = this.rain.geometry.attributes.position;
-      for (let i = 0; i < p.count; i++) { let y = p.getY(i) - 25 * dt; if (y < 0) { y = 26; p.setX(i, (Math.random()-.5)*90); p.setZ(i, (Math.random()-.5)*90); } p.setY(i,y); }
-      p.needsUpdate = true; this.rain.position.set(state.x,0,state.z);
+      const positions = this.rain.geometry.attributes.position.array;
+      const count = positions.length / 6;
+      for (let i = 0; i < count; i++) {
+        const offset = i * 6;
+        let x = positions[offset];
+        let y = positions[offset + 1] - 27 * dt;
+        let z = positions[offset + 2];
+        if (y < 0) {
+          x = (Math.random() - .5) * 90;
+          y = 25 + Math.random() * 10;
+          z = (Math.random() - .5) * 90;
+        }
+        positions[offset] = x; positions[offset + 1] = y; positions[offset + 2] = z;
+        positions[offset + 3] = x + .12; positions[offset + 4] = y - .78; positions[offset + 5] = z + .035;
+      }
+      this.rain.geometry.attributes.position.needsUpdate = true;
+      this.rain.position.set(state.x, 0, state.z);
     }
   }
 

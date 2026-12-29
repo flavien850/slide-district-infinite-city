@@ -56,6 +56,9 @@ test('les quartiers possèdent des signatures visuelles distinctes inspirées de
 test('les circuits ont des vibreurs, une grille de départ et des glissières alpines', async () => {
   const world = await read('src/world/WorldStreamer.js');
   assert.ok(world.includes('real-circuit-inspired-apex-kerbs'));
+  assert.ok(world.includes('district-grand-prix-closed-circuit'));
+  assert.ok(world.includes('circuit-metal-safety-barrier'));
+  assert.ok(world.includes('circuit-centre-dashes'));
   assert.ok(world.includes('circuit-start-finish-grid'));
   assert.ok(world.includes('circuit-start-finish-gantry'));
   assert.ok(world.includes('alpine-touge-curved-pbr-road'));
@@ -73,7 +76,11 @@ test('le streaming libère les lignes et câbles des secteurs retirés', async (
 test('le modèle importé conserve un aileron arrière lorsqu il est absent du GLB', async () => {
   const car = await read('src/vehicle/CarModel.js');
   assert.ok(car.includes('let hasRearWing = false'));
-  assert.ok(car.includes('if (!hasRearWing) this.addRearWing(scaled)'));
+  assert.ok(car.includes('if(!hasRearWing)this.addRearWing(bounds,model)'));
+  assert.ok(car.includes('const bladeY=deckY+size.y*.13'));
+  assert.ok(car.includes('obj.frustumCulled=false'));
+  assert.ok(car.includes('const validBounds ='));
+  assert.ok(car.includes('this.group.add(model);'));
   assert.ok(car.includes("wing.name = 'slide-district-rear-wing'"));
   assert.ok(car.includes('spoiler|rear.?wing|rear.?aero|aileron|gt.?wing'));
   assert.ok(car.includes('interior|spoiler|wing|aileron|aero'));
@@ -96,4 +103,22 @@ test('l’aperçu du menu suit réellement la ville choisie', async () => {
   assert.ok(game.includes('const districtShowcase ='));
   assert.ok(game.includes("on('city-select','change',updateDistrictPreview)"));
   assert.ok(game.includes('ALPINE PASS · VALLÉE'));
+});
+
+
+test('un modèle 3D invalide ne remplace jamais la voiture de secours', async () => {
+  const car = await read('src/vehicle/CarModel.js');
+  assert.ok(car.includes('La voiture de secours est conservée.'));
+  assert.ok(car.includes('const previous=this.model;'));
+  assert.ok(car.includes('if(previous){'));
+  assert.ok(car.includes('disposeObject3D(previous);'));
+});
+
+test('le circuit urbain est une boucle continue avec surface et barrières physiques', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('new THREE.CatmullRomCurve3(route, true'));
+  assert.ok(world.includes('district-grand-prix-closed-circuit'));
+  assert.ok(world.includes('circuit-metal-safety-barrier'));
+  assert.ok(world.includes("type:'circuit-safety-barrier'"));
+  assert.ok(world.includes('if(this.mode===\'circuit\')'));
 });

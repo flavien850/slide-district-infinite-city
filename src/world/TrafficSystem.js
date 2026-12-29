@@ -136,6 +136,9 @@ export class TrafficSystem {
     car.visual = visual;
     car.imported = true;
     car.kind = entry.kind ?? 'car';
+    car.halfLength = Math.max(1.1, (entry.length ?? 4.25) * 0.5);
+    car.halfWidth = car.kind === 'bus' ? 1.32 : car.kind === 'motorcycle' ? 0.62 : car.kind === 'van' ? 1.18 : 1.02;
+    car.mass = car.kind === 'bus' ? 6200 : car.kind === 'van' ? 2450 : car.kind === 'motorcycle' ? 230 : 1420;
     car.wheels = [];
     visual.traverse((object) => { if (/wheel|tyre|tire/i.test(object.name)) car.wheels.push(object); });
   }
@@ -167,7 +170,10 @@ export class TrafficSystem {
       root.position.set(axis === 'x' ? px + offset : px + lane, 0, axis === 'z' ? pz + offset : pz + lane);
       root.rotation.y = axis === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (dir > 0 ? 0 : Math.PI);
       this.scene.add(root);
-      const car = { root, visual: fallback.visual, imported: false, wheels: fallback.wheels, axis, dir, lane, speed: 8 + rand() * 12, turnTimer: rand() * 8, ownMaterials, ownGeometries };
+      const speed = 9 + rand() * 13;
+      const vx = axis === 'x' ? dir * speed : 0;
+      const vz = axis === 'z' ? dir * speed : 0;
+      const car = { root, visual: fallback.visual, imported: false, wheels: fallback.wheels, axis, dir, lane, speed, vx, vz, halfLength: 2.12, halfWidth: .96, mass: 1420, collisionCooldown: 0, turnTimer: rand() * 8, ownMaterials, ownGeometries };
       this.cars.push(car);
       if (this.templates.length) this.applyTemplate(car, i);
     }
@@ -175,16 +181,108 @@ export class TrafficSystem {
 
   update(dt, px, pz) {
     this.cars.forEach((car) => {
+      car.collisionCooldown = Math.max(0, (car.collisionCooldown || 0) - dt);
       car.turnTimer -= dt;
-      if (car.axis === 'x') car.root.position.x += car.dir * car.speed * dt;
-      else car.root.position.z += car.dir * car.speed * dt;
+      car.root.position.x += car.vx * dt;
+      car.root.position.z += car.vz * dt;
+      car.speed = Math.hypot(car.vx, car.vz);
+      if (car.speed > .5) car.root.rotation.y = Math.atan2(car.vx, car.vz);
       if (Math.abs(car.root.position.x - px) > 155 || Math.abs(car.root.position.z - pz) > 155) {
-        if (car.axis === 'x') { car.root.position.x = px - car.dir * 130; car.root.position.z = pz + car.lane; }
-        else { car.root.position.z = pz - car.dir * 130; car.root.position.x = px + car.lane; }
+        if (car.axis === 'x') {
+          car.root.position.x = px - Math.sign(car.vx || car.dir) * 130;
+          car.root.position.z = pz + car.lane;
+        } else {
+          car.root.position.z = pz - Math.sign(car.vz || car.dir) * 130;
+          car.root.position.x = px + car.lane;
+        }
       }
-      if (car.turnTimer < 0 && Math.random() < .002) { car.dir *= -1; car.root.rotation.y += Math.PI; car.turnTimer = 5; }
+      if (car.turnTimer < 0 && Math.random() < .002) {
+        const oldVx = car.vx, oldVz = car.vz;
+        car.vx = -oldVz;
+        car.vz = oldVx;
+        car.axis = Math.abs(car.vx) > Math.abs(car.vz) ? 'x' : 'z';
+        car.dir = car.axis === 'x' ? Math.sign(car.vx) : Math.sign(car.vz);
+        car.root.rotation.y = Math.atan2(car.vx, car.vz);
+        car.turnTimer = 8;
+      }
       car.wheels.forEach((wheel) => { wheel.rotation.x -= car.speed * dt / .34; });
     });
+  }
+
+  resolvePlayerCollision(state) {
+    const playerForward = { x: Math.sin(state.yaw), z: Math.cos(state.yaw) };
+    const playerRight = { x: Math.cos(state.yaw), z: -Math.sin(state.yaw) };
+    const playerHalfLength = 2.28;
+    const playerHalfWidth = .98;
+    let nearest = null;
+
+    for (const car of this.cars) {
+      if (car.collisionCooldown > 0) continue;
+      const yaw = car.root.rotation.y;
+      const trafficForward = { x: Math.sin(yaw), z: Math.cos(yaw) };
+      const trafficRight = { x: Math.cos(yaw), z: -Math.sin(yaw) };
+      const dx = state.x - car.root.position.x;
+      const dz = state.z - car.root.position.z;
+      const axes = [playerForward, playerRight, trafficForward, trafficRight];
+      let minimumOverlap = Infinity;
+      let collisionNormal = null;
+      let separated = false;
+
+      for (const axis of axes) {
+        const playerRadius =
+          playerHalfLength * Math.abs(playerForward.x * axis.x + playerForward.z * axis.z) +
+          playerHalfWidth * Math.abs(playerRight.x * axis.x + playerRight.z * axis.z);
+        const trafficRadius =
+          car.halfLength * Math.abs(trafficForward.x * axis.x + trafficForward.z * axis.z) +
+          car.halfWidth * Math.abs(trafficRight.x * axis.x + trafficRight.z * axis.z);
+        const signedDistance = dx * axis.x + dz * axis.z;
+        const overlap = playerRadius + trafficRadius - Math.abs(signedDistance);
+        if (overlap <= 0) { separated = true; break; }
+        if (overlap < minimumOverlap) {
+          minimumOverlap = overlap;
+          const sign = signedDistance >= 0 ? 1 : -1;
+          collisionNormal = { x: axis.x * sign, z: axis.z * sign };
+        }
+      }
+      if (separated || !collisionNormal) continue;
+
+      const nx = collisionNormal.x, nz = collisionNormal.z;
+      // Separate the bodies before the next fixed physics step, preventing them
+      // from remaining interpenetrated and generating a stream of duplicate hits.
+      const separation = minimumOverlap + .025;
+      state.x += nx * separation * .82;
+      state.z += nz * separation * .82;
+      car.root.position.x -= nx * separation * .18;
+      car.root.position.z -= nz * separation * .18;
+
+      const relativeX = state.vx - car.vx;
+      const relativeZ = state.vz - car.vz;
+      const closingSpeed = -(relativeX * nx + relativeZ * nz);
+      const impactSpeed = Math.max(0, closingSpeed);
+      if (closingSpeed > .05) {
+        const restitution = .16;
+        const playerMass = Math.max(500, state.mass || 1320);
+        const trafficMass = Math.max(180, car.mass || 1420);
+        const impulse = (1 + restitution) * closingSpeed / (1 / playerMass + 1 / trafficMass);
+        state.vx += nx * impulse / playerMass;
+        state.vz += nz * impulse / playerMass;
+        car.vx -= nx * impulse / trafficMass;
+        car.vz -= nz * impulse / trafficMass;
+      }
+
+      car.collisionCooldown = .42;
+      car.turnTimer = 1.8;
+      const event = {
+        x: state.x - nx * .9,
+        z: state.z - nz * .9,
+        nx, nz,
+        impactSpeed,
+        otherKind: car.kind || 'car',
+        sequence: 0,
+      };
+      if (!nearest || event.impactSpeed > nearest.impactSpeed) nearest = event;
+    }
+    return nearest;
   }
 
   dispose() {

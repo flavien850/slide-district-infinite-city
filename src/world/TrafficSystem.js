@@ -100,16 +100,65 @@ export class TrafficSystem {
     else this.diagnostics.fallback('traffic-models', 'Voitures de circulation 3D', 'Les modèles externes ne répondent pas ; les véhicules légers restent actifs.');
   }
 
-  createFallbackVisual(color) {
-    const visual = new THREE.Group();
-    const paint = new THREE.MeshPhysicalMaterial({ color, metalness: .65, roughness: .3, clearcoat: .75 });
-    const body = new THREE.Mesh(bodyGeo, paint); body.position.y = .78; body.castShadow = true; visual.add(body);
-    const cabin = new THREE.Mesh(cabinGeo, glassMat); cabin.position.set(0, 1.35, -.1); visual.add(cabin);
-    const wheels = [];
-    for (const x of [-.92, .92]) for (const z of [-1.25, 1.25]) {
-      const wheel = new THREE.Mesh(wheelGeo, tireMat); wheel.rotation.z = Math.PI / 2; wheel.position.set(x, .4, z); visual.add(wheel); wheels.push(wheel);
+  createFallbackVisual(color, variantIndex = 0) {
+    const variants = [
+      { kind:'sedan', length:4.55, width:1.88, height:.62, cabin:1, mass:1480 },
+      { kind:'hatch', length:3.88, width:1.82, height:.64, cabin:.92, mass:1260 },
+      { kind:'taxi', length:4.82, width:1.92, height:.66, cabin:1.02, mass:1580 },
+      { kind:'van', length:5.35, width:2.02, height:.78, cabin:1.08, mass:2380 },
+      { kind:'bus', length:7.7, width:2.48, height:1.08, cabin:1.28, mass:6200 },
+      { kind:'motorcycle', length:2.25, width:.82, height:.58, cabin:.34, mass:230 },
+      { kind:'coupe', length:4.18, width:1.9, height:.55, cabin:.78, mass:1340 },
+    ];
+    const shape=variants[variantIndex%variants.length];
+    const visual=new THREE.Group();
+    visual.name=`traffic-fallback-${shape.kind}`;
+    const paintColor=shape.kind==='taxi'?0xe6b72d:shape.kind==='bus'?0x267d91:shape.kind==='van'?0xd7dfe3:color;
+    const paint=new THREE.MeshPhysicalMaterial({color:paintColor,metalness:.65,roughness:.3,clearcoat:.75});
+    const body=new THREE.Mesh(bodyGeo,paint);
+    body.position.y=shape.height*.65;
+    body.scale.set(shape.width/1.82,shape.height/.58,shape.length/4.0);
+    body.castShadow=true;
+    visual.add(body);
+
+    if(shape.kind==='motorcycle'){
+      const tank=new THREE.Mesh(new THREE.SphereGeometry(.31,12,10),paint);
+      tank.scale.set(.72,.7,1.35);
+      tank.position.set(0,.8,.05);
+      visual.add(tank);
+      const seat=new THREE.Mesh(new THREE.BoxGeometry(.36,.16,.68),glassMat);
+      seat.position.set(0,.87,-.48);
+      visual.add(seat);
+      const bar=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.92,8),tireMat);
+      bar.rotation.z=Math.PI/2;
+      bar.position.set(0,1.08,.46);
+      visual.add(bar);
+    }else{
+      const cabin=new THREE.Mesh(cabinGeo,glassMat);
+      cabin.position.set(0,shape.height+shape.cabin*.43,shape.kind==='hatch'?-0.12:shape.kind==='bus'?-0.1:-.12);
+      cabin.scale.set(shape.width/1.48,shape.kind==='bus'?1.65:shape.cabin,shape.kind==='bus'?1.75:shape.length/4.0*.86);
+      visual.add(cabin);
+      if(shape.kind==='bus'){
+        const stripe=new THREE.Mesh(new THREE.BoxGeometry(shape.width+.015,.18,shape.length*.86),new THREE.MeshBasicMaterial({color:0xf0f0ec}));
+        stripe.position.set(0,shape.height*1.04,-.05);
+        visual.add(stripe);
+      }
     }
-    return { visual, ownedMaterial: paint, imported: false, wheels };
+
+    const wheels=[];
+    const wheelXs=shape.kind==='motorcycle'?[0]:[-shape.width*.43,shape.width*.43];
+    const wheelZs=shape.kind==='motorcycle'?[-shape.length*.34,shape.length*.34]:[-shape.length*.31,shape.length*.31];
+    for(const x of wheelXs)for(const z of wheelZs){
+      const wheel=new THREE.Mesh(wheelGeo,tireMat);
+      wheel.rotation.z=Math.PI/2;
+      wheel.scale.set(shape.kind==='bus'?1.18:1,shape.kind==='bus'?1.12:shape.kind==='motorcycle'?.8:1,shape.kind==='bus'?1.18:1);
+      wheel.position.set(x,shape.kind==='bus'?.48:.4,z);
+      visual.add(wheel);
+      wheels.push(wheel);
+    }
+    const halfLength=shape.length*.5;
+    const halfWidth=shape.width*.5;
+    return {visual,ownedMaterial:paint,imported:false,wheels,kind:shape.kind,halfLength,halfWidth,mass:shape.mass,length:shape.length};
   }
 
   applyTemplate(car, index) {
@@ -148,7 +197,7 @@ export class TrafficSystem {
     for (let i = 0; i < this.max; i++) {
       const root = new THREE.Group();
       const color = [0x1b2b39, 0x69757c, 0x9b2e2b, 0xc0c1bd, 0x303c49, 0x85694d][i % 6];
-      const fallback = this.createFallbackVisual(color);
+      const fallback = this.createFallbackVisual(color, i);
       root.add(fallback.visual);
       const ownMaterials = [fallback.ownedMaterial];
       const ownGeometries = [];
@@ -173,7 +222,7 @@ export class TrafficSystem {
       const speed = 9 + rand() * 13;
       const vx = axis === 'x' ? dir * speed : 0;
       const vz = axis === 'z' ? dir * speed : 0;
-      const car = { root, visual: fallback.visual, imported: false, wheels: fallback.wheels, axis, dir, lane, speed, vx, vz, halfLength: 2.12, halfWidth: .96, mass: 1420, collisionCooldown: 0, turnTimer: rand() * 8, ownMaterials, ownGeometries };
+      const car = { root, visual: fallback.visual, imported: false, wheels: fallback.wheels, kind:fallback.kind, axis, dir, lane, speed, vx, vz, halfLength:fallback.halfLength, halfWidth:fallback.halfWidth, mass:fallback.mass, collisionCooldown: 0, turnTimer: rand() * 8, ownMaterials, ownGeometries };
       this.cars.push(car);
       if (this.templates.length) this.applyTemplate(car, i);
     }

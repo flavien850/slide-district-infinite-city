@@ -849,6 +849,7 @@ export class WorldStreamer {
   }
 
   addDistrictArchitecture(chunk) {
+    const group = chunk.group;
     const slots = chunk.buildingSlots || [];
     if (!slots.length) return;
     const glass = new THREE.InstancedMesh(this.geos.shopGlass, this.materials.shopGlass, slots.length * 3);
@@ -947,13 +948,13 @@ export class WorldStreamer {
     const hasTrack = this.mode === 'circuit' || this.mode === 'drift';
     if (!hasTrack && this.city !== 'alps') return;
     const { group, gx, gz } = chunk;
+    const dummy = new THREE.Object3D();
 
     if (hasTrack) {
       // Alternating red/white apex kerbs make every streamed junction legible as a race corner.
       const kerbCount = 24;
       const kerbs = new THREE.InstancedMesh(this.geos.trackKerb, this.materials.trackKerb, kerbCount);
       kerbs.name = 'real-circuit-inspired-apex-kerbs';
-    const dummy = new THREE.Object3D();
     let index = 0;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       for (let segment = 0; segment < 6; segment++) {
@@ -1080,11 +1081,12 @@ export class WorldStreamer {
       const trunks = new THREE.InstancedMesh(this.geos.palmTrunk, this.materials.trunk, treePositions.length);
       const leaves = new THREE.InstancedMesh(this.geos.palmLeaf, this.materials.foliage, treePositions.length * 7);
       let leafIndex = 0;
-      treePositions.forEach((position) => {
+      treePositions.forEach((position, palmIndex) => {
         dummy.position.set(position[0], 3.7, position[2]);
+        dummy.rotation.set(0, 0, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
-        trunks.setMatrixAt(treePositions.indexOf(position), dummy.matrix);
+        trunks.setMatrixAt(palmIndex, dummy.matrix);
         for (let frond = 0; frond < 7; frond++) {
           const angle = frond / 7 * Math.PI * 2;
           dummy.position.set(position[0] + Math.cos(angle) * 1.45, 7.0 - (frond % 2) * .12, position[2] + Math.sin(angle) * 1.45);

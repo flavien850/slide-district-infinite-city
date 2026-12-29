@@ -8,6 +8,8 @@ import { loadGLTFWithStatus } from '../core/AssetLoading.js';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
 
 const CHUNK = 120;
+const alpineRoadCenter = (z) => 14 * Math.sin(z / 62) + 4 * Math.sin(z / 19);
+const alpineRoadSlope = (z) => (14 / 62) * Math.cos(z / 62) + (4 / 19) * Math.cos(z / 19);
 const CITY = {
   tokyo: { label: 'TOKYO · SHINJUKU', height: [24, 76], mats: [0x273440, 0x3e4a55, 0x5b4b42, 0x344653], neon: 0x20d8ef, style: 'glass', tree: 0x315e4d },
   paris: { label: 'PARIS · RIVE DROITE', height: [14, 42], mats: [0xc1ab8c, 0x9d8c78, 0xd0c1a8, 0x7d7770], neon: 0xf0b875, style: 'stone', tree: 0x476947 },
@@ -67,6 +69,9 @@ export class WorldStreamer {
       windowDark: new THREE.MeshStandardMaterial({ color: 0x263e50, metalness: 0.58, roughness: 0.18 }),
       shopGlass: new THREE.MeshPhysicalMaterial({ color: 0x274653, metalness: 0.32, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.055, envMapIntensity: 1.85, transparent: true, opacity: 0.88, depthWrite: false }),
       shopAwning: new THREE.MeshStandardMaterial({ color: cityStyle.neon, emissive: cityStyle.neon, emissiveIntensity: 0.045, metalness: 0.16, roughness: 0.58 }),
+      wood: new THREE.MeshStandardMaterial({ color: 0x68432e, roughness: 0.82 }),
+      chaletRoof: new THREE.MeshStandardMaterial({ color: 0x33383d, metalness: 0.35, roughness: 0.63 }),
+      rock: new THREE.MeshStandardMaterial({ color: 0x686b67, roughness: 0.96 }),
       trackKerb: new THREE.MeshStandardMaterial({ color: 0xf0f0ea, roughness: 0.76 }),
       trackGrid: new THREE.MeshStandardMaterial({ color: 0xf1f1ed, roughness: 0.86 }),
       cityNeon: new THREE.MeshStandardMaterial({ color: cityStyle.neon, emissive: cityStyle.neon, emissiveIntensity: 0.08, metalness: 0.22, roughness: 0.28 }),
@@ -187,6 +192,7 @@ export class WorldStreamer {
       ac: box(0.95, 0.62, 0.55), roofBox: box(2.4, 1.2, 2.0),
       treeTrunk: new THREE.CylinderGeometry(0.18, 0.25, 3.2, 8), treeCrown: new THREE.IcosahedronGeometry(1.45, 1),
       palmTrunk: new THREE.CylinderGeometry(0.22, 0.34, 7.4, 9), palmLeaf: new THREE.PlaneGeometry(3.8, 0.62, 1, 1),
+      pineTrunk: new THREE.CylinderGeometry(0.16, 0.3, 3.4, 8), pineCrown: new THREE.ConeGeometry(2.15, 4.8, 9), rock: new THREE.DodecahedronGeometry(1.0, 1), trackPost: new THREE.CylinderGeometry(0.055, 0.075, 0.85, 8),
       lampPole: new THREE.CylinderGeometry(0.065, 0.095, 7.3, 8), lampHead: new THREE.BoxGeometry(0.5, 0.18, 0.85),
       lampGlow: new THREE.SphereGeometry(0.16, 8, 6), bollard: new THREE.CylinderGeometry(0.12, 0.15, 0.85, 8),
       crosswalk: box(1.4, 0.022, 5.3), drain: box(1.3, 0.025, 0.28),
@@ -788,8 +794,204 @@ export class WorldStreamer {
     const cracks = new THREE.LineSegments(crackGeometry, this.materials.roadCrack); cracks.name = 'asphalt-micro-cracks'; group.add(cracks);
   }
 
+  addAlpineRoad(chunk) {
+    const { group, gx, gz, colliders } = chunk;
+    const segments = 48;
+    const halfWidth = 6.4;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    const leftRail = [], rightRail = [];
+    const centerSamples = [];
+
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const globalZ = gz * CHUNK - CHUNK * 0.5 + t * CHUNK;
+      const localZ = globalZ - gz * CHUNK;
+      const centerX = alpineRoadCenter(globalZ) - gx * CHUNK;
+      const slope = alpineRoadSlope(globalZ);
+      const invLength = 1 / Math.sqrt(1 + slope * slope);
+      const normalX = invLength;
+      const normalZ = -slope * invLength;
+      const y = 0.025 + 0.035 * Math.sin(globalZ / 34);
+      const lx = centerX + normalX * halfWidth;
+      const lz = localZ + normalZ * halfWidth;
+      const rx = centerX - normalX * halfWidth;
+      const rz = localZ - normalZ * halfWidth;
+      positions.push(lx, y, lz, rx, y, rz);
+      uvs.push(0, t * 7.5, 1, t * 7.5);
+      centerSamples.push({ x: centerX, z: localZ, globalZ, slope, normalX, normalZ });
+      leftRail.push(new THREE.Vector3(centerX + normalX * (halfWidth + 1.15), y + 0.78, localZ + normalZ * (halfWidth + 1.15)));
+      rightRail.push(new THREE.Vector3(centerX - normalX * (halfWidth + 1.15), y + 0.78, localZ - normalZ * (halfWidth + 1.15)));
+      if (i < segments) {
+        const a = i * 2;
+        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+
+    const roadGeometry = new THREE.BufferGeometry();
+    roadGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    roadGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    roadGeometry.setIndex(indices);
+    roadGeometry.computeVertexNormals();
+    const road = new THREE.Mesh(roadGeometry, this.materials.asphalt);
+    road.name = 'alpine-touge-curved-pbr-road';
+    road.receiveShadow = true;
+    group.add(road);
+
+    // Metal guardrails follow the same sampled curve on both sides of the pass.
+    for (const points of [leftRail, rightRail]) {
+      const curve = new THREE.CatmullRomCurve3(points);
+      const rail = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, 0.075, 7, false), this.materials.metal);
+      rail.name = 'alpine-curved-metal-guardrail';
+      rail.castShadow = true;
+      group.add(rail);
+    }
+
+    const postCount = 18;
+    const posts = new THREE.InstancedMesh(this.geos.trackPost, this.materials.metal, postCount * 2);
+    const reflectors = new THREE.InstancedMesh(this.geos.trackPost, this.materials.red, postCount * 2);
+    const dummy = new THREE.Object3D();
+    let postIndex = 0;
+    for (let sideIndex = 0; sideIndex < 2; sideIndex++) {
+      const sign = sideIndex === 0 ? 1 : -1;
+      for (let n = 0; n < postCount; n++) {
+        const sample = centerSamples[Math.round((n + 0.5) * segments / postCount)];
+        const offset = halfWidth + 1.15;
+        const x = sample.x + sample.normalX * offset * sign;
+        const z = sample.z + sample.normalZ * offset * sign;
+        const y = 0.43 + 0.035 * Math.sin(sample.globalZ / 34);
+        dummy.position.set(x, y, z);
+        dummy.updateMatrix();
+        posts.setMatrixAt(postIndex, dummy.matrix);
+        dummy.position.set(x, y + 0.22, z);
+        dummy.scale.set(0.55, 0.18, 0.55);
+        dummy.updateMatrix();
+        reflectors.setMatrixAt(postIndex, dummy.matrix);
+        dummy.scale.set(1, 1, 1);
+        postIndex++;
+      }
+    }
+    posts.instanceMatrix.needsUpdate = true;
+    reflectors.instanceMatrix.needsUpdate = true;
+    group.add(posts, reflectors);
+
+    // Collider posts make the guardrail visible and physical rather than decorative only.
+    for (const points of [leftRail, rightRail]) {
+      for (let i = 2; i < points.length; i += 6) {
+        const p = points[i];
+        colliders.push({ minX: gx * CHUNK + p.x - 0.14, maxX: gx * CHUNK + p.x + 0.14, minZ: gz * CHUNK + p.z - 0.42, maxZ: gz * CHUNK + p.z + 0.42, type: 'alpine-guardrail-post' });
+      }
+    }
+
+    // Centre-line reflectors are instanced along the winding road.
+    const markers = new THREE.InstancedMesh(this.geos.laneX, this.materials.whiteLine, 20);
+    for (let i = 0; i < 20; i++) {
+      const sample = centerSamples[2 + i * 2];
+      dummy.position.set(sample.x, 0.055, sample.z);
+      dummy.rotation.y = Math.atan2(-1, sample.slope);
+      dummy.scale.set(0.7, 1, 0.13);
+      dummy.updateMatrix();
+      markers.setMatrixAt(i, dummy.matrix);
+      dummy.scale.set(1, 1, 1);
+    }
+    markers.instanceMatrix.needsUpdate = true;
+    group.add(markers);
+  }
+
+  addAlpineCabins(chunk, rnd) {
+    const { group, gx, gz, colliders } = chunk;
+    chunk.buildingSlots = [];
+    for (const side of [-1, 1]) for (let i = 0; i < 2; i++) {
+      const bx = side * (34 + rnd() * 5);
+      const bz = -34 + i * 68 + (rnd() - 0.5) * 8;
+      const width = 10.5, depth = 8.6, wallHeight = 4.4;
+      const cabin = new THREE.Group();
+      cabin.name = 'alpine-timber-chalet';
+      const base = new THREE.Mesh(new THREE.BoxGeometry(width + 0.35, 0.8, depth + 0.35), this.materials.concrete);
+      base.position.set(bx, 0.4, bz);
+      base.castShadow = true;
+      cabin.add(base);
+      const walls = new THREE.Mesh(new THREE.BoxGeometry(width, wallHeight, depth), this.materials.wood);
+      walls.position.set(bx, 0.8 + wallHeight / 2, bz);
+      walls.castShadow = true;
+      walls.receiveShadow = true;
+      cabin.add(walls);
+
+      for (const sideZ of [-1, 1]) {
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 1.0, 0.32, depth * 0.61), this.materials.chaletRoof);
+        roof.position.set(bx, 5.72, bz + sideZ * depth * 0.225);
+        roof.rotation.x = sideZ * 0.57;
+        roof.castShadow = true;
+        cabin.add(roof);
+      }
+      const door = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.15, 0.12), this.materials.black);
+      door.position.set(bx + width * 0.25, 1.9, bz + depth * 0.505);
+      cabin.add(door);
+      for (const windowX of [-2.7, 0, 2.7]) {
+        const window = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.15, 0.09), this.materials.windowLit);
+        window.position.set(bx + windowX, 2.8, bz + depth * 0.505);
+        cabin.add(window);
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.09, 0.12), this.materials.metal);
+        frame.position.set(bx + windowX, 2.8, bz + depth * 0.53);
+        cabin.add(frame);
+      }
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.15, 0.75), this.materials.concrete);
+      chimney.position.set(bx - width * 0.28, 6.2, bz - depth * 0.16);
+      cabin.add(chimney);
+      group.add(cabin);
+      colliders.push({ minX: gx * CHUNK + bx - width / 2 - 0.3, maxX: gx * CHUNK + bx + width / 2 + 0.3, minZ: gz * CHUNK + bz - depth / 2 - 0.3, maxZ: gz * CHUNK + bz + depth / 2 + 0.3, type: 'alpine-chalet' });
+    }
+  }
+
+  addAlpineRoadside(chunk, rnd) {
+    const { group, gx, gz } = chunk;
+    const treeCount = 26;
+    const trunks = new THREE.InstancedMesh(this.geos.pineTrunk, this.materials.trunk, treeCount);
+    const crowns = new THREE.InstancedMesh(this.geos.pineCrown, this.materials.foliage, treeCount * 2);
+    const rocks = new THREE.InstancedMesh(this.geos.rock, this.materials.rock, 22);
+    const dummy = new THREE.Object3D();
+    let crownIndex = 0;
+
+    for (let i = 0; i < treeCount; i++) {
+      const globalZ = gz * CHUNK - CHUNK * 0.46 + (i / (treeCount - 1)) * CHUNK * 0.92;
+      const localZ = globalZ - gz * CHUNK;
+      const side = i % 2 === 0 ? -1 : 1;
+      const centerX = alpineRoadCenter(globalZ) - gx * CHUNK;
+      const x = centerX + side * (14 + rnd() * 11);
+      const scale = 0.82 + rnd() * 0.62;
+      dummy.position.set(x, 1.7 * scale, localZ);
+      dummy.scale.set(scale, scale, scale);
+      dummy.rotation.set(0, rnd() * Math.PI, 0);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(i, dummy.matrix);
+      for (let layer = 0; layer < 2; layer++) {
+        dummy.position.set(x, (3.4 + layer * 1.18) * scale, localZ);
+        dummy.scale.set((1.0 - layer * 0.18) * scale, (1.0 - layer * 0.12) * scale, (1.0 - layer * 0.18) * scale);
+        dummy.updateMatrix();
+        crowns.setMatrixAt(crownIndex++, dummy.matrix);
+      }
+    }
+    for (let i = 0; i < 22; i++) {
+      const globalZ = gz * CHUNK - 55 + rnd() * 110;
+      const localZ = globalZ - gz * CHUNK;
+      const side = rnd() > 0.5 ? 1 : -1;
+      const centerX = alpineRoadCenter(globalZ) - gx * CHUNK;
+      dummy.position.set(centerX + side * (22 + rnd() * 16), 1.0, localZ);
+      dummy.scale.set(3.5 + rnd() * 5, 2.2 + rnd() * 5, 3.5 + rnd() * 5);
+      dummy.rotation.set(rnd() * 0.25, rnd() * Math.PI, rnd() * 0.2);
+      dummy.updateMatrix();
+      rocks.setMatrixAt(i, dummy.matrix);
+    }
+    trunks.instanceMatrix.needsUpdate = true;
+    crowns.instanceMatrix.needsUpdate = true;
+    rocks.instanceMatrix.needsUpdate = true;
+    group.add(trunks, crowns, rocks);
+  }
+
   addBuildings(chunk, rnd) {
     const { group, gx, gz, colliders } = chunk;
+    if (this.city === 'alps') { this.addAlpineCabins(chunk, rnd); return; }
     const style = CITY[this.city] ?? CITY.tokyo;
     const buildingMat = style.style === 'stone' ? this.materials.concrete : style.style === 'glass' ? this.materials.glass : this.materials.brick;
     chunk.buildingSlots = [];
@@ -892,6 +1094,7 @@ export class WorldStreamer {
   }
 
   addDistrictArchitecture(chunk) {
+    if (this.city === 'alps') return;
     const group = chunk.group;
     const slots = chunk.buildingSlots || [];
     if (!slots.length) return;
@@ -989,7 +1192,7 @@ export class WorldStreamer {
 
   addTrackDetails(chunk) {
     const hasTrack = this.mode === 'circuit' || this.mode === 'drift';
-    if (!hasTrack && this.city !== 'alps') return;
+    if (!hasTrack) return;
     const { group, gx, gz } = chunk;
     const dummy = new THREE.Object3D();
 
@@ -1017,23 +1220,6 @@ export class WorldStreamer {
     if (kerbs.instanceColor) kerbs.instanceColor.needsUpdate = true;
     group.add(kerbs);
 
-    // Alpine sections borrow the visual language of real mountain-road circuits: guardrails and reflector posts.
-    }
-
-    if (this.city === 'alps') {
-      const railCount = 18;
-      const rails = new THREE.InstancedMesh(this.geos.building, this.materials.trackBarrier, railCount);
-      rails.name = 'alpine-touge-safety-rails';
-      for (let i = 0; i < railCount; i++) {
-        const side = i < 9 ? -1 : 1;
-        const step = i % 9;
-        dummy.position.set(side * 10.55, 0.62, -48 + step * 12);
-        dummy.scale.set(2.4, 0.17, 0.28);
-        dummy.updateMatrix();
-        rails.setMatrixAt(i, dummy.matrix);
-      }
-      rails.instanceMatrix.needsUpdate = true;
-      group.add(rails);
     }
 
     // Only the central sector gets the start/finish furniture; the rest of the streamed route keeps repeating kerbs.
@@ -1079,6 +1265,7 @@ export class WorldStreamer {
   }
 
   addStreetFurniture(chunk, rnd) {
+    if (this.city === 'alps') { this.addAlpineRoadside(chunk, rnd); return; }
     const { group, gx, gz, colliders } = chunk;
     const dummy = new THREE.Object3D();
     // Street lamps with visible LED heads. Instanced poles/head keep draw calls low.

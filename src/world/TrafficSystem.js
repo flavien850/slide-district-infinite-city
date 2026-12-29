@@ -10,6 +10,8 @@ const cabinGeo = new RoundedBoxGeometry(1.48, .66, 1.9, 4, .12);
 const wheelGeo = new THREE.CylinderGeometry(.36, .36, .25, 20);
 const tireMat = new THREE.MeshStandardMaterial({ color: 0x101214, roughness: .97 });
 const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x1d3443, metalness: .5, roughness: .12, clearcoat: 1 });
+const ROAD_GRID = 120;
+let trafficSystemSequence = 0;
 const MODEL_URLS = [
   { kind: 'car', length: 4.25, local: `${import.meta.env.BASE_URL}assets/models/sport-hatch.glb`, remote: 'https://cdn.3dassets.dev/assets/32494/v1/model.glb' },
   { kind: 'car', length: 4.25, local: `${import.meta.env.BASE_URL}assets/models/premium-sedan.glb`, remote: 'https://cdn.3dassets.dev/assets/32492/v1/model.glb' },
@@ -53,6 +55,7 @@ export class TrafficSystem {
     this.qualityName = quality.name;
     this.cars = [];
     this.disposed = false;
+    this.spawnSeed = ((Date.now() >>> 0) ^ Math.imul(++trafficSystemSequence, 0x9e3779b9)) >>> 0;
     this.loader = new GLTFLoader();
     // Traffic uses its own templates: never borrow the player's model, which may
     // be replaced in the garage while traffic objects are still alive.
@@ -196,11 +199,17 @@ export class TrafficSystem {
   }
 
   spawn(px, pz) {
-    const rand = seeded(912831);
+    const positionSeed = (this.spawnSeed
+      ^ Math.imul(Math.round(px * 10), 374761393)
+      ^ Math.imul(Math.round(pz * 10), 668265263)) >>> 0;
+    const colors = [0x1b2b39, 0x69757c, 0x9b2e2b, 0xc0c1bd, 0x303c49, 0x85694d, 0x315e51, 0x8a6a4e];
     for (let i = 0; i < this.max; i++) {
+      // A separate random stream per vehicle prevents one car's choices from
+      // changing every other car, and a new system receives a fresh traffic mix.
+      const rand = seeded((positionSeed ^ Math.imul(i + 1, 0x9e3779b9)) >>> 0);
       const root = new THREE.Group();
-      const color = [0x1b2b39, 0x69757c, 0x9b2e2b, 0xc0c1bd, 0x303c49, 0x85694d][i % 6];
-      const fallback = this.createFallbackVisual(color, i);
+      const color = colors[Math.floor(rand() * colors.length)];
+      const fallback = this.createFallbackVisual(color, Math.floor(rand() * 7));
       root.add(fallback.visual);
       const ownMaterials = fallback.ownedMaterials || [fallback.ownedMaterial];
       const ownGeometries = [];
@@ -216,16 +225,23 @@ export class TrafficSystem {
         rear.position.set(side * fallback.halfWidth * .78, fallback.lightY, -fallback.halfLength * .91); root.add(rear);
         ownGeometries.push(frontGeo, rearGeo);
       }
-      const axis = rand() > .5 ? 'x' : 'z', dir = rand() > .5 ? 1 : -1;
-      const lane = (i % 2 ? 1 : -1) * 5.5;
-      const offset = (i + 1) * 29 * (i % 2 ? 1 : -1);
+      const axis = rand() > .5 ? 'x' : 'z';
+      const dir = rand() > .5 ? 1 : -1;
+      const lane = (rand() > .5 ? 1 : -1) * (3.4 + rand() * 3.8);
+      const offset = (rand() - .5) * 188;
       root.position.set(axis === 'x' ? px + offset : px + lane, 0, axis === 'z' ? pz + offset : pz + lane);
       root.rotation.y = axis === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (dir > 0 ? 0 : Math.PI);
       this.scene.add(root);
-      const speed = 9 + rand() * 13;
+      const speed = 8.5 + rand() * 13.5;
       const vx = axis === 'x' ? dir * speed : 0;
       const vz = axis === 'z' ? dir * speed : 0;
-      const car = { root, visual: fallback.visual, imported: false, wheels: fallback.wheels, kind:fallback.kind, axis, dir, lane, speed, vx, vz, halfLength:fallback.halfLength, halfWidth:fallback.halfWidth, mass:fallback.mass, collisionCooldown: 0, turnTimer: rand() * 8, ownMaterials, ownGeometries };
+      const car = {
+        root, visual: fallback.visual, imported: false, wheels: fallback.wheels,
+        kind: fallback.kind, axis, dir, lane, speed, vx, vz,
+        halfLength: fallback.halfLength, halfWidth: fallback.halfWidth, mass: fallback.mass,
+        collisionCooldown: 0, turnTimer: 4 + rand() * 12, turnRandom: rand,
+        ownMaterials, ownGeometries,
+      };
       this.cars.push(car);
       if (this.templates.length) this.applyTemplate(car, i);
     }
@@ -238,6 +254,38 @@ export class TrafficSystem {
       car.root.position.x += car.vx * dt;
       car.root.position.z += car.vz * dt;
       car.speed = Math.hypot(car.vx, car.vz);
+
+      // Cars only change street at a real grid crossing, rather than turning
+      // randomly in the middle of a block. Their turn clock is time-based.
+      if (car.turnTimer <= 0) {
+        const x = car.root.position.x;
+        const z = car.root.position.z;
+        const intersectionX = Math.round(x / ROAD_GRID) * ROAD_GRID;
+        const intersectionZ = Math.round(z / ROAD_GRID) * ROAD_GRID;
+        const alongAxis = car.axis === 'x' ? x : z;
+        const intersection = car.axis === 'x' ? intersectionX : intersectionZ;
+        const atIntersection = Math.abs(alongAxis - intersection) <= 5.5;
+        if (atIntersection) {
+          if (car.turnRandom() < 0.34) {
+            const turnSide = car.turnRandom() < 0.5 ? -1 : 1;
+            const oldVx = car.vx, oldVz = car.vz;
+            car.vx = -oldVz * turnSide;
+            car.vz = oldVx * turnSide;
+            car.axis = Math.abs(car.vx) > Math.abs(car.vz) ? 'x' : 'z';
+            car.dir = car.axis === 'x' ? Math.sign(car.vx) : Math.sign(car.vz);
+            car.lane = turnSide * (3.4 + car.turnRandom() * 3.8);
+            if (car.axis === 'x') {
+              car.root.position.x = intersectionX;
+              car.root.position.z = intersectionZ + car.lane;
+            } else {
+              car.root.position.x = intersectionX + car.lane;
+              car.root.position.z = intersectionZ;
+            }
+          }
+          car.turnTimer = 10 + car.turnRandom() * 16;
+        }
+      }
+
       if (car.speed > .5) car.root.rotation.y = Math.atan2(car.vx, car.vz);
       if (Math.abs(car.root.position.x - px) > 155 || Math.abs(car.root.position.z - pz) > 155) {
         if (car.axis === 'x') {
@@ -247,15 +295,6 @@ export class TrafficSystem {
           car.root.position.z = pz - Math.sign(car.vz || car.dir) * 130;
           car.root.position.x = px + car.lane;
         }
-      }
-      if (car.turnTimer < 0 && Math.random() < .002) {
-        const oldVx = car.vx, oldVz = car.vz;
-        car.vx = -oldVz;
-        car.vz = oldVx;
-        car.axis = Math.abs(car.vx) > Math.abs(car.vz) ? 'x' : 'z';
-        car.dir = car.axis === 'x' ? Math.sign(car.vx) : Math.sign(car.vz);
-        car.root.rotation.y = Math.atan2(car.vx, car.vz);
-        car.turnTimer = 8;
       }
       car.wheels.forEach((wheel) => { wheel.rotation.x -= car.speed * dt / .34; });
     });

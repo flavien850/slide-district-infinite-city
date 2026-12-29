@@ -21,6 +21,7 @@ const MODEL_URLS = [
   { kind: 'taxi', length: 4.82, local: `${import.meta.env.BASE_URL}assets/models/yellow-taxi-cab.glb`, remote: 'https://cdn.3dassets.dev/assets/32522/v1/model.glb' },
   { kind: 'van', length: 5.39, local: `${import.meta.env.BASE_URL}assets/models/electric-delivery-van.glb`, remote: 'https://cdn.3dassets.dev/assets/32525/v1/model.glb' },
   { kind: 'motorcycle', length: 2.30, local: `${import.meta.env.BASE_URL}assets/models/blue-sport-bike.glb`, remote: 'https://cdn.3dassets.dev/assets/18683/v1/model.glb' },
+  { kind: 'bus', length: 11.14, local: `${import.meta.env.BASE_URL}assets/models/double-decker-bus.glb`, remote: 'https://cdn.3dassets.dev/assets/34196/v1/model.glb' },
 ];
 
 function disposeAssetRoot(root) {
@@ -113,7 +114,10 @@ export class TrafficSystem {
 
   applyTemplate(car, index) {
     if (!this.templates.length) return;
-    const entry = this.templates[index % this.templates.length];
+    const templateIndex = this.templates.length > this.cars.length
+      ? Math.round(index * (this.templates.length - 1) / Math.max(this.cars.length - 1, 1))
+      : index % this.templates.length;
+    const entry = this.templates[templateIndex];
     const template = entry?.scene;
     if (!template || template === car.visual) return;
     car.visual?.parent?.remove(car.visual);

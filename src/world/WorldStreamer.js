@@ -278,51 +278,94 @@ export class WorldStreamer {
     const addMesh = (geo, mat, pos, scale, cast = false, receive = true) => {
       const m = new THREE.Mesh(geo, mat); m.position.set(...pos); if (scale) m.scale.set(...scale); m.castShadow = cast; m.receiveShadow = receive; group.add(m); return m;
     };
-    // Two perpendicular asphalt corridors form an endless, navigable city grid.
-    // Alternate two independently scanned PBR surfaces to avoid a repeated single-texture look.
-    const asphaltMaterial = Math.abs(gx * 17 + gz * 13) % 4 === 0 ? this.materials.asphaltAlt : this.materials.asphalt;
-    addMesh(this.geos.road, asphaltMaterial, [0, -0.07, 0], [1, 1, 1], false, true);
-    const roadZ = new THREE.Mesh(this.geos.road, asphaltMaterial); roadZ.rotation.y = Math.PI / 2; roadZ.position.set(0, -0.07, 0); roadZ.receiveShadow = true; group.add(roadZ);
-    for (const side of [-1, 1]) {
-      addMesh(this.geos.sidewalkX, this.materials.sidewalk, [0, 0.02, side * 14.5], null, false, true);
-      const sZ = new THREE.Mesh(this.geos.sidewalkZ, this.materials.sidewalk); sZ.position.set(side * 14.5, 0.02, 0); sZ.receiveShadow = true; group.add(sZ);
-      const curbX = addMesh(this.geos.curbX, this.materials.curb, [0, 0.12, side * 12.05], null, false, true);
-      const curbZ = new THREE.Mesh(this.geos.curbZ, this.materials.curb); curbZ.position.set(side * 12.05, 0.12, 0); group.add(curbZ);
-    }
-    // Double yellow centre lines and dashed lane dividers.
-    const lineX = new THREE.InstancedMesh(this.geos.laneX, this.materials.yellowLine, 2);
-    const lineZ = new THREE.InstancedMesh(this.geos.laneZ, this.materials.yellowLine, 2);
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < 2; i++) { dummy.position.set(0, 0.018, (i - 0.5) * 0.34); dummy.updateMatrix(); lineX.setMatrixAt(i, dummy.matrix); dummy.position.set((i - 0.5) * 0.34, 0.018, 0); dummy.updateMatrix(); lineZ.setMatrixAt(i, dummy.matrix); }
-    group.add(lineX, lineZ);
-    const dashedX = [], dashedZ = [];
-    for (let p = -54; p <= 54; p += 12) { if (Math.abs(p) < 14) continue; dashedX.push([p, 0.025, -5.15]); dashedZ.push([-5.15, 0.025, p]); }
-    const dx = new THREE.InstancedMesh(this.geos.laneX, this.materials.whiteLine, dashedX.length);
-    const dz = new THREE.InstancedMesh(this.geos.laneZ, this.materials.whiteLine, dashedZ.length);
-    dashedX.forEach((v, i) => { dummy.position.set(...v); dummy.updateMatrix(); dx.setMatrixAt(i, dummy.matrix); });
-    dashedZ.forEach((v, i) => { dummy.position.set(...v); dummy.updateMatrix(); dz.setMatrixAt(i, dummy.matrix); }); group.add(dx, dz);
-    // Crosswalks, drainage channels and manholes around the intersection.
-    const stripes = [];
-    for (const sign of [-1, 1]) for (let i = 0; i < 7; i++) {
-      const off = 14 + i * 1.9;
-      stripes.push([sign * off, 0.026, -7.7], [sign * off, 0.026, 7.7], [-7.7, 0.026, sign * off], [7.7, 0.026, sign * off]);
-    }
-    const cross = new THREE.InstancedMesh(this.geos.crosswalk, this.materials.whiteLine, stripes.length);
-    stripes.forEach((v, i) => { dummy.position.set(...v); dummy.rotation.y = i % 4 >= 2 ? Math.PI / 2 : 0; dummy.updateMatrix(); cross.setMatrixAt(i, dummy.matrix); }); group.add(cross);
-    const drainMat = this.materials.metal;
-    for (const sign of [-1, 1]) {
-      const d = addMesh(this.geos.drain, drainMat, [sign * 10.7, 0.03, -24], null, false, true); d.rotation.y = sign * 0.01;
-      const d2 = addMesh(this.geos.drain, drainMat, [-24, 0.03, sign * 10.7], null, false, true); d2.rotation.y = Math.PI / 2;
+    const alpine = this.city === 'alps';
+    if (alpine) {
+      this.addAlpineRoad(props);
+    } else {
+      const roadScale = this.city === 'la' ? 1.5 : this.city === 'paris' ? 1.16 : 1.0;
+      const roadHalfWidth = 11 * roadScale;
+      const asphaltMaterial = Math.abs(gx * 17 + gz * 13) % 4 === 0 ? this.materials.asphaltAlt : this.materials.asphalt;
+      addMesh(this.geos.road, asphaltMaterial, [0, -0.07, 0], [1, 1, roadScale], false, true);
+      const roadZ = new THREE.Mesh(this.geos.road, asphaltMaterial);
+      roadZ.rotation.y = Math.PI / 2;
+      roadZ.position.set(0, -0.07, 0);
+      roadZ.scale.set(1, 1, roadScale);
+      roadZ.receiveShadow = true;
+      group.add(roadZ);
+
+      const sidewalkOffset = roadHalfWidth + 2.5;
+      const curbOffset = roadHalfWidth + 0.18;
+      for (const side of [-1, 1]) {
+        addMesh(this.geos.sidewalkX, this.materials.sidewalk, [0, 0.02, side * sidewalkOffset], null, false, true);
+        const sZ = new THREE.Mesh(this.geos.sidewalkZ, this.materials.sidewalk);
+        sZ.position.set(side * sidewalkOffset, 0.02, 0);
+        sZ.receiveShadow = true;
+        group.add(sZ);
+        addMesh(this.geos.curbX, this.materials.curb, [0, 0.12, side * curbOffset], null, false, true);
+        const curbZ = new THREE.Mesh(this.geos.curbZ, this.materials.curb);
+        curbZ.position.set(side * curbOffset, 0.12, 0);
+        group.add(curbZ);
+      }
+
+      const centreLine = this.city === 'la' ? this.materials.yellowLine : this.materials.whiteLine;
+      const lineX = new THREE.InstancedMesh(this.geos.laneX, centreLine, 2);
+      const lineZ = new THREE.InstancedMesh(this.geos.laneZ, centreLine, 2);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < 2; i++) {
+        dummy.position.set(0, 0.018, (i - 0.5) * 0.34);
+        dummy.updateMatrix();
+        lineX.setMatrixAt(i, dummy.matrix);
+        dummy.position.set((i - 0.5) * 0.34, 0.018, 0);
+        dummy.updateMatrix();
+        lineZ.setMatrixAt(i, dummy.matrix);
+      }
+      group.add(lineX, lineZ);
+
+      const laneOffsets = this.city === 'la' ? [-10.7, -5.35, 5.35, 10.7] : this.city === 'paris' ? [-5.4, 5.4] : [-5.15, 5.15];
+      const dashedX = [], dashedZ = [];
+      for (let p = -54; p <= 54; p += 12) {
+        if (Math.abs(p) < 14) continue;
+        for (const offset of laneOffsets) {
+          dashedX.push([p, 0.025, offset]);
+          dashedZ.push([offset, 0.025, p]);
+        }
+      }
+      const dx = new THREE.InstancedMesh(this.geos.laneX, this.materials.whiteLine, dashedX.length);
+      const dz = new THREE.InstancedMesh(this.geos.laneZ, this.materials.whiteLine, dashedZ.length);
+      dashedX.forEach((v, i) => { dummy.position.set(...v); dummy.updateMatrix(); dx.setMatrixAt(i, dummy.matrix); });
+      dashedZ.forEach((v, i) => { dummy.position.set(...v); dummy.updateMatrix(); dz.setMatrixAt(i, dummy.matrix); });
+      group.add(dx, dz);
+
+      const stripes = [];
+      for (const sign of [-1, 1]) for (let i = 0; i < 7; i++) {
+        const off = roadHalfWidth + 2 + i * 1.65;
+        stripes.push([sign * off, 0.026, -roadHalfWidth * 0.7], [sign * off, 0.026, roadHalfWidth * 0.7],
+          [-roadHalfWidth * 0.7, 0.026, sign * off], [roadHalfWidth * 0.7, 0.026, sign * off]);
+      }
+      const cross = new THREE.InstancedMesh(this.geos.crosswalk, this.materials.whiteLine, stripes.length);
+      stripes.forEach((v, i) => {
+        dummy.position.set(...v);
+        dummy.rotation.y = i % 4 >= 2 ? Math.PI / 2 : 0;
+        dummy.updateMatrix();
+        cross.setMatrixAt(i, dummy.matrix);
+      });
+      group.add(cross);
+      for (const sign of [-1, 1]) {
+        const drain = addMesh(this.geos.drain, this.materials.metal, [sign * (roadHalfWidth - 0.8), 0.03, -24], null, false, true);
+        drain.rotation.y = sign * 0.01;
+        const drainZ = addMesh(this.geos.drain, this.materials.metal, [-24, 0.03, sign * (roadHalfWidth - 0.8)], null, false, true);
+        drainZ.rotation.y = Math.PI / 2;
+      }
     }
     // Four substantial building footprints per sector. Architecture is procedural but uses real PBR maps.
-    this.addRoadSurfaceDetails(props, rnd);
+    if (!alpine) this.addRoadSurfaceDetails(props, rnd);
     this.addBuildings(props, rnd);
     this.addDistrictArchitecture(props);
     this.addTrackDetails(props);
     this.addStreetFurniture(props, rnd);
-    this.addConstruction(props, rnd);
+    if (!alpine) this.addConstruction(props, rnd);
     this.addParkedCars(props, rnd);
-    this.addTrafficSignals(props, rnd);
+    if (!alpine) this.addTrafficSignals(props);
     this.applyDetailedAssetsToChunk(props);
     return props;
   }

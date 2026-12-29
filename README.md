@@ -1,6 +1,6 @@
 # SLIDE DISTRICT — Infinite City
 
-Projet de drift 3D modulaire uour navigateur, construit avec Three.js et Vite. La ville est générée uar secteurs ; une voiture et un environnement de secours sont affichés immédiatement ; les modèles facultatifs se chargent en arrière-plan. Le panneau de diagnostic affiche les étapes, les sources, les durées, les erreurs et les bascules vers les modèles de secours.
+Projet de drift 3D modulaire pour navigateur, construit avec Three.js et Vite. La ville est générée par secteurs ; une voiture et un environnement de secours sont affichés immédiatement ; les modèles facultatifs se chargent en arrière-plan. Le panneau de diagnostic affiche les étapes, les sources, les durées, les erreurs et les bascules vers les modèles de secours.
 
 ## Démarrer sur Chromebook / Linux
 
@@ -31,7 +31,7 @@ Les fichiers binaires GLB/HDR/JPG ne sont pas inclus dans le ZIP source, afin de
 npm run assets:install
 ```
 
-Cette commande télécharge les ressources puis reconstruit automatiquement `dist/`, afin que la version prévisualisée les utilise immédiatement. Pour seulement télécharger sans rebâtir, utilise `npm run assets:download`. L'installateur récupère sept voitures jouables, les véhicules de trafic (bus, taxi, fourgon, moto), les personnages animés et leurs LOD, les accessoires japonais, le kit de chantier, le lampadaire, l'HDRI urbain et six séries photogrammétriques 1K : Asphalt030, Asphalt033, Concrete047A, Bricks105, Ground107 et AsphaltDamage001 (cartes couleur, normale OpenGL et rugosité), pour l’asphalte, le béton, les façades en brique, le sol de chantier et les réparations de route. Les fichiers sont installés sous `public/assets/`.
+Cette commande télécharge les ressources puis reconstruit automatiquement `dist/`, afin que la version prévisualisée les utilise immédiatement. Pour seulement télécharger sans rebâtir, utilise `npm run assets:download`. L'installateur récupère sept voitures jouables, les véhicules de trafic (bus urbain et à impériale, taxi, fourgon, moto), les personnages animés et leurs LOD, les accessoires japonais, les bancs 3D, un abribus vitré, une station de recyclage, le kit de chantier, le lampadaire, l'HDRI urbain et six séries photogrammétriques 1K : Asphalt030, Asphalt033, Concrete047A, Bricks105, Ground107 et AsphaltDamage001 (cartes couleur, normale OpenGL et rugosité), pour l’asphalte, le béton, les façades en brique, le sol de chantier et les réparations de route. Les fichiers sont installés sous `public/assets/`.
 
 Chaque téléchargement est vérifié (signature GLB/HDR, structure ZIP, signatures JPEG, taille). Le rapport est écrit dans `public/assets/install-report.json`. Les ressources manquantes sont marquées comme échec, mais ne bloquent pas le jeu : des maillages et matériaux procéduraux de secours restent visibles. Il faut une connexion Internet pour installer les dépendances npm et les ressources distantes.
 
@@ -58,6 +58,7 @@ Depuis le menu, ouvre « Voir le chargement et les erreurs ». Chaque étape don
 - **Auto / Économie** : profil initial prudent pour Chromebook et ordinateurs modestes ; résolution interne réduite, pas d'ombres coûteuses, moins de piétons et de trafic.
 - **Équilibré** : ombres, bloom modéré et plus de passants.
 - **Élevé** : distance de rendu, ombres et effets plus élevés, prévu pour PC avec GPU dédié.
+- **Ultra** : distance de rendu et résolution supérieures, bloom plus marqué et davantage de trafic/piétons ; réservé aux GPU puissants.
 - Secteurs proches générés progressivement ; secteurs éloignés libérés.
 - Fenêtres, arbres, lampes, marquages et petits objets répétitifs instanciés.
 - Modèles LOD0 limités aux personnages proches ; LOD1 et silhouettes légères au loin.
@@ -70,7 +71,9 @@ Depuis le menu, ouvre « Voir le chargement et les erreurs ». Chaque étape don
 - Chocs orientés, point d'impact, déformation de carrosserie stylisée, dégâts moteur/freins/suspensions/alignement et réparation au garage.
 - Quartiers de Tokyo, Paris, Los Angeles et route alpine, générés par streaming.
 - Matériaux PBR procéduraux de secours ; six séries photogrammétriques couleur/normale/rugosité pour l’asphalte, le béton, la brique, les gravats et les réparations de chaussée. Deux scènes GLB CC0 ajoutent des poches architecturales japonaises.
-- HDRI/PMREM, reflets environnementaux, revêtement humide, bloom, tone mapping ACES et faisceaux nocturnes stylisés.
+- HDRI/PMREM et reflets environnementaux ; les matériaux asphaltés renforcent rugosité, métal et clearcoat sous la pluie.
+- Bloom réglé selon le jour, le crépuscule, la nuit et la pluie ; étalonnage colorimétrique cinématographique avec ombres froides, hautes lumières chaudes et vignettage léger.
+- Faisceaux nocturnes à deux couches transparentes instanciées pour une diffusion volumétrique légère, sans coût de véritables volumes 3D.
 - Piétons, voitures, bus, taxis, fourgons, motos, chantiers, rampes, barrières et mobilier urbain.
 - Cycle jour/coucher de soleil/nuit et météo sèche/pluie.
 
@@ -89,7 +92,7 @@ Depuis le menu, ouvre « Voir le chargement et les erreurs ». Chaque étape don
 
 Le workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) installe les dépendances, lance les vérifications/tests, télécharge les ressources CC0 facultatives, compile avec Vite puis publie uniquement `dist/`.
 
-Le dépôt doit exister avant publication. Crée un dépôt public vide `slide-district-infinite-city` dans le compte `flavien850`, envoie les fichiers du projet sur `main`, puis sélectionne **Settings → Pages → GitHub Actions**. Le connecteur GitHub utilisé ici ne propose pas l'API de création d'un dépôt neuf ; le dépôt `elunea-ai` ne doit pas être modifié.
+Le dépôt doit exister avant publication. Crée un dépôt public vide `slide-district-infinite-city` dans le compte `flavien850`, envoie les fichiers du projet sur `main`, puis sélectionne **Settings → Pages → Deploy from a branch → `gh-pages` → `/(root)`**. Le workflow publie automatiquement le contenu compilé de `dist/` dans cette branche. Le connecteur GitHub utilisé ici ne propose pas l'API de création d'un dépôt neuf ; le dépôt `elunea-ai` ne doit pas être modifié.
 
 URL attendue après publication : `https://flavien850.github.io/slide-district-infinite-city/`.
 
@@ -97,4 +100,4 @@ URL attendue après publication : `https://flavien850.github.io/slide-district-i
 
 Les tests automatisés couvrent la physique, les collisions, les dégâts, les régressions de chargement, l'installateur ZIP/PBR et les manifestes (50 tests passent dans la dernière vérification). Ils ne remplacent pas un test visuel sur chaque GPU. Le build de production doit être exécuté sur la machine cible ou dans GitHub Actions après installation de Three.js et Vite.
 
-La carrosserie endommagée utilise une déformation de sommets stylisée, pas une simulation d'éléments finis. Les reflets utilisent PMREM/HDRI et matériaux humides, pas du ray tracing. Les faisceaux de lampadaires sont stylisés. La ville mélange maillages GLB libres, géométrie procédurale et instanciation : ce projet n'est pas encore un jeu AAA photoréaliste.
+La carrosserie endommagée utilise une déformation de sommets stylisée, pas une simulation d'éléments finis. Les reflets utilisent PMREM/HDRI et matériaux humides, pas du ray tracing. Les faisceaux sont des couches transparentes approximant la diffusion volumétrique, pas une simulation volumétrique physique. Les modèles importés sont combinés à la géométrie procédurale et à l'instanciation : le jeu gagne en richesse visuelle, mais ne prétend pas encore au photoréalisme AAA.

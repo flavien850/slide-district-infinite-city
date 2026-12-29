@@ -201,7 +201,7 @@ test('le projet possède un vrai smoke test Chromium sans navigateur TinyFish', 
   assert.ok(workflow.includes('npm run test:browser'));
   assert.ok(workflow.includes('actions/upload-artifact@v4'));
   assert.ok(browserTest.includes('chromium.launch'));
-  assert.ok(browserTest.includes('BROWSER_QA_IMAGE_GAMEPLAY='));
+  assert.ok(browserTest.includes("BROWSER_QA_IMAGE_' + name.toUpperCase()"));
 });
 
 

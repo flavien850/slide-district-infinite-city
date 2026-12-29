@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: slide-district-publish
+  group: slide-district-publish-v2
   cancel-in-progress: true
 
 jobs:

@@ -146,8 +146,8 @@ test('la peinture des voitures renforce le vernis et les reflets HDR', async () 
 test('les silhouettes de bâtiments varient par secteur au lieu de répéter quatre blocs identiques', async () => {
   const source = await read('src/world/WorldStreamer.js');
   assert.ok(source.includes("const profileNames = ['slab', 'setback', 'twin-tower', 'terraced']"));
-  assert.ok(source.includes("mass.w * 0.68"));
-  assert.ok(source.includes("mass.w * 0.34"));
-  assert.ok(source.includes("mass.w * 0.62"));
+  assert.ok(source.includes("w: w * 0.68"));
+  assert.ok(source.includes("w: w * 0.34"));
+  assert.ok(source.includes("w: w * 0.62"));
   assert.ok(source.includes('roofMass'));
 });

@@ -18,6 +18,16 @@ export function mapSteeringInput({ left = false, right = false, axis = 0, invert
   return Math.abs(mapped) < 1e-8 ? 0 : mapped;
 }
 
+// The shared brake pedal must slow the car in either direction. Reverse is
+// engaged only after the vehicle has nearly stopped, preventing S from
+// accelerating a car that is already rolling backwards.
+export function resolveBrakeAndReverse({ brake = 0, speed = 0, reverseThreshold = 0.95 } = {}) {
+  const pedal = clamp(brake, 0, 1);
+  const velocity = Number.isFinite(speed) ? Math.max(0, speed) : 0;
+  if (pedal > 0 && velocity < reverseThreshold) return { brake: 0, reverse: pedal };
+  return { brake: pedal, reverse: 0 };
+}
+
 // Smooth, saturating tyre curve inspired by the Magic Formula (not an OEM tyre fit).
 function tyreCurve(slip, B, C, E) {
   const bs = B * slip;

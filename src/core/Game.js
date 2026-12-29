@@ -294,8 +294,16 @@ export class Game {
     }
     $('weather-label').textContent=this.weather==='rain'?'PLUIE':'SEC';
     const wet=this.weather==='rain'?.72:0;
-    this.world.materials.asphalt.roughness=this.weather==='rain'?.26:.88;
-    this.world.materials.asphalt.clearcoat=this.weather==='rain'?.88:.12;
+    const roadMaterials=[this.world.materials.asphalt,this.world.materials.asphaltAlt];
+    roadMaterials.forEach((material)=>{
+      material.roughness=this.weather==='rain'?.24:.88;
+      material.metalness=this.weather==='rain'?.19:.02;
+      material.clearcoat=this.weather==='rain'?.92:.12;
+      material.clearcoatRoughness=this.weather==='rain'?.075:.55;
+      material.envMapIntensity=this.weather==='rain'?1.65:1.0;
+    });
+    this.world.materials.roadPatch.roughness=this.weather==='rain'?.62:.96;
+    this.world.materials.puddle.opacity=this.weather==='rain'?.72:0;
     return wet;
   }
 

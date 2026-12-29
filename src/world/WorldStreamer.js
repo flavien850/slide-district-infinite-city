@@ -1290,15 +1290,10 @@ export class WorldStreamer {
     const { group, gx, gz, colliders } = chunk;
     if (gx !== 0 || gz !== 0) return;
 
-    // A compact closed street circuit follows the existing north/south and
-    // east/west boulevards, linking them with four broad, radius-rounded turns.
-    const route = [
-      [7,-53], [7,-21], [10,-12], [20,-7], [53,-7],
-      [53,7], [20,7], [12,10], [7,21], [7,53],
-      [-7,53], [-7,21], [-10,12], [-20,7], [-53,7],
-      [-53,-7], [-20,-7], [-12,-10], [-7,-21], [-7,-53],
-    ].map(([x,z]) => new THREE.Vector3(x,0.035,z));
-    const curve = new THREE.CatmullRomCurve3(route, true, 'centripetal', 0.45);
+    const track=TRACKS[this.track]??TRACKS['tokyo-expressway'];
+    // Each preset has a unique racing line and turn rhythm.
+    const route=track.points.map(([x,z])=>new THREE.Vector3(x,0.035,z));
+    const curve=new THREE.CatmullRomCurve3(route,track.closed,'centripetal',.45);
     const segments = 240;
     const halfWidth = 6.6;
     const positions = [];
@@ -1378,7 +1373,7 @@ export class WorldStreamer {
 
     // Continuous outer safety rails make the track perimeter readable at speed.
     for(const edge of [leftEdge,rightEdge]){
-      const barrierCurve=new THREE.CatmullRomCurve3(edge,false,'centripetal',.45);
+      const barrierCurve=new THREE.CatmullRomCurve3(edge,track.closed,'centripetal',.45);
       const barrier=new THREE.Mesh(new THREE.TubeGeometry(barrierCurve,segments,.105,8,false),this.materials.metal);
       barrier.name='circuit-metal-safety-barrier';
       barrier.castShadow=true;
@@ -1453,12 +1448,16 @@ export class WorldStreamer {
     }
 
     // Start/finish line crosses the first straight of the closed circuit.
-    const startX=7;
-    const startZ=-42;
+    const track=TRACKS[this.track]??TRACKS['tokyo-expressway'];
+    const [startX,startZ]=track.start;
+    const startYaw=track.startYaw;
+    const rightX=Math.cos(startYaw),rightZ=-Math.sin(startYaw);
     const grid=new THREE.InstancedMesh(this.geos.trackKerb,this.materials.trackGrid,14);
     grid.name='circuit-start-finish-grid';
     for(let i=0;i<14;i++){
-      dummy.position.set(startX-6.3+i*.97,.065,startZ);
+      const lateral=-6.3+i*.97;
+      dummy.position.set(startX+rightX*lateral,.065,startZ+rightZ*lateral);
+      dummy.rotation.y=startYaw;
       dummy.scale.set(.72,.018,.92);
       dummy.updateMatrix();
       grid.setMatrixAt(i,dummy.matrix);
@@ -1470,12 +1469,13 @@ export class WorldStreamer {
     gantry.name='circuit-start-finish-gantry';
     for(const side of [-1,1]){
       const pole=new THREE.Mesh(new THREE.BoxGeometry(.28,5.2,.32),this.materials.metal);
-      pole.position.set(startX+side*8.6,2.6,startZ);
+      pole.position.set(startX+rightX*side*8.6,2.6,startZ+rightZ*side*8.6);
       pole.castShadow=true;
       gantry.add(pole);
     }
     const beam=new THREE.Mesh(new THREE.BoxGeometry(18.5,.42,.42),this.materials.black);
     beam.position.set(startX,5.18,startZ);
+    beam.rotation.y=startYaw;
     gantry.add(beam);
     const banner=document.createElement('canvas');
     banner.width=512;banner.height=96;
@@ -1723,16 +1723,18 @@ export class WorldStreamer {
     const scale=large?1.15:0.36, cx=w/2,cy=h/2;
 
     if (this.mode === 'circuit') {
-      // The circuit map mirrors the closed loop laid out in the central city sector.
+      const track=TRACKS[this.track]??TRACKS['tokyo-expressway'];
+      const route=track.points;
       ctx.strokeStyle='#65747a';ctx.lineWidth=large?15:6;ctx.lineCap='round';
       ctx.beginPath();
-      const route=[[7,-53],[7,-21],[10,-12],[20,-7],[53,-7],[53,7],[20,7],[12,10],[7,21],[7,53],[-7,53],[-7,21],[-10,12],[-20,7],[-53,7],[-53,-7],[-20,-7],[-12,-10],[-7,-21],[-7,-53]];
       route.forEach(([x,z],i)=>{const px=cx+(x-state.x)*scale,py=cy+(z-state.z)*scale;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});
-      ctx.closePath();ctx.stroke();
+      if(track.closed)ctx.closePath();
+      ctx.stroke();
       ctx.strokeStyle='#e65d50';ctx.lineWidth=large?3:1.6;
       ctx.beginPath();
       route.forEach(([x,z],i)=>{const px=cx+(x-state.x)*scale,py=cy+(z-state.z)*scale;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});
-      ctx.closePath();ctx.stroke();
+      if(track.closed)ctx.closePath();
+      ctx.stroke();
     } else if (this.city === 'alps') {
       // The mountain map follows the actual winding road instead of drawing an urban grid.
       const range = h / scale * 0.52;

@@ -392,6 +392,7 @@ export class WorldStreamer {
     if (!alpine) this.addRoadSurfaceDetails(props, rnd);
     this.addBuildings(props, rnd);
     this.addDistrictArchitecture(props);
+    this.addCityLandmarks(props, rnd);
     this.addTrackDetails(props);
     this.addStreetFurniture(props, rnd);
     if (!alpine) this.addConstruction(props, rnd);
@@ -1283,6 +1284,97 @@ export class WorldStreamer {
       const wires = new THREE.LineSegments(wireGeometry, new THREE.LineBasicMaterial({ color: 0x343b42, transparent: true, opacity: .8 }));
       wires.name = 'shinjuku-overhead-utility-wires';
       group.add(wires);
+    }
+  }
+
+  addCityLandmarks(chunk, rnd) {
+    const {group,gx,gz,colliders}=chunk;
+    const dummy=new THREE.Object3D();
+
+    // Tokyo: an elevated pedestrian crossing, with supports and lit wayfinding.
+    if(this.city==='tokyo' && Math.abs(gx*7+gz*11)%4===0){
+      const bridge=new THREE.Group();
+      bridge.name='shinjuku-elevated-pedestrian-bridge';
+      const deck=new THREE.Mesh(new THREE.BoxGeometry(37,.42,3.15),this.materials.metal);
+      deck.position.set(0,6.35,0);deck.castShadow=true;bridge.add(deck);
+      for(const side of [-1,1]){
+        const rail=new THREE.Mesh(new THREE.BoxGeometry(37,.22,.12),this.materials.shopGlass);
+        rail.position.set(0,6.72,side*1.48);bridge.add(rail);
+        const post=new THREE.Mesh(new THREE.BoxGeometry(.52,6.0,.52),this.materials.concrete);
+        post.position.set(side*15.8,3.0,0);post.castShadow=true;bridge.add(post);
+        colliders.push({minX:gx*CHUNK+side*15.8-.38,maxX:gx*CHUNK+side*15.8+.38,minZ:gz*CHUNK-.38,maxZ:gz*CHUNK+.38,type:'pedestrian-bridge-support'});
+      }
+      const sign=new THREE.Mesh(new THREE.BoxGeometry(7,.85,.16),this.materials.cityNeon);
+      sign.position.set(0,7.02,1.58);bridge.add(sign);
+      group.add(bridge);
+    }
+
+    // Paris: a small café terrace with repeated tables and chairs on the pavement.
+    if(this.city==='paris' && Math.abs(gx*13+gz*5)%4===0){
+      const terrace=new THREE.Group();
+      terrace.name='paris-sidewalk-cafe-terrace';
+      const canopy=new THREE.Mesh(new THREE.BoxGeometry(9,.22,2.1),this.materials.shopAwning);
+      canopy.position.set(27,3.1,-23.5);canopy.castShadow=true;terrace.add(canopy);
+      const tables=new THREE.InstancedMesh(new THREE.CylinderGeometry(.56,.56,.11,18),this.materials.metal,3);
+      const tableBases=new THREE.InstancedMesh(new THREE.CylinderGeometry(.09,.12,.72,10),this.materials.black,3);
+      const chairs=new THREE.InstancedMesh(new THREE.BoxGeometry(.48,.12,.48),this.materials.wood,6);
+      let chairIndex=0;
+      for(let i=0;i<3;i++){
+        const x=24+i*2.7;
+        dummy.position.set(x,.76,-24.3);dummy.scale.set(1,1,1);dummy.updateMatrix();tables.setMatrixAt(i,dummy.matrix);
+        dummy.position.set(x,.36,-24.3);dummy.updateMatrix();tableBases.setMatrixAt(i,dummy.matrix);
+        for(const side of [-1,1]){
+          dummy.position.set(x+side*.78,.43,-24.3);dummy.rotation.y=side*.15;dummy.updateMatrix();chairs.setMatrixAt(chairIndex++,dummy.matrix);
+        }
+      }
+      tables.instanceMatrix.needsUpdate=true;tableBases.instanceMatrix.needsUpdate=true;chairs.instanceMatrix.needsUpdate=true;
+      terrace.add(tables,tableBases,chairs);
+      const menuSign=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.5,.12),this.materials.black);
+      menuSign.position.set(21.8,1.0,-23.3);terrace.add(menuSign);
+      group.add(terrace);
+    }
+
+    // Los Angeles: a roadside service station with a canopy and three fuel pumps.
+    if(this.city==='la' && Math.abs(gx*11+gz*17)%5===0){
+      const station=new THREE.Group();
+      station.name='los-angeles-corner-service-station';
+      const slab=new THREE.Mesh(new THREE.BoxGeometry(18,.16,13),this.materials.concrete);
+      slab.position.set(-29,.08,0);slab.receiveShadow=true;station.add(slab);
+      const canopy=new THREE.Mesh(new THREE.BoxGeometry(17,.55,11),this.materials.shopAwning);
+      canopy.position.set(-29,4.35,0);canopy.castShadow=true;station.add(canopy);
+      const fascia=new THREE.Mesh(new THREE.BoxGeometry(17,.52,.42),this.materials.black);
+      fascia.position.set(-29,4.0,5.25);station.add(fascia);
+      const pumps=new THREE.InstancedMesh(new THREE.BoxGeometry(.82,1.62,.68),this.materials.vending,3);
+      const screens=new THREE.InstancedMesh(new THREE.BoxGeometry(.54,.42,.045),this.materials.vendingScreen,3);
+      const posts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.14,.16,4.0,8),this.materials.metal,4);
+      for(let i=0;i<3;i++){
+        dummy.position.set(-34+i*5,1.02,0);dummy.updateMatrix();pumps.setMatrixAt(i,dummy.matrix);
+        dummy.position.set(-34+i*5,1.32,.36);dummy.updateMatrix();screens.setMatrixAt(i,dummy.matrix);
+      }
+      for(let i=0;i<4;i++){
+        dummy.position.set(-36.5+(i%2)*15,2.0,(i<2?-1:1)*4.3);dummy.updateMatrix();posts.setMatrixAt(i,dummy.matrix);
+      }
+      pumps.instanceMatrix.needsUpdate=true;screens.instanceMatrix.needsUpdate=true;posts.instanceMatrix.needsUpdate=true;
+      station.add(pumps,screens,posts);
+      group.add(station);
+      colliders.push({minX:gx*CHUNK-37.0,maxX:gx*CHUNK-21.0,minZ:gz*CHUNK-6.5,maxZ:gz*CHUNK+6.5,type:'service-station'});
+    }
+
+    // Alpine scenery receives extra rock faces and reflector chevrons around the pass.
+    if(this.city==='alps' && Math.abs(gx*7+gz*13)%3===0){
+      const cliff=new THREE.InstancedMesh(this.geos.rock,this.materials.rock,10);
+      for(let i=0;i<10;i++){
+        const z=-50+i*11;
+        const centerX=alpineRoadCenter(gz*CHUNK+z)-gx*CHUNK;
+        const side=i%2===0?-1:1;
+        dummy.position.set(centerX+side*(23+rnd()*5),2.2+rnd()*2,z);
+        dummy.scale.set(4+rnd()*4,3+rnd()*5,5+rnd()*5);
+        dummy.rotation.set(rnd()*.12,rnd()*Math.PI,rnd()*.15);
+        dummy.updateMatrix();cliff.setMatrixAt(i,dummy.matrix);
+      }
+      cliff.instanceMatrix.needsUpdate=true;
+      cliff.name='alpine-granite-rock-face-instances';
+      group.add(cliff);
     }
   }
 

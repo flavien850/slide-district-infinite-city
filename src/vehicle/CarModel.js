@@ -160,6 +160,7 @@ export class CarModel {
     this.scene=scene;this.id=id;this.color=color;this.group=new THREE.Group();this.scene.add(this.group);this.disposed=false;
     this.onModelChanged=onModelChanged;
     this.wheelLayout=[];
+    this.animationClips=new Map();this.animationActions=new Map();this.panelState={doors:false,bonnet:false,boot:false};
     this.loader=new GLTFLoader();this.model=null;this.wheelNodes=[];this.wheelBase=[];this.paintMaterials=[];this.mixer=null;this.rollAction=null;this.steerAction=null;this.imported=false;this.fallbackParts=null;this.damageOverlays=[];
     // The fallback car is installed synchronously. A slow or blocked model host
     // can never keep the start menu waiting for the vehicle to appear.
@@ -197,7 +198,7 @@ export class CarModel {
     return this.wheelLayout.map((point)=>({x:point.x,z:point.z}));
   }
 
-  installImportedModel(model) {
+  installImportedModel(model, animations = []) {
     if(this.disposed){disposeObject3D(model);return false;}
 
     // Validate the downloaded model before replacing the immediately visible car.
@@ -308,15 +309,67 @@ export class CarModel {
       loadDiagnostics.fallback('player-car-quality','Modèle de voiture détaillé',`Préparation du modèle impossible : ${error?.message||error}. La voiture de secours est conservée.`);
       return false;
     }
+    this.mixer?.stopAllAction();
     if(previous){
       this.group.remove(previous);
       disposeObject3D(previous);
     }
     this.fallbackParts=null;
     this.imported=true;
-    loadDiagnostics.done('player-car-quality','Modèle de voiture détaillé',`${wheelNodes.length} pivots de roues détectés ; voie et empattement mesurés sur le GLB chargé.`);
+    this.setupModelAnimations(model, animations);
+    this.panelState={doors:false,bonnet:false,boot:false};
+    loadDiagnostics.done('player-car-quality','Modèle de voiture détaillé',`${wheelNodes.length} pivots de roues et ${this.animationClips.size} animations chargés.`);
     this.onModelChanged?.(this);
     return true;
+  }
+
+  setupModelAnimations(model, animations = []) {
+    this.animationActions.clear();
+    this.animationClips=new Map((animations??[]).map((clip)=>[clip.name,clip]));
+    this.mixer=this.animationClips.size?new THREE.AnimationMixer(model):null;
+    this.steerAction=null;
+    this.rollAction=null;
+    const steeringClip=this.animationClips.get('steer');
+    if(this.mixer&&steeringClip){
+      this.steerAction=this.mixer.clipAction(steeringClip);
+      this.steerAction.setLoop(THREE.LoopRepeat,Infinity);
+      this.steerAction.play();
+      this.steerAction.paused=true;
+    }
+  }
+
+  playModelAnimation(name) {
+    const clip=this.animationClips.get(name);
+    if(!this.mixer||!clip)return false;
+    const family=name.replace(/-(open|close)$/,'');
+    for(const [activeName,activeAction] of this.animationActions){
+      if(activeName.startsWith(`${family}-`)){
+        activeAction.stop();
+        this.animationActions.delete(activeName);
+      }
+    }
+    const action=this.mixer.clipAction(clip);
+    action.reset();
+    action.enabled=true;
+    action.setLoop(THREE.LoopOnce,1);
+    action.clampWhenFinished=true;
+    action.setEffectiveTimeScale(1);
+    action.setEffectiveWeight(1);
+    action.play();
+    this.animationActions.set(name,action);
+    return true;
+  }
+
+  setPanelOpen(panel,open) {
+    const clips={
+      doors:['door-open','door-close'],
+      bonnet:['bonnet-open','bonnet-close'],
+      boot:['boot-open','boot-close'],
+    }[panel];
+    if(!clips)return false;
+    const played=this.playModelAnimation(clips[open?0:1]);
+    if(played)this.panelState[panel]=Boolean(open);
+    return played;
   }
 
   addRearWing(bounds, model = this.model) {
@@ -367,9 +420,9 @@ export class CarModel {
     for(const candidate of candidates){
       const gltf=await loadGLTFWithStatus(this.loader,candidate.url,candidate.id,candidate.label,{
         timeoutMs:candidate.late?14000:6500,
-        onLateSuccess:candidate.late?(late)=>this.installImportedModel(late.scene):null,
+        onLateSuccess:candidate.late?(late)=>this.installImportedModel(late.scene,late.animations):null,
       });
-      if(gltf&&!this.disposed){this.installImportedModel(gltf.scene);return this;}
+      if(gltf&&!this.disposed){this.installImportedModel(gltf.scene,gltf.animations);return this;}
       if(this.disposed)return this;
     }
     loadDiagnostics.fallback('player-car-quality','Modèle de voiture détaillé',`${src.asset} indisponible en local et en ligne ; la voiture 3D de secours reste pilotable.`);
@@ -599,6 +652,13 @@ export class CarModel {
     this.group.position.set(state.x,state.heave??0,state.z);
     this.group.rotation.set(state.pitch??0,state.yaw,state.roll??0,'YXZ');
     this.setBrakeLights((input.brake??0)>.08 || (state.forwardSpeed??0)<-1.2);
+    if(this.steerAction){
+      const duration=this.animationClips.get('steer')?.duration??3.2;
+      const maxSteer=Math.max(.2,state.steeringMax??.54);
+      const normalized=clampDamage((state.wheelSteer?.[0]??0)/maxSteer,-1,1);
+      this.steerAction.time=normalized>=0?normalized*duration*.25:duration+normalized*duration*.25;
+    }
+    this.mixer?.update(dt);
     this.wheelNodes.forEach((wheel,i)=>{
       const base=this.wheelBase[i];
       if(base){

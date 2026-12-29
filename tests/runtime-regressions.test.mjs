@@ -157,3 +157,19 @@ test('le modèle importé transmet ses vrais pivots de roues à la physique apr�
   assert.match(game, /onModelChanged:\(vehicle\)=>\{if\(this\.car===vehicle\)this\.syncCarGeometryToPhysics\(vehicle\);\}/);
   assert.match(game, /setVehicleWheelLayout\(this\.state,car\.getWheelLayout/);
 });
+
+
+test('les animations GLB pilotent le volant et les ouvrants depuis le garage', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(car, /new THREE\.AnimationMixer\(model\)/);
+  assert.match(car, /this\.steerAction\.time=/);
+  assert.match(car, /this\.mixer\?\.update\(dt\)/);
+  assert.match(car, /setPanelOpen\(panel,open\)/);
+  assert.match(car, /door-open/);
+  assert.match(car, /bonnet-open/);
+  assert.match(car, /boot-open/);
+  assert.match(game, /toggleGaragePanel\('doors'\)/);
+  assert.match(html, /id="garage-doors-toggle"/);
+  assert.match(html, /id="garage-bonnet-toggle"/);
+  assert.match(html, /id="garage-boot-toggle"/);
+});

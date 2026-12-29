@@ -48,7 +48,7 @@ export class Game {
       this.diagnostics.done('vehicle-physics','Physique automobile','Moteur physique et état des quatre roues initialisés.');
 
       this.diagnostics.start('player-vehicle','Voiture du joueur','Création immédiate de la voiture de secours. Le GLB détaillé se charge en parallèle.');
-      this.car=new CarModel(this.renderer.scene,{id:'sports',color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle)this.syncCarGeometryToPhysics(vehicle);}});
+      this.car=new CarModel(this.renderer.scene,{id:'sports',color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();}}});
       const firstCar=this.car;
       this.syncCarGeometryToPhysics(firstCar);
       firstCar.loadPromise.then(()=>this.diagnostics.done('player-vehicle','Voiture du joueur',firstCar.imported?'Modèle GLB détaillé prêt.':'Voiture de secours pilotable.')).catch((error)=>this.diagnostics.fallback('player-vehicle','Voiture du joueur',error?.message||String(error)));
@@ -114,6 +114,9 @@ export class Game {
     on('lights-toggle','click',()=>this.toggleLights());
     on('garage-save','click',()=>this.saveGarage());
     on('garage-repair','click',()=>this.repairCar());
+    on('garage-doors-toggle','click',()=>this.toggleGaragePanel('doors'));
+    on('garage-bonnet-toggle','click',()=>this.toggleGaragePanel('bonnet'));
+    on('garage-boot-toggle','click',()=>this.toggleGaragePanel('boot'));
     on('diagnostics-open-menu','click',()=>this.diagnostics.showPanel(true));
     on('diagnostics-open-hud','click',()=>this.diagnostics.showPanel(true));
     on('diagnostics-close','click',()=>this.diagnostics.showPanel(false));
@@ -223,10 +226,34 @@ export class Game {
     return setVehicleWheelLayout(this.state,car.getWheelLayout?.()??[]);
   }
 
+  updateGaragePanelControls() {
+    const controls=[
+      {panel:'doors',id:'garage-doors-toggle',clips:['door-open','door-close'],open:'OUVRIR PORTES',close:'FERMER PORTES'},
+      {panel:'bonnet',id:'garage-bonnet-toggle',clips:['bonnet-open','bonnet-close'],open:'OUVRIR CAPOT',close:'FERMER CAPOT'},
+      {panel:'boot',id:'garage-boot-toggle',clips:['boot-open','boot-close'],open:'OUVRIR COFFRE',close:'FERMER COFFRE'},
+    ];
+    for(const item of controls){
+      const button=$(item.id);
+      if(!button)continue;
+      button.disabled=!item.clips.every((clip)=>this.car?.animationClips?.has(clip));
+      button.textContent=this.car?.panelState?.[item.panel]?item.close:item.open;
+    }
+  }
+
+  toggleGaragePanel(panel) {
+    const open=!Boolean(this.car?.panelState?.[panel]);
+    if(!this.car?.setPanelOpen(panel,open)){
+      this.toast('Les animations du véhicule seront disponibles après le chargement du modèle 3D.');
+      return false;
+    }
+    this.updateGaragePanelControls();
+    return true;
+  }
+
   changeCar(id) {
     const spec=CAR_CATALOG[id]??CAR_CATALOG.sports;
     const old=this.car;
-    const next=new CarModel(this.renderer.scene,{id,color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle)this.syncCarGeometryToPhysics(vehicle);}});
+    const next=new CarModel(this.renderer.scene,{id,color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();}}});
     next.group.position.set(this.state?.x??0,0,this.state?.z??-8);
     this.car=next;
     if(old)old.dispose();
@@ -236,6 +263,7 @@ export class Game {
     if(oldState){this.state.x=oldState.x;this.state.z=oldState.z;this.state.yaw=oldState.yaw;this.state.vx=oldState.vx;this.state.vz=oldState.vz;}
     this.syncDamageToPhysics();
     this.syncCarGeometryToPhysics(next);
+    this.updateGaragePanelControls();
     if($('garage-car'))$('garage-car').value=id;
     if($('car-select'))$('car-select').value=id;
     next.loadPromise.catch((error)=>this.diagnostics.fallback(`car-model-${id}`,`Voiture 3D · ${spec.label}`,error?.message||String(error)));

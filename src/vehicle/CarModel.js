@@ -320,24 +320,81 @@ export class CarModel {
   }
 
   addHeadlightGlows(){
-    this.frontGlow=[];this.rearGlow=[];this.headlightBeams=[];
+    this.frontGlow=[];
+    this.rearGlow=[];
+    this.headlightBeams=[];
+    this.headlightSpots=[];
+    this.headlightMeshes=[];
+    this.brakeLampMaterials=[];
     for(const s of [-1,1]){
-      const f=new THREE.PointLight(0xc5ddff,0,9,2);f.position.set(s*.58,.78,2.1);this.group.add(f);this.frontGlow.push(f);
-      const r=new THREE.PointLight(0xff2117,1.0,3.5,2);r.position.set(s*.58,.78,-2.05);this.group.add(r);this.rearGlow.push(r);
-      const beamMaterial=new THREE.MeshBasicMaterial({color:0xb8d8ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
-      const beam=new THREE.Mesh(new THREE.ConeGeometry(1.25,8.5,24,1,true),beamMaterial);beam.position.set(s*.48,.62,6.1);beam.rotation.x=-Math.PI/2;beam.renderOrder=2;this.group.add(beam);this.headlightBeams.push({beam,material:beamMaterial});
-      const hl=new THREE.Mesh(new THREE.BoxGeometry(.32,.08,.04),white.clone());hl.position.set(s*.58,.80,2.08);this.group.add(hl);
-      const tl=new THREE.Mesh(new THREE.BoxGeometry(.34,.09,.04),red.clone());tl.position.set(s*.58,.80,-2.05);this.group.add(tl);
+      const f=new THREE.PointLight(0xc5ddff,0,12,2);
+      f.position.set(s*.58,.78,2.1);
+      this.group.add(f);
+      this.frontGlow.push(f);
+
+      // Directional spotlights illuminate the road ahead without adding shadow maps.
+      const spot=new THREE.SpotLight(0xd8eaff,0,68,Math.PI/7.2,.46,1.35);
+      spot.position.set(s*.58,.82,2.06);
+      spot.castShadow=false;
+      const target=new THREE.Object3D();
+      target.position.set(s*.68,.12,38);
+      this.group.add(target);
+      spot.target=target;
+      this.group.add(spot);
+      this.headlightSpots.push(spot);
+
+      const r=new THREE.PointLight(0xff2117,.45,5.5,2);
+      r.position.set(s*.58,.78,-2.05);
+      this.group.add(r);
+      this.rearGlow.push(r);
+
+      const beamMaterial=new THREE.MeshBasicMaterial({
+        color:0xb8d8ff,transparent:true,opacity:0,depthWrite:false,
+        blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+      });
+      const beam=new THREE.Mesh(new THREE.ConeGeometry(1.25,8.5,24,1,true),beamMaterial);
+      beam.position.set(s*.48,.62,6.1);
+      beam.rotation.x=-Math.PI/2;
+      beam.renderOrder=2;
+      this.group.add(beam);
+      this.headlightBeams.push({beam,material:beamMaterial});
+
+      const headMaterial=white.clone();
+      headMaterial.emissiveIntensity=.06;
+      const hl=new THREE.Mesh(new THREE.BoxGeometry(.32,.08,.04),headMaterial);
+      hl.position.set(s*.58,.80,2.08);
+      this.group.add(hl);
+      this.headlightMeshes.push(headMaterial);
+
+      const tailMaterial=red.clone();
+      tailMaterial.emissiveIntensity=.42;
+      const tl=new THREE.Mesh(new THREE.BoxGeometry(.34,.09,.04),tailMaterial);
+      tl.position.set(s*.58,.80,-2.05);
+      this.group.add(tl);
+      this.brakeLampMaterials.push(tailMaterial);
     }
     this.headlightsOn=false;
+    this.brakeLightsOn=false;
   }
 
   setColor(color){this.color=color;this.paintMaterials.forEach(m=>m.color?.set(color));}
-  setHeadlights(on){this.headlightsOn=on;this.frontGlow?.forEach(l=>{l.intensity=on?7:0;});this.headlightBeams?.forEach(b=>{b.material.opacity=on?.075:0;b.beam.visible=on;});}
+  setHeadlights(on){
+    this.headlightsOn=Boolean(on);
+    this.frontGlow?.forEach(light=>{light.intensity=this.headlightsOn?7.5:0;});
+    this.headlightSpots?.forEach(light=>{light.intensity=this.headlightsOn?52:0;});
+    this.headlightMeshes?.forEach(material=>{material.emissiveIntensity=this.headlightsOn?2.3:.06;});
+    this.headlightBeams?.forEach(({beam,material})=>{material.opacity=this.headlightsOn?.085:0;beam.visible=this.headlightsOn;});
+  }
+  setBrakeLights(on){
+    this.brakeLightsOn=Boolean(on);
+    this.rearGlow?.forEach(light=>{light.intensity=this.brakeLightsOn?6.2:.45;});
+    this.brakeLampMaterials?.forEach(material=>{material.emissiveIntensity=this.brakeLightsOn?3.5:.42;});
+  }
 
-  update(state,dt){
+  update(state,dt,input={}){
     this.group.position.set(state.x,state.heave??0,state.z);
     this.group.rotation.set(state.pitch??0,state.yaw,state.roll??0,'YXZ');
+    this.setBrakeLights((input.brake??0)>.08 || (state.forwardSpeed??0)<-1.2);
     this.wheelNodes.forEach((wheel,i)=>{
       const base=this.wheelBase[i];
       if(base){

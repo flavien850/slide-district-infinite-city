@@ -639,7 +639,17 @@ export class WorldStreamer {
     const shelterCadence = economy ? 17 : 9;
     if (shelterTemplate && this.city !== 'alps' && Math.abs(chunk.gx * 11 + chunk.gz * 7) % shelterCadence === 0) {
       const shelterSlot = chunk.benchSlots?.[0];
-      addFittedStreetProp(shelterTemplate, shelterSlot, [4.2, 2.75, 2.55], 'platform-shelter');
+      if (addFittedStreetProp(shelterTemplate, shelterSlot, [4.2, 2.75, 2.55], 'platform-shelter')) {
+        // The procedural bin beside this bench would sit inside the shelter footprint.
+        // Hide it and remove its small collider; the shelter collider already covers that space.
+        const pairedBin = chunk.binSlots?.[0];
+        if (pairedBin && !pairedBin.detailed) {
+          pairedBin.fallback.visible = false;
+          pairedBin.detailed = true;
+          const binColliderIndex = chunk.colliders.indexOf(pairedBin.collider);
+          if (binColliderIndex >= 0) chunk.colliders.splice(binColliderIndex, 1);
+        }
+      }
     }
 
     const benchTemplate = this.detailTemplates.get(

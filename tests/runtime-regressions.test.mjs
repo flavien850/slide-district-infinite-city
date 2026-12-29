@@ -9,7 +9,7 @@ const pedestrians = await readFile(new URL('../src/world/PedestrianSystem.js', i
 test('la circulation garde les géométries de feux dans la portée du véhicule et les libère', () => {
   assert.match(traffic, /const ownGeometries = \[\]/);
   assert.match(traffic, /ownGeometries\.push\(frontGeo, rearGeo\)/);
-  assert.match(traffic, /ownMaterials,\\s*ownGeometries,/);
+  assert.match(traffic, /ownMaterials,\s*ownGeometries,/);
   assert.match(traffic, /car\.ownGeometries\.forEach\(\(geometry\) => geometry\.dispose\(\)\)/);
   assert.doesNotMatch(traffic, /ownGeometries:\s*\[\s*frontGeo\s*,\s*rearGeo\s*\]/);
 });

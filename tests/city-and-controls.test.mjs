@@ -159,7 +159,7 @@ test('les sept voitures du garage ont des carrosseries de secours réellement di
   for (const id of ['sports','hatch','sedan','gt','sportSedan','suv','convertible']) {
     assert.ok(car.includes(`${id}: {`), id);
   }
-  assert.ok(car.includes("shape.kind"));
+  assert.ok(car.includes('variant:id'));
   assert.ok(car.includes('convertible-roll-hoop'));
   assert.ok(car.includes('if(shape.suv)'));
   assert.ok(car.includes('buildFallbackCar(this.color,this.id)'));

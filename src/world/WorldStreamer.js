@@ -19,17 +19,17 @@ export const TRACKS = {
   },
   'paris-ring': {
     label: 'PARIS RING · RIVE DROITE', code: 'FRA / PRX', closed: true,
-    start: [-42, -39], startYaw: Math.PI / 2,
-    points: [[-48,-39],[-42,-49],[34,-49],[49,-36],[49,31],[37,48],[-38,48],[-51,33],[-51,-25]],
+    start: [-42, -49], startYaw: Math.PI / 2,
+    points: [[-42,-49],[34,-49],[49,-36],[49,31],[37,48],[-38,48],[-51,33],[-51,-25],[-48,-39]],
   },
   'la-grand-prix': {
     label: 'LOS ANGELES · GRAND PRIX', code: 'USA / LAX', closed: true,
-    start: [-46, -23], startYaw: Math.PI / 2,
-    points: [[-52,-24],[-36,-35],[26,-35],[51,-22],[51,22],[36,35],[-28,35],[-52,20]],
+    start: [-36, -35], startYaw: Math.PI / 2,
+    points: [[-36,-35],[26,-35],[51,-22],[51,22],[36,35],[-28,35],[-52,20],[-52,-24]],
   },
   'alpine-touge': {
     label: 'ALPINE TOUGE · COL DE MONTAGNE', code: 'ALP / TOG', closed: false,
-    start: [alpineRoadCenter(-50), -50], startYaw: 0,
+    start: [alpineRoadCenter(-54), -54], startYaw: 0,
     points: [-54,-44,-34,-24,-14,-4,6,16,26,36,46,54].map((z)=>[alpineRoadCenter(z),z]),
   },
 };
@@ -1423,7 +1423,13 @@ export class WorldStreamer {
     const road=new THREE.Mesh(roadGeometry,this.materials.asphaltAlt);
     road.name='district-grand-prix-closed-circuit';
     road.receiveShadow=true;
-    group.add(road);
+    if(this.city==='alps'){
+      // The mountain streamer already creates the continuous PBR asphalt ribbon.
+      // Keep this track's rails and apex markers, but avoid z-fighting asphalt layers.
+      roadGeometry.dispose();
+    }else{
+      group.add(road);
+    }
 
     // High-contrast edge lines and alternating red/white apex kerbs.
     const edgePositions=[];

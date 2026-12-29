@@ -147,7 +147,7 @@ test('les bâtiments et les routes PLATEAU se chargent derrière la voiture au m
   const game = await read('src/core/Game.js');
   const world = await read('src/world/ShinjukuWorld.js');
   assert.ok(game.includes('this.menuPreviewWorld=this.world'));
-  assert.ok(game.includes('this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z,(done,total)=>'));
+  assert.ok(game.includes('this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z,'));
   assert.ok(game.includes('this.world.updateTiles?.()'));
   assert.ok(world.includes("this.diagnostics.start(`shinjuku-${id}`"));
   assert.ok(world.includes("this.scene.add(tiles.group)"));

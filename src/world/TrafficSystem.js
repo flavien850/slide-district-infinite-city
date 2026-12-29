@@ -115,6 +115,7 @@ export class TrafficSystem {
     visual.name=`traffic-fallback-${shape.kind}`;
     const paintColor=shape.kind==='taxi'?0xe6b72d:shape.kind==='bus'?0x267d91:shape.kind==='van'?0xd7dfe3:color;
     const paint=new THREE.MeshPhysicalMaterial({color:paintColor,metalness:.65,roughness:.3,clearcoat:.75});
+    const ownedMaterials=[paint];
     const body=new THREE.Mesh(bodyGeo,paint);
     body.position.y=shape.height*.65;
     body.scale.set(shape.width/1.82,shape.height/.58,shape.length/4.0);
@@ -139,7 +140,9 @@ export class TrafficSystem {
       cabin.scale.set(shape.width/1.48,shape.kind==='bus'?1.65:shape.cabin,shape.kind==='bus'?1.75:shape.length/4.0*.86);
       visual.add(cabin);
       if(shape.kind==='bus'){
-        const stripe=new THREE.Mesh(new THREE.BoxGeometry(shape.width+.015,.18,shape.length*.86),new THREE.MeshBasicMaterial({color:0xf0f0ec}));
+        const stripeMaterial=new THREE.MeshBasicMaterial({color:0xf0f0ec});
+        ownedMaterials.push(stripeMaterial);
+        const stripe=new THREE.Mesh(new THREE.BoxGeometry(shape.width+.015,.18,shape.length*.86),stripeMaterial);
         stripe.position.set(0,shape.height*1.04,-.05);
         visual.add(stripe);
       }
@@ -158,7 +161,7 @@ export class TrafficSystem {
     }
     const halfLength=shape.length*.5;
     const halfWidth=shape.width*.5;
-    return {visual,ownedMaterial:paint,imported:false,wheels,kind:shape.kind,halfLength,halfWidth,mass:shape.mass,length:shape.length};
+    return {visual,ownedMaterial:paint,ownedMaterials,imported:false,wheels,kind:shape.kind,halfLength,halfWidth,mass:shape.mass,length:shape.length,lightY:shape.height*.65};
   }
 
   applyTemplate(car, index) {
@@ -199,7 +202,7 @@ export class TrafficSystem {
       const color = [0x1b2b39, 0x69757c, 0x9b2e2b, 0xc0c1bd, 0x303c49, 0x85694d][i % 6];
       const fallback = this.createFallbackVisual(color, i);
       root.add(fallback.visual);
-      const ownMaterials = [fallback.ownedMaterial];
+      const ownMaterials = fallback.ownedMaterials || [fallback.ownedMaterial];
       const ownGeometries = [];
       const headMat = new THREE.MeshBasicMaterial({ color: 0xddeeff });
       const tailMat = new THREE.MeshBasicMaterial({ color: 0xf21e1a });
@@ -207,10 +210,10 @@ export class TrafficSystem {
       for (const side of [-1, 1]) {
         const frontGeo = new THREE.BoxGeometry(.24, .07, .04);
         const front = new THREE.Mesh(frontGeo, headMat);
-        front.position.set(side * .55, .76, 2.0); root.add(front);
+        front.position.set(side * fallback.halfWidth * .78, fallback.lightY, fallback.halfLength * .91); root.add(front);
         const rearGeo = new THREE.BoxGeometry(.27, .08, .04);
         const rear = new THREE.Mesh(rearGeo, tailMat);
-        rear.position.set(side * .58, .78, -2); root.add(rear);
+        rear.position.set(side * fallback.halfWidth * .78, fallback.lightY, -fallback.halfLength * .91); root.add(rear);
         ownGeometries.push(frontGeo, rearGeo);
       }
       const axis = rand() > .5 ? 'x' : 'z', dir = rand() > .5 ? 1 : -1;

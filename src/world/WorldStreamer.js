@@ -10,6 +10,29 @@ import { loadDiagnostics } from '../core/LoadDiagnostics.js';
 const CHUNK = 120;
 const alpineRoadCenter = (z) => 14 * Math.sin(z / 62) + 4 * Math.sin(z / 19);
 const alpineRoadSlope = (z) => (14 / 62) * Math.cos(z / 62) + (4 / 19) * Math.cos(z / 19);
+
+export const TRACKS = {
+  'tokyo-expressway': {
+    label: 'TOKYO EXPRESSWAY · WANGAN', code: 'JPN / WGN', closed: true,
+    start: [7, -48], startYaw: 0,
+    points: [[7,-53],[7,-21],[10,-12],[20,-7],[53,-7],[53,7],[20,7],[12,10],[7,21],[7,53],[-7,53],[-7,21],[-10,12],[-20,7],[-53,7],[-53,-7],[-20,-7],[-12,-10],[-7,-21],[-7,-53]],
+  },
+  'paris-ring': {
+    label: 'PARIS RING · RIVE DROITE', code: 'FRA / PRX', closed: true,
+    start: [-42, -39], startYaw: Math.PI / 2,
+    points: [[-48,-39],[-42,-49],[34,-49],[49,-36],[49,31],[37,48],[-38,48],[-51,33],[-51,-25]],
+  },
+  'la-grand-prix': {
+    label: 'LOS ANGELES · GRAND PRIX', code: 'USA / LAX', closed: true,
+    start: [-46, -23], startYaw: Math.PI / 2,
+    points: [[-52,-24],[-36,-35],[26,-35],[51,-22],[51,22],[36,35],[-28,35],[-52,20]],
+  },
+  'alpine-touge': {
+    label: 'ALPINE TOUGE · COL DE MONTAGNE', code: 'ALP / TOG', closed: false,
+    start: [alpineRoadCenter(-50), -50], startYaw: 0,
+    points: [-54,-44,-34,-24,-14,-4,6,16,26,36,46,54].map((z)=>[alpineRoadCenter(z),z]),
+  },
+};
 const CITY = {
   tokyo: { label: 'TOKYO · SHINJUKU', height: [24, 76], mats: [0x273440, 0x3e4a55, 0x5b4b42, 0x344653], neon: 0x20d8ef, style: 'glass', tree: 0x315e4d },
   paris: { label: 'PARIS · RIVE DROITE', height: [14, 42], mats: [0xc1ab8c, 0x9d8c78, 0xd0c1a8, 0x7d7770], neon: 0xf0b875, style: 'stone', tree: 0x476947 },
@@ -27,9 +50,9 @@ function makeSoftTexture() {
 }
 
 export class WorldStreamer {
-  constructor(scene, { city = 'tokyo', mode = 'free', quality, weather = 'dry', diagnostics = loadDiagnostics } = {}) {
+  constructor(scene, { city = 'tokyo', mode = 'free', track = 'tokyo-expressway', quality, weather = 'dry', diagnostics = loadDiagnostics } = {}) {
     this.scene = scene;
-    this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.profile = quality; this.weather = weather;
+    this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.track = track; this.profile = quality; this.weather = weather;
     this.chunks = new Map(); this.colliders = []; this.lastCenter = null; this.disposed = false;
     this.makeMaterials();
     this.buildSharedGeometries();

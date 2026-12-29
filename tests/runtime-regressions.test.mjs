@@ -67,8 +67,8 @@ test('le trafic a des trajectoires variées et ne tourne qu aux carrefours sur u
   assert.doesNotMatch(traffic, /Math\.random\(\)/);
 });
 
-test('les immeubles des quartiers ont quatre profils de silhouettes procédurales', () => {
-  assert.match(world, /const profileNames = \['slab', 'setback', 'twin-tower', 'terraced'\]/);
+test('les immeubles des quartiers ont huit profils de silhouettes procédurales', () => {
+  assert.match(world, /const profileNames = \['slab', 'setback', 'twin-tower', 'terraced', 'podium-tower', 'offset-stack', 'courtyard', 'stepped'\]/);
   assert.match(world, /profileName === 'setback'/);
   assert.match(world, /profileName === 'twin-tower'/);
   assert.match(world, /profileName === 'terraced'/);

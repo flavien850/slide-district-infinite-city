@@ -372,7 +372,7 @@ export class WorldStreamer {
     this.addTrackDetails(props);
     this.addStreetFurniture(props, rnd);
     if (!alpine) this.addConstruction(props, rnd);
-    this.addParkedCars(props, rnd);
+    if (!alpine) this.addParkedCars(props, rnd);
     if (!alpine) this.addTrafficSignals(props);
     this.applyDetailedAssetsToChunk(props);
     return props;
@@ -601,7 +601,7 @@ export class WorldStreamer {
 
     const ledTemplate = this.detailTemplates.get('modern-led-street-light');
     const lampFrequency = economy ? 7 : 3;
-    if (ledTemplate && !chunk.detailLampAdded && Math.abs(chunk.gx * 13 + chunk.gz * 5) % lampFrequency === 0) {
+    if (this.city !== 'alps' && ledTemplate && !chunk.detailLampAdded && Math.abs(chunk.gx * 13 + chunk.gz * 5) % lampFrequency === 0) {
       const model = ledTemplate.clone(true);
       const bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
@@ -1563,12 +1563,49 @@ export class WorldStreamer {
   }
 
   drawMap(ctx, state, large = false) {
-    const w=ctx.canvas.width,h=ctx.canvas.height; ctx.clearRect(0,0,w,h); ctx.fillStyle='#0b1821';ctx.fillRect(0,0,w,h);
+    const w=ctx.canvas.width,h=ctx.canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle='#0b1821';ctx.fillRect(0,0,w,h);
     const scale=large?1.15:0.36, cx=w/2,cy=h/2;
-    ctx.strokeStyle='#405361';ctx.lineWidth=large?12:5;
-    for(let i=-6;i<=6;i++){ctx.beginPath();ctx.moveTo(cx+i*CHUNK*scale,0);ctx.lineTo(cx+i*CHUNK*scale,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,cy+i*CHUNK*scale);ctx.lineTo(w,cy+i*CHUNK*scale);ctx.stroke();}
-    ctx.strokeStyle='#a1b3bc';ctx.lineWidth=1;for(let i=-6;i<=6;i++){ctx.beginPath();ctx.moveTo(cx+i*CHUNK*scale,0);ctx.lineTo(cx+i*CHUNK*scale,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,cy+i*CHUNK*scale);ctx.lineTo(w,cy+i*CHUNK*scale);ctx.stroke();}
-    ctx.fillStyle='#ffb35a';for(const c of this.colliders){const x=c.minX-state.x,y=c.minZ-state.z;ctx.fillRect(cx+x*scale,cy+y*scale,Math.max(3,(c.maxX-c.minX)*scale),Math.max(3,(c.maxZ-c.minZ)*scale));}
+
+    if (this.city === 'alps') {
+      // The mountain map follows the actual winding road instead of drawing an urban grid.
+      const range = h / scale * 0.52;
+      ctx.strokeStyle='#65747a';ctx.lineWidth=large?17:7;ctx.lineCap='round';
+      ctx.beginPath();
+      for(let z=state.z-range;z<=state.z+range;z+=4){
+        const x=alpineRoadCenter(z);
+        const px=cx+(x-state.x)*scale;
+        const py=cy+(z-state.z)*scale;
+        if(z===state.z-range)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+      ctx.strokeStyle='#e7e2cf';ctx.lineWidth=large?2.5:1.2;
+      ctx.beginPath();
+      for(let z=state.z-range;z<=state.z+range;z+=4){
+        const px=cx+(alpineRoadCenter(z)-state.x)*scale;
+        const py=cy+(z-state.z)*scale;
+        if(z===state.z-range)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle='#405361';ctx.lineWidth=large?12:5;
+      for(let i=-6;i<=6;i++){
+        ctx.beginPath();ctx.moveTo(cx+i*CHUNK*scale,0);ctx.lineTo(cx+i*CHUNK*scale,h);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(0,cy+i*CHUNK*scale);ctx.lineTo(w,cy+i*CHUNK*scale);ctx.stroke();
+      }
+      ctx.strokeStyle='#a1b3bc';ctx.lineWidth=1;
+      for(let i=-6;i<=6;i++){
+        ctx.beginPath();ctx.moveTo(cx+i*CHUNK*scale,0);ctx.lineTo(cx+i*CHUNK*scale,h);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(0,cy+i*CHUNK*scale);ctx.lineTo(w,cy+i*CHUNK*scale);ctx.stroke();
+      }
+    }
+
+    ctx.fillStyle='#ffb35a';
+    for(const obstacle of this.colliders){
+      const x=obstacle.minX-state.x,y=obstacle.minZ-state.z;
+      ctx.fillRect(cx+x*scale,cy+y*scale,Math.max(3,(obstacle.maxX-obstacle.minX)*scale),Math.max(3,(obstacle.maxZ-obstacle.minZ)*scale));
+    }
     ctx.save();ctx.translate(cx,cy);ctx.rotate(state.yaw);ctx.fillStyle='#2bd9e8';ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(7,8);ctx.lineTo(0,5);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.restore();
   }
 

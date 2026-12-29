@@ -55,3 +55,23 @@ test('les effets de drift libèrent leurs deux matériaux de particules et leurs
 test('le streamer libère la géométrie et le matériau de pluie', () => {
   assert.match(world, /this\.scene\.remove\(this\.rain\);\s*this\.rain\.geometry\?\.dispose\(\);\s*this\.rain\.material\?\.dispose\(\)/);
 });
+
+
+test('le trafic a des trajectoires variées et ne tourne qu aux carrefours sur un temps réel', () => {
+  assert.match(traffic, /const ROAD_GRID = 120/);
+  assert.match(traffic, /trafficSystemSequence/);
+  assert.match(traffic, /positionSeed/);
+  assert.match(traffic, /turnRandom/);
+  assert.match(traffic, /atIntersection/);
+  assert.match(traffic, /car\.turnTimer = 10 \+ car\.turnRandom\(\) \* 16/);
+  assert.doesNotMatch(traffic, /Math\.random\(\)/);
+});
+
+test('les immeubles des quartiers ont quatre profils de silhouettes procédurales', () => {
+  assert.match(world, /const profileNames = \['slab', 'setback', 'twin-tower', 'terraced'\]/);
+  assert.match(world, /profileName === 'setback'/);
+  assert.match(world, /profileName === 'twin-tower'/);
+  assert.match(world, /profileName === 'terraced'/);
+  assert.match(world, /for \(const mass of masses\)/);
+  assert.match(world, /const roofMass = masses\.reduce/);
+});

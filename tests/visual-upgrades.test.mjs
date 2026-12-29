@@ -64,3 +64,38 @@ test('les scènes Tokyo haute définition sont chargées à la demande et dispos
   }
   assert.ok(source.includes('if (this.city !== \'tokyo\' || economy'));
 });
+
+
+test('les accessoires de rue CC0 sont téléchargés et chargés dans les secteurs', async () => {
+  const downloader = await read('scripts/download-assets.mjs');
+  const world = await read('src/world/WorldStreamer.js');
+  const traffic = await read('src/world/TrafficSystem.js');
+  for (const id of ['double-decker-bus', 'neon-transit-bench', 'slatted-park-bench', 'platform-shelter', 'recycling-station']) {
+    assert.ok(downloader.includes(id), id);
+  }
+  for (const id of ['neon-transit-bench', 'slatted-park-bench', 'platform-shelter', 'recycling-station']) {
+    assert.ok(world.includes(id), id);
+  }
+  assert.ok(traffic.includes('double-decker-bus.glb'));
+});
+
+test('le rendu propose un profil Ultra et un étalonnage cinéma adapté à la nuit et à la pluie', async () => {
+  const renderer = await read('src/core/Renderer.js');
+  const html = await read('index.html');
+  assert.ok(renderer.includes("if (q === 'ultra')"));
+  assert.ok(renderer.includes('this.bloomPass.strength = this.profile.bloomStrength * glowFactor'));
+  assert.ok(renderer.includes('uniform float wetness;'));
+  assert.ok(html.includes('value="ultra"'));
+});
+
+test('les faisceaux de lampadaires ont une couche volumétrique douce contrôlée par la nuit', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('volumetric-street-light-soft-scatter'));
+  assert.ok(world.includes('this.materials.volumetricSoft.opacity'));
+});
+
+test('la pluie améliore le clearcoat et les reflets des deux matériaux asphaltés', async () => {
+  const game = await read('src/core/Game.js');
+  assert.ok(game.includes('const roadMaterials=[this.world.materials.asphalt,this.world.materials.asphaltAlt]'));
+  assert.ok(game.includes('material.envMapIntensity=this.weather===\'rain\'?1.65:1.0'));
+});

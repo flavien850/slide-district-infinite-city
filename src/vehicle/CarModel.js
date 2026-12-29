@@ -146,6 +146,16 @@ export class CarModel {
     const scaled=new THREE.Box3().setFromObject(this.model);
     const center=scaled.getCenter(new THREE.Vector3());
     this.model.position.set(-center.x,-scaled.min.y,-center.z);
+
+    // The quick-start fallback has a rear wing, but some downloaded GLBs do not.
+    // Keep this functional aero part on the final model instead of letting it vanish
+    // when the detailed GLB replaces the temporary car.
+    let hasRearWing = false;
+    this.model.traverse((object) => {
+      if (/spoiler|rear.?wing|rear.?aero|aileron|gt.?wing/i.test(object.name || '')) hasRearWing = true;
+    });
+    if (!hasRearWing) this.addRearWing(scaled);
+
     const pivots=new Map();
     this.model.traverse((object)=>{if(/^wheel-(front|rear)-(left|right)$/i.test(object.name))pivots.set(object.name.toLowerCase(),object);});
     this.wheelNodes=['wheel-front-left','wheel-front-right','wheel-rear-left','wheel-rear-right'].map(name=>pivots.get(name)).filter(Boolean);
@@ -156,6 +166,42 @@ export class CarModel {
     this.imported=true;
     loadDiagnostics.done('player-car-quality','Modèle de voiture détaillé',`${this.wheelNodes.length} pivots de roues détectés.`);
     return true;
+  }
+
+  addRearWing(scaledBounds) {
+    const size = scaledBounds.getSize(new THREE.Vector3());
+    const span = Math.max(1.15, Math.min(1.82, size.x * 0.88));
+    const deckY = scaledBounds.min.y + size.y * 0.63;
+    const rearZ = scaledBounds.min.z + Math.max(0.16, size.z * 0.055);
+    const wing = new THREE.Group();
+    wing.name = 'slide-district-rear-wing';
+    wing.userData.noDamage = true;
+
+    const carbon = new THREE.MeshStandardMaterial({ color: 0x11171c, metalness: 0.78, roughness: 0.28 });
+    const edge = new THREE.MeshStandardMaterial({ color: 0x87939b, metalness: 0.82, roughness: 0.24 });
+    const blade = new THREE.Mesh(new RoundedBoxGeometry(span, 0.075, 0.34, 4, 0.025), carbon);
+    blade.name = 'rear-wing-blade';
+    blade.position.set(0, deckY + 0.39, rearZ);
+    blade.castShadow = true;
+    blade.receiveShadow = true;
+    wing.add(blade);
+
+    for (const side of [-1, 1]) {
+      const support = new THREE.Mesh(new RoundedBoxGeometry(0.075, 0.34, 0.105, 3, 0.018), edge);
+      support.name = 'rear-wing-support';
+      support.position.set(side * span * 0.24, deckY + 0.18, rearZ - 0.015);
+      support.castShadow = true;
+      wing.add(support);
+
+      const endPlate = new THREE.Mesh(new RoundedBoxGeometry(0.055, 0.30, 0.38, 3, 0.018), carbon);
+      endPlate.name = 'rear-wing-endplate';
+      endPlate.position.set(side * span * 0.49, deckY + 0.39, rearZ);
+      endPlate.castShadow = true;
+      wing.add(endPlate);
+    }
+
+    this.model.add(wing);
+    this.rearWing = wing;
   }
 
   async load() {
@@ -189,7 +235,7 @@ export class CarModel {
     this.model.traverse((mesh)=>{
       if(!mesh.isMesh||!mesh.geometry?.attributes?.position)return;
       const name=`${mesh.name} ${mesh.parent?.name ?? ''}`.toLowerCase();
-      if(/wheel|tyre|tire|rim|glass|window|windshield|light|headlamp|brake|disc|caliper|interior/.test(name))return;
+      if(/wheel|tyre|tire|rim|glass|window|windshield|light|headlamp|brake|disc|caliper|interior|spoiler|wing|aileron|aero/.test(name))return;
       const geometry=mesh.geometry.clone();
       mesh.geometry.dispose();mesh.geometry=geometry;
       const position=geometry.attributes.position;

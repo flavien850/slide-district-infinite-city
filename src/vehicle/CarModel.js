@@ -110,12 +110,32 @@ export class CarModel {
 
   installImportedModel(model) {
     if(this.disposed){disposeObject3D(model);return false;}
-    if(this.model){this.group.remove(this.model);disposeObject3D(this.model);}
-    this.model=model;
-    this.paintMaterials=[];
-    this.wheelNodes=[];
-    this.model.traverse((obj)=>{
-      if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;obj.frustumCulled=true;}
+
+    // Validate the downloaded model before replacing the immediately visible car.
+    // A bad/empty GLB must never make the vehicle disappear.
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    const meshCount = [];
+    model.traverse((object)=>{if(object.isMesh)meshCount.push(object);});
+    const validBounds = [size.x,size.y,size.z].every(Number.isFinite)
+      && size.x > 0.55 && size.y > 0.45 && size.z > 1.35
+      && size.x < 8 && size.y < 5 && size.z < 18
+      && meshCount.length >= 3;
+    if(!validBounds){
+      disposeObject3D(model);
+      loadDiagnostics.fallback('player-car-quality','Modèle de voiture détaillé','Le fichier 3D reçu ne contient pas une carrosserie complète exploitable ; la voiture de secours est conservée.');
+      return false;
+    }
+
+    const candidatePaintMaterials = [];
+    model.traverse((obj)=>{
+      if(obj.isMesh){
+        obj.castShadow=true;
+        obj.receiveShadow=true;
+        // Small body-kit parts, mirrors, exhaust tips and splitters can otherwise
+        // vanish when their imported bounding spheres are inaccurate.
+        obj.frustumCulled=false;
+      }
       const name=`${obj.name} ${obj.parent?.name ?? ''}`.toLowerCase();
       if(obj.isMesh){
         const materials=Array.isArray(obj.material)?obj.material:[obj.material];
@@ -123,7 +143,7 @@ export class CarModel {
           if(!mat)return;
           const materialName=`${mat.name ?? ''} ${name}`.toLowerCase();
           const likelyPaint=/body|paint|car.?paint|shell|exterior/.test(materialName);
-          const nonPaint=/glass|window|windshield|tire|tyre|rubber|wheel|rim|interior|lamp|light|headlamp/.test(materialName);
+          const nonPaint=/glass|window|windshield|tire|tyre|rubber|wheel|rim|interior|lamp|light|headlamp|exhaust|carbon|spoiler|wing|brake|disc/.test(materialName);
           if((likelyPaint||(!nonPaint&&obj.isMesh)) && mat.color){
             mat.color.set(this.color);
             mat.metalness=Math.max(mat.metalness??0,.58);
@@ -131,77 +151,108 @@ export class CarModel {
             mat.envMapIntensity=Math.max(mat.envMapIntensity??1,1.35);
             if('reflectivity' in mat)mat.reflectivity=Math.max(mat.reflectivity??0,.78);
             if('clearcoat' in mat){mat.clearcoat=1;mat.clearcoatRoughness=.065;}
-            if(!this.paintMaterials.includes(mat))this.paintMaterials.push(mat);
+            if(!candidatePaintMaterials.includes(mat))candidatePaintMaterials.push(mat);
           }
           if(/glass|window|windshield/.test(materialName)){mat.roughness=.12;mat.metalness=.38;mat.envMapIntensity=1.65;}
         });
       }
     });
-    // Models in the catalog use metres, +Y up, +Z forward and wheel axes along X.
-    const bounds=new THREE.Box3().setFromObject(this.model);
-    const size=bounds.getSize(new THREE.Vector3());
-    const targetLength=4.55;
-    const scale=targetLength/Math.max(size.z,.1);
-    this.model.scale.setScalar(scale);
-    const scaled=new THREE.Box3().setFromObject(this.model);
-    const center=scaled.getCenter(new THREE.Vector3());
-    this.model.position.set(-center.x,-scaled.min.y,-center.z);
 
-    // The quick-start fallback has a rear wing, but some downloaded GLBs do not.
-    // Keep this functional aero part on the final model instead of letting it vanish
-    // when the detailed GLB replaces the temporary car.
+    // Catalog cars are authored in metres, +Y up, +Z forward, with the rear at -Z.
+    // Keep the original (unscaled) bounds for child attachments: child coordinates
+    // are multiplied by model.scale too. Using scaled bounds here double-scaled the
+    // added wing and made it float away from the boot on some cars.
+    const targetLength=4.55;
+    const scale=targetLength/size.z;
+    model.scale.setScalar(scale);
+    const scaledBounds=new THREE.Box3().setFromObject(model);
+    const center=scaledBounds.getCenter(new THREE.Vector3());
+    model.position.set(-center.x,-scaledBounds.min.y,-center.z);
+
     let hasRearWing = false;
-    this.model.traverse((object) => {
-      if (/spoiler|rear.?wing|rear.?aero|aileron|gt.?wing/i.test(object.name || '')) hasRearWing = true;
+    model.traverse((object)=>{
+      if(/spoiler|rear.?wing|rear.?aero|aileron|gt.?wing/i.test(object.name || '')) hasRearWing = true;
     });
-    if (!hasRearWing) this.addRearWing(scaled);
+    if(!hasRearWing)this.addRearWing(bounds,model);
 
     const pivots=new Map();
-    this.model.traverse((object)=>{if(/^wheel-(front|rear)-(left|right)$/i.test(object.name))pivots.set(object.name.toLowerCase(),object);});
-    this.wheelNodes=['wheel-front-left','wheel-front-right','wheel-rear-left','wheel-rear-right'].map(name=>pivots.get(name)).filter(Boolean);
-    this.wheelBase=this.wheelNodes.map((node)=>({position:node.position.clone(),rotation:node.rotation.clone()}));
+    model.traverse((object)=>{if(/^wheel-(front|rear)-(left|right)$/i.test(object.name))pivots.set(object.name.toLowerCase(),object);});
+    const wheelNames=['wheel-front-left','wheel-front-right','wheel-rear-left','wheel-rear-right'];
+    const wheelNodes=wheelNames.map(name=>pivots.get(name)).filter(Boolean);
+    const wheelBase=wheelNodes.map((node)=>({position:node.position.clone(),rotation:node.rotation.clone()}));
+
+    // Install first, then dispose the previous model. The player always has a
+    // complete visible car even if an imported model fails during final setup.
+    const previous=this.model;
+    const previousPaintMaterials=this.paintMaterials;
+    const previousWheelNodes=this.wheelNodes;
+    const previousWheelBase=this.wheelBase;
+    const previousDamageMeshes=this.damageMeshes;
+    this.group.add(model);
+    this.model=model;
+    this.paintMaterials=candidatePaintMaterials;
+    this.wheelNodes=wheelNodes;
+    this.wheelBase=wheelBase;
+    try{
+      this.captureDamageMeshes();
+    }catch(error){
+      this.group.remove(model);
+      disposeObject3D(model);
+      this.model=previous;
+      this.paintMaterials=previousPaintMaterials;
+      this.wheelNodes=previousWheelNodes;
+      this.wheelBase=previousWheelBase;
+      this.damageMeshes=previousDamageMeshes;
+      loadDiagnostics.fallback('player-car-quality','Modèle de voiture détaillé',`Préparation du modèle impossible : ${error?.message||error}. La voiture de secours est conservée.`);
+      return false;
+    }
+    if(previous){
+      this.group.remove(previous);
+      disposeObject3D(previous);
+    }
     this.fallbackParts=null;
-    this.group.add(this.model);
-    this.captureDamageMeshes();
     this.imported=true;
-    loadDiagnostics.done('player-car-quality','Modèle de voiture détaillé',`${this.wheelNodes.length} pivots de roues détectés.`);
+    loadDiagnostics.done('player-car-quality','Modèle de voiture détaillé',`${wheelNodes.length} pivots de roues détectés ; carrosserie complète installée.`);
     return true;
   }
 
-  addRearWing(scaledBounds) {
-    const size = scaledBounds.getSize(new THREE.Vector3());
-    const span = Math.max(1.15, Math.min(1.82, size.x * 0.88));
-    const deckY = scaledBounds.min.y + size.y * 0.63;
-    const rearZ = scaledBounds.min.z + Math.max(0.16, size.z * 0.055);
-    const wing = new THREE.Group();
-    wing.name = 'slide-district-rear-wing';
-    wing.userData.noDamage = true;
+  addRearWing(bounds, model = this.model) {
+    const size=bounds.getSize(new THREE.Vector3());
+    const span=size.x*.84;
+    const bladeThickness=size.y*.035;
+    const bladeChord=size.z*.075;
+    const deckY=bounds.min.y+size.y*.66;
+    const bladeY=deckY+size.y*.13;
+    const rearZ=bounds.min.z+size.z*.085;
+    const supportHeight=size.y*.15;
+    const wing=new THREE.Group();
+    wing.name='slide-district-rear-wing';
+    wing.userData.noDamage=true;
 
-    const carbon = new THREE.MeshStandardMaterial({ color: 0x11171c, metalness: 0.78, roughness: 0.28 });
-    const edge = new THREE.MeshStandardMaterial({ color: 0x87939b, metalness: 0.82, roughness: 0.24 });
-    const blade = new THREE.Mesh(new RoundedBoxGeometry(span, 0.075, 0.34, 4, 0.025), carbon);
-    blade.name = 'rear-wing-blade';
-    blade.position.set(0, deckY + 0.39, rearZ);
-    blade.castShadow = true;
-    blade.receiveShadow = true;
+    const carbon=new THREE.MeshStandardMaterial({color:0x11171c,metalness:.78,roughness:.28});
+    const edge=new THREE.MeshStandardMaterial({color:0x87939b,metalness:.82,roughness:.24});
+    const blade=new THREE.Mesh(new RoundedBoxGeometry(span,bladeThickness,bladeChord,4,bladeThickness*.32),carbon);
+    blade.name='rear-wing-blade';
+    blade.position.set(0,bladeY,rearZ);
+    blade.castShadow=true;
+    blade.receiveShadow=true;
     wing.add(blade);
 
-    for (const side of [-1, 1]) {
-      const support = new THREE.Mesh(new RoundedBoxGeometry(0.075, 0.34, 0.105, 3, 0.018), edge);
-      support.name = 'rear-wing-support';
-      support.position.set(side * span * 0.24, deckY + 0.18, rearZ - 0.015);
-      support.castShadow = true;
+    for(const side of [-1,1]){
+      const support=new THREE.Mesh(new RoundedBoxGeometry(size.x*.04,supportHeight,size.z*.025,3,size.x*.008),edge);
+      support.name='rear-wing-support';
+      support.position.set(side*span*.22,deckY+supportHeight*.48,rearZ);
+      support.castShadow=true;
       wing.add(support);
 
-      const endPlate = new THREE.Mesh(new RoundedBoxGeometry(0.055, 0.30, 0.38, 3, 0.018), carbon);
-      endPlate.name = 'rear-wing-endplate';
-      endPlate.position.set(side * span * 0.49, deckY + 0.39, rearZ);
-      endPlate.castShadow = true;
+      const endPlate=new THREE.Mesh(new RoundedBoxGeometry(size.x*.025,supportHeight*.9,bladeChord*1.12,3,size.x*.005),carbon);
+      endPlate.name='rear-wing-endplate';
+      endPlate.position.set(side*span*.49,bladeY,rearZ);
+      endPlate.castShadow=true;
       wing.add(endPlate);
     }
-
-    this.model.add(wing);
-    this.rearWing = wing;
+    model.add(wing);
+    this.rearWing=wing;
   }
 
   async load() {

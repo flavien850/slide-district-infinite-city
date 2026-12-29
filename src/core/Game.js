@@ -60,7 +60,14 @@ export class Game {
 
       this.bindUI();this.bindKeyboard();this.bindTouchControls();
       this.renderer.updateLighting({time:this.time,wetness:0,city:this.city});
-      this.diagnostics.done('application','Application','Menu prêt. Les modèles et quartiers facultatifs continuent leur chargement.');
+      // Generate a small playable city area behind the main menu instead of
+      // leaving the car floating against an empty sky while the player selects.
+      this.menuPreviewWorld=this.world;
+      this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z).catch((error)=>{
+        if(!this.world?.disposed)this.diagnostics.fallback('menu-city-preview','Aperçu de la ville','La ville sera générée au lancement : '+(error?.message||String(error)));
+        return false;
+      });
+      this.diagnostics.done('application','Application','Menu prêt. La ville 3D se construit derrière le véhicule.');
       $('loading').classList.add('hidden');
       this.paused=true;this.loop(performance.now());
       return this;
@@ -202,6 +209,9 @@ export class Game {
       else if (timeMode === 'sunset') this.time = 19.0;
       else if (timeMode === 'night') this.time = 22.3;
       this.resetCar();
+      if(this.menuPreviewWorld===this.world && this.menuPreviewPromise)await this.menuPreviewPromise;
+      this.menuPreviewPromise=null;
+      this.menuPreviewWorld=null;
       await this.world.prepareInitialArea(this.state.x,this.state.z,(done,total)=>{
         this.diagnostics.progress('initial-city','Quartier de départ',`${done}/${total} secteurs générés.`,total?done/total*100:100);
       });

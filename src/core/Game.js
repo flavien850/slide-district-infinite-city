@@ -3,7 +3,7 @@ import { GameRenderer } from './Renderer.js';
 import { loadDiagnostics } from './LoadDiagnostics.js';
 import { ShinjukuWorld } from '../world/ShinjukuWorld.js';
 import { CarModel, CAR_CATALOG } from '../vehicle/CarModel.js';
-import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, mapSteeringInput, resolveBrakeAndReverse } from '../vehicle/VehiclePhysics.js';
+import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, mapSteeringInput, resolveBrakeAndReverse, setVehicleWheelLayout } from '../vehicle/VehiclePhysics.js';
 import { applyImpactDamage, createDamageState, getVehicleCondition, repairVehicleDamage } from '../vehicle/VehicleDamage.js';
 import { DriftEffects } from '../effects/DriftEffects.js';
 import { clamp, damp } from '../utils/math.js';
@@ -48,8 +48,9 @@ export class Game {
       this.diagnostics.done('vehicle-physics','Physique automobile','Moteur physique et état des quatre roues initialisés.');
 
       this.diagnostics.start('player-vehicle','Voiture du joueur','Création immédiate de la voiture de secours. Le GLB détaillé se charge en parallèle.');
-      this.car=new CarModel(this.renderer.scene,{id:'sports',color:this.paint});
+      this.car=new CarModel(this.renderer.scene,{id:'sports',color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle)this.syncCarGeometryToPhysics(vehicle);}});
       const firstCar=this.car;
+      this.syncCarGeometryToPhysics(firstCar);
       firstCar.loadPromise.then(()=>this.diagnostics.done('player-vehicle','Voiture du joueur',firstCar.imported?'Modèle GLB détaillé prêt.':'Voiture de secours pilotable.')).catch((error)=>this.diagnostics.fallback('player-vehicle','Voiture du joueur',error?.message||String(error)));
       firstCar.group.position.set(this.state.x,0,this.state.z);
 
@@ -217,10 +218,15 @@ export class Game {
     }
   }
 
+  syncCarGeometryToPhysics(car=this.car) {
+    if(!this.state||!car||this.car!==car)return false;
+    return setVehicleWheelLayout(this.state,car.getWheelLayout?.()??[]);
+  }
+
   changeCar(id) {
     const spec=CAR_CATALOG[id]??CAR_CATALOG.sports;
     const old=this.car;
-    const next=new CarModel(this.renderer.scene,{id,color:this.paint});
+    const next=new CarModel(this.renderer.scene,{id,color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle)this.syncCarGeometryToPhysics(vehicle);}});
     next.group.position.set(this.state?.x??0,0,this.state?.z??-8);
     this.car=next;
     if(old)old.dispose();
@@ -229,6 +235,7 @@ export class Game {
     this.state=createVehicleState({mass:spec.mass,maxPower:spec.power*this.config.power,maxTorque:spec.torque*this.config.power,drive:spec.drive,wheelbase:spec.wheelbase,track:spec.track,tyreGrip:1.08*this.config.grip,differentialLock:this.config.diff});
     if(oldState){this.state.x=oldState.x;this.state.z=oldState.z;this.state.yaw=oldState.yaw;this.state.vx=oldState.vx;this.state.vz=oldState.vz;}
     this.syncDamageToPhysics();
+    this.syncCarGeometryToPhysics(next);
     if($('garage-car'))$('garage-car').value=id;
     if($('car-select'))$('car-select').value=id;
     next.loadPromise.catch((error)=>this.diagnostics.fallback(`car-model-${id}`,`Voiture 3D · ${spec.label}`,error?.message||String(error)));

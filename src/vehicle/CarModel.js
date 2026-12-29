@@ -156,8 +156,10 @@ function buildFallbackCar(color = '#16b9c9', id = 'sports') {
 }
 
 export class CarModel {
-  constructor(scene, { id='sports', color='#16b9c9' } = {}) {
+  constructor(scene, { id='sports', color='#16b9c9', onModelChanged = null } = {}) {
     this.scene=scene;this.id=id;this.color=color;this.group=new THREE.Group();this.scene.add(this.group);this.disposed=false;
+    this.onModelChanged=onModelChanged;
+    this.wheelLayout=[];
     this.loader=new GLTFLoader();this.model=null;this.wheelNodes=[];this.wheelBase=[];this.paintMaterials=[];this.mixer=null;this.rollAction=null;this.steerAction=null;this.imported=false;this.fallbackParts=null;this.damageOverlays=[];
     // The fallback car is installed synchronously. A slow or blocked model host
     // can never keep the start menu waiting for the vehicle to appear.
@@ -175,9 +177,24 @@ export class CarModel {
     this.captureDamageMeshes();
     this.wheelNodes=this.fallbackParts.wheels;
     this.wheelBase=this.wheelNodes.map((node)=>({position:node.position.clone(),rotation:node.rotation.clone()}));
+    this.refreshWheelLayout();
     this.paintMaterials=this.fallbackParts.paintMaterials;
     this.imported=false;
     loadDiagnostics.done('player-car-fallback','Voiture de secours','Carrosserie 3D de base prête immédiatement.');
+  }
+
+  refreshWheelLayout() {
+    this.group.updateMatrixWorld(true);
+    this.wheelLayout=this.wheelNodes.map((node,index)=>{
+      const position=node.getWorldPosition(new THREE.Vector3());
+      this.group.worldToLocal(position);
+      return {x:position.x,z:position.z,axle:index<2?0:1,side:index%2===0?-1:1};
+    });
+    return this.wheelLayout;
+  }
+
+  getWheelLayout() {
+    return this.wheelLayout.map((point)=>({x:point.x,z:point.z}));
   }
 
   installImportedModel(model) {
@@ -269,6 +286,7 @@ export class CarModel {
     const previousPaintMaterials=this.paintMaterials;
     const previousWheelNodes=this.wheelNodes;
     const previousWheelBase=this.wheelBase;
+    const previousWheelLayout=this.wheelLayout;
     const previousDamageMeshes=this.damageMeshes;
     this.group.add(model);
     this.model=model;
@@ -277,6 +295,7 @@ export class CarModel {
     this.wheelBase=wheelBase;
     try{
       this.captureDamageMeshes();
+      this.refreshWheelLayout();
     }catch(error){
       this.group.remove(model);
       disposeObject3D(model);
@@ -284,6 +303,7 @@ export class CarModel {
       this.paintMaterials=previousPaintMaterials;
       this.wheelNodes=previousWheelNodes;
       this.wheelBase=previousWheelBase;
+      this.wheelLayout=previousWheelLayout;
       this.damageMeshes=previousDamageMeshes;
       loadDiagnostics.fallback('player-car-quality','Modèle de voiture détaillé',`Préparation du modèle impossible : ${error?.message||error}. La voiture de secours est conservée.`);
       return false;
@@ -294,7 +314,8 @@ export class CarModel {
     }
     this.fallbackParts=null;
     this.imported=true;
-    loadDiagnostics.done('player-car-quality','Modèle de voiture détaillé',`${wheelNodes.length} pivots de roues détectés ; carrosserie complète installée.`);
+    loadDiagnostics.done('player-car-quality','Modèle de voiture détaillé',`${wheelNodes.length} pivots de roues détectés ; voie et empattement mesurés sur le GLB chargé.`);
+    this.onModelChanged?.(this);
     return true;
   }
 

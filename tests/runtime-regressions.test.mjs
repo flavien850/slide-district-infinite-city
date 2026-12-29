@@ -148,3 +148,12 @@ test('le sélecteur de peinture ne recolore pas par défaut les matériaux GLB g
   assert.match(car, /player-car-paint/);
   assert.doesNotMatch(car, /likelyPaint\|\|\(!nonPaint&&obj\.isMesh\)/);
 });
+
+
+test('le modèle importé transmet ses vrais pivots de roues à la physique après mise à l’échelle', () => {
+  assert.match(car, /getWorldPosition\(new THREE\.Vector3\(\)\)/);
+  assert.match(car, /this\.group\.worldToLocal\(position\)/);
+  assert.match(car, /getWheelLayout\(\)/);
+  assert.match(game, /onModelChanged:\(vehicle\)=>\{if\(this\.car===vehicle\)this\.syncCarGeometryToPhysics\(vehicle\);\}/);
+  assert.match(game, /setVehicleWheelLayout\(this\.state,car\.getWheelLayout/);
+});

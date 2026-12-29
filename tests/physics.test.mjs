@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, getWheelContactLayout } from '../src/vehicle/VehiclePhysics.js';
+import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, getWheelContactLayout, setVehicleWheelLayout } from '../src/vehicle/VehiclePhysics.js';
 
 const run = (input, seconds = 4, surface = {}) => {
   const s = createVehicleState({ mass: 1320, maxTorque: 470, drive: 'RWD' });
@@ -75,4 +75,24 @@ test('les positions des roues suivent l’empattement et la voie propres à chaq
   assert.equal(suv[0].z, 1.455);
   assert.notEqual(sports[0].x, suv[0].x);
   assert.notEqual(sports[0].z, suv[0].z);
+});
+
+
+test('la physique prend les positions de roues exactes du modèle GLB mis à l’échelle', () => {
+  const state = createVehicleState({ wheelbase: 2.64, track: 1.68 });
+  const importedLayout = [
+    { x: -0.75, z: 1.205 },
+    { x:  0.75, z: 1.205 },
+    { x: -0.75, z:-1.205 },
+    { x:  0.75, z:-1.205 },
+  ];
+  assert.equal(setVehicleWheelLayout(state, importedLayout), true);
+  assert.ok(Math.abs(state.wheelbase - 2.41) < 1e-8);
+  assert.ok(Math.abs(state.track - 1.5) < 1e-8);
+  const layout = getWheelContactLayout(state);
+  assert.equal(layout[0].x, -0.75);
+  assert.equal(layout[1].x, 0.75);
+  assert.equal(layout[0].z, 1.205);
+  assert.equal(layout[2].z, -1.205);
+  assert.equal(setVehicleWheelLayout(state, [{ x: 0, z: 0 }]), false);
 });

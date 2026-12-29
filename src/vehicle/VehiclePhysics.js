@@ -1,5 +1,31 @@
 const G = 9.81;
-export function getWheelContactLayout({ wheelbase = 2.55, track = 1.58 } = {}) {
+export function setVehicleWheelLayout(state, layout) {
+  if (!state || !Array.isArray(layout) || layout.length !== 4) return false;
+  const wheelLayout = layout.map((point, index) => ({
+    x: Number(point?.x),
+    z: Number(point?.z),
+    axle: index < 2 ? 0 : 1,
+    side: index % 2 === 0 ? -1 : 1,
+  }));
+  if (wheelLayout.some((point) => !Number.isFinite(point.x) || !Number.isFinite(point.z))) return false;
+  const frontZ = (wheelLayout[0].z + wheelLayout[1].z) * 0.5;
+  const rearZ = (wheelLayout[2].z + wheelLayout[3].z) * 0.5;
+  const leftX = (wheelLayout[0].x + wheelLayout[2].x) * 0.5;
+  const rightX = (wheelLayout[1].x + wheelLayout[3].x) * 0.5;
+  const wheelbase = Math.abs(frontZ - rearZ);
+  const track = Math.abs(rightX - leftX);
+  if (wheelbase < 1.5 || wheelbase > 4.0 || track < 1.0 || track > 2.2) return false;
+  state.wheelLayout = wheelLayout;
+  state.wheelbase = wheelbase;
+  state.track = track;
+  return true;
+}
+
+export function getWheelContactLayout({ wheelbase = 2.55, track = 1.58, wheelLayout } = {}) {
+  if (Array.isArray(wheelLayout) && wheelLayout.length === 4
+    && wheelLayout.every((point) => Number.isFinite(point?.x) && Number.isFinite(point?.z))) {
+    return wheelLayout;
+  }
   const halfWheelbase = Math.max(0.5, Math.abs(wheelbase)) * 0.5;
   const halfTrack = Math.max(0.5, Math.abs(track)) * 0.5;
   return [

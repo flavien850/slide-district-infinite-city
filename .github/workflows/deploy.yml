@@ -1,0 +1,89 @@
+name: Build and publish SLIDE DISTRICT
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAGES: 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reassemble complete project source
+        run: |
+          set -euo pipefail
+          cat SLIDE_DISTRICT_SOURCE.part*.b64 | base64 --decode > SLIDE_DISTRICT_SOURCE.tar.xz
+          tar -tJf SLIDE_DISTRICT_SOURCE.tar.xz | head -n 8
+          tar -xJf SLIDE_DISTRICT_SOURCE.tar.xz --strip-components=1 -C .
+          rm -f SLIDE_DISTRICT_SOURCE.part*.b64 SLIDE_DISTRICT_SOURCE.tar.xz
+          test -f package.json
+          test -f index.html
+          test -d src
+          test -d tests
+
+      - name: Commit all project files into the repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Importer tous les fichiers SLIDE DISTRICT [skip ci]"
+            git push
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check source and run tests
+        run: |
+          npm run check
+          npm test
+
+      - name: Download optional CC0 3D assets
+        run: npm run assets:download
+
+      - name: Build optimized website
+        run: npm run build
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload compiled website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

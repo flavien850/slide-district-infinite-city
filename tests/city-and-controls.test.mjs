@@ -65,3 +65,20 @@ test('le streaming libère les lignes et câbles des secteurs retirés', async (
   const world = await read('src/world/WorldStreamer.js');
   assert.ok(world.includes('o.isMesh||o.isLine||o.isLineSegments'));
 });
+
+
+test('le modèle importé conserve un aileron arrière lorsqu il est absent du GLB', async () => {
+  const car = await read('src/vehicle/CarModel.js');
+  assert.ok(car.includes('let hasRearWing = false'));
+  assert.ok(car.includes('if (!hasRearWing) this.addRearWing(scaled)'));
+  assert.ok(car.includes("wing.name = 'slide-district-rear-wing'"));
+  assert.ok(car.includes('spoiler|rear.?wing|rear.?aero|aileron|gt.?wing'));
+  assert.ok(car.includes('interior|spoiler|wing|aileron|aero'));
+});
+
+test('S et la gâchette de frein passent en marche arrière quand le véhicule est presque arrêté', async () => {
+  const game = await read('src/core/Game.js');
+  assert.ok(game.includes('if (brake > 0 && (forwardSpeed < 0 || speed < 0.95))'));
+  assert.ok(game.includes('return {throttle,brake,reverse,steer,handbrake}'));
+  assert.ok(game.includes("this.state.reverseActive?'R':this.state.gear"));
+});

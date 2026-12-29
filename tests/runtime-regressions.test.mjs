@@ -19,8 +19,8 @@ test('la voiture de secours utilise des matériaux privatifs pour éviter de dé
   assert.match(car, /darkMat=dark\.clone\(\)/);
   assert.match(car, /redMat=red\.clone\(\)/);
   assert.match(car, /whiteMat=white\.clone\(\)/);
-  assert.match(car, /RoundedBoxGeometry\(1\.32,\.09,1\.18,4,\.04\), darkMat/);
-  assert.match(car, /RoundedBoxGeometry\(1\.34,\.05,\.08,3,\.02\), glassMat/);
+  assert.match(car, /RoundedBoxGeometry\(shape\.roofW,\.10,shape\.roofL,4,\.04\),darkMat/);
+  assert.match(car, /RoundedBoxGeometry\(shape\.cabinW,shape\.cabinH,shape\.cabinL,5,\.12\),paint/);
 });
 
 test('les mannequins instanciés sont ajoutés à la scène stockée par le système', () => {

@@ -149,7 +149,7 @@ test('les bâtiments et les routes PLATEAU se chargent derrière la voiture au m
   assert.ok(game.includes('this.menuPreviewWorld=this.world'));
   assert.ok(game.includes('this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z,'));
   assert.ok(game.includes('this.world.updateTiles?.()'));
-  assert.ok(world.includes("this.diagnostics.start(`shinjuku-${id}`"));
+  assert.ok(world.includes("this.diagnostics.start('shinjuku-' + id"));
   assert.ok(world.includes("this.scene.add(tiles.group)"));
   assert.ok(world.includes("this.loadedModels[id] > 0"));
 });

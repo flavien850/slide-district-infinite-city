@@ -14,7 +14,8 @@ const lerp = (a, b, t) => a + (b - a) * t;
 // is enabled to compensate for the reversed controls reported in the published build.
 export function mapSteeringInput({ left = false, right = false, axis = 0, inverted = true } = {}) {
   const standard = (right ? 1 : 0) - (left ? 1 : 0) + clamp(axis, -1, 1);
-  return clamp(inverted ? -standard : standard, -1, 1);
+  const mapped = clamp(inverted ? -standard : standard, -1, 1);
+  return Math.abs(mapped) < 1e-8 ? 0 : mapped;
 }
 
 // Smooth, saturating tyre curve inspired by the Magic Formula (not an OEM tyre fit).

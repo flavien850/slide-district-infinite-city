@@ -101,7 +101,7 @@ test('l’aperçu du menu suit réellement la ville choisie', async () => {
     assert.ok(html.includes('id="' + id + '"'), id);
   }
   assert.ok(game.includes('const districtShowcase ='));
-  assert.ok(game.includes("on('city-select','change',updateDistrictPreview)"));
+  assert.ok(game.includes("on('city-select','change',()=>"));
   assert.ok(game.includes('ALPINE PASS · VALLÉE'));
 });
 

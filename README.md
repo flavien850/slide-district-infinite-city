@@ -1,6 +1,6 @@
 # SLIDE DISTRICT — Infinite City
 
-Projet de drift 3D modulaire pour navigateur, construit avec Three.js et Vite. La ville est générée par secteurs ; une voiture et un environnement de secours sont affichés immédiatement ; les modèles facultatifs se chargent en arrière-plan. Le panneau de diagnostic affiche les étapes, les sources, les durées, les erreurs et les bascules vers les modèles de secours.
+Projet de drift 3D modulaire uour navigateur, construit avec Three.js et Vite. La ville est générée uar secteurs ; une voiture et un environnement de secours sont affichés immédiatement ; les modèles facultatifs se chargent en arrière-plan. Le panneau de diagnostic affiche les étapes, les sources, les durées, les erreurs et les bascules vers les modèles de secours.
 
 ## Démarrer sur Chromebook / Linux
 

@@ -296,7 +296,11 @@ export class Game {
   resume(){this.paused=false;$('pause').classList.add('hidden');$('garage').classList.add('hidden');$('map-dialog').classList.add('hidden');}
   toggleLights(){this.headlights=!this.headlights;this.autoHeadlights=false;this.car?.setHeadlights(this.headlights);$('lights-toggle').textContent=this.headlights?'PHARES ON':'PHARES OFF';}
 
-  resetCar(){this.state.x=0;this.state.z=-8;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=0;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.reverseActive=false;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(0,0,-8);this.score=0;this.combo=1;this.renderer.camera.position.set(0,4,-18);}
+  resetCar(){
+    const spawnX=this.mode==='circuit'?7:0;
+    const spawnZ=this.mode==='circuit'?-48:-8;
+    this.state.x=spawnX;this.state.z=spawnZ;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=0;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.reverseActive=false;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(spawnX,0,spawnZ);this.score=0;this.combo=1;this.renderer.camera.position.set(spawnX,4,spawnZ-10);
+  }
 
   readInput(){
     const has=(list)=>list.some(k=>this.keys.has(k));

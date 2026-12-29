@@ -386,7 +386,7 @@ export class Game {
     this.syncDamageToPhysics();
     this.effects?.spawnImpact?.(collision.x, .68, collision.z, collision.nx, collision.nz, collision.impactSpeed);
     this.lastCollision = performance.now();
-    this.toast(\`CHOC \${Math.round(collision.impactSpeed * 3.6)} km/h · \${label} · \${result.zone.toUpperCase()}\`);
+    this.toast(`CHOC ${Math.round(collision.impactSpeed * 3.6)} km/h · ${label} · ${result.zone.toUpperCase()}`);
     this.updateDamageHUD();
     return true;
   }

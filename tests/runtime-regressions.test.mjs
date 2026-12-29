@@ -77,3 +77,24 @@ test('les immeubles des quartiers ont huit profils de silhouettes procédurales'
   assert.match(world, /for \(const mass of masses\)/);
   assert.match(world, /const roofMass = masses\.reduce/);
 });
+
+const shinjukuWorld = await readFile(new URL('../src/world/ShinjukuWorld.js', import.meta.url), 'utf8');
+const packageData = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+
+test('le jeu charge le vrai Shinjuku 2025 en 3D Tiles et non un quartier procédural', () => {
+  assert.equal(packageData.dependencies['3d-tiles-renderer'], '0.5.5');
+  assert.match(shinjukuWorld, /13104-bldg-lod2-latest/);
+  assert.match(shinjukuWorld, /13104-tran-lod3-latest/);
+  assert.match(shinjukuWorld, /ReorientationPlugin/);
+  assert.match(shinjukuWorld, /TilesRenderer/);
+  assert.match(shinjukuWorld, /PLAYABLE_HALF_EXTENT/);
+  assert.match(shinjukuWorld, /resolveCollision/);
+  assert.match(shinjukuWorld, /Project PLATEAU/);
+});
+
+test('la partie ne présente plus les anciennes villes fictives ni le trafic sur grille', () => {
+  const source = game;
+  assert.match(source, /new ShinjukuWorld/);
+  assert.doesNotMatch(source, /new WorldStreamer/);
+  assert.doesNotMatch(source, /new TrafficSystem/);
+});

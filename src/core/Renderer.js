@@ -83,8 +83,8 @@ export class GameRenderer {
     this.renderer.info.autoReset = true;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x9ab5c5);
-    this.scene.fog = new THREE.FogExp2(0x9ab5c5, 0.00155);
-    this.camera = new THREE.PerspectiveCamera(67, window.innerWidth / window.innerHeight, 0.1, 950);
+    this.scene.fog = new THREE.FogExp2(0x9ab5c5, 0.00028);
+    this.camera = new THREE.PerspectiveCamera(67, window.innerWidth / window.innerHeight, 0.1, 6200);
     this.camera.position.set(0, 5, -12);
     this.clock = new THREE.Clock();
     this.elapsed = 0;

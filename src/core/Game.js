@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { GameRenderer } from './Renderer.js';
 import { loadDiagnostics } from './LoadDiagnostics.js';
-import { WorldStreamer, TRACKS } from '../world/WorldStreamer.js';
-import { TrafficSystem } from '../world/TrafficSystem.js';
+import { ShinjukuWorld } from '../world/ShinjukuWorld.js';
 import { CarModel, CAR_CATALOG } from '../vehicle/CarModel.js';
 import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, mapSteeringInput, resolveBrakeAndReverse } from '../vehicle/VehiclePhysics.js';
 import { applyImpactDamage, createDamageState, getVehicleCondition, repairVehicleDamage } from '../vehicle/VehicleDamage.js';
@@ -17,7 +16,7 @@ export class Game {
     this.diagnostics = diagnostics;
     this.canvas=$('game');this.renderer=null;this.world=null;this.car=null;this.traffic=null;this.effects=null;
     this.state=null;this.input={throttle:0,brake:0,steer:0,handbrake:0};this.keys=new Set();this.invertSteering=true;
-    this.city='tokyo';this.mode='free';this.track='tokyo-expressway';this.weatherMode='auto';this.weather='dry';this.timeMode='cycle';this.time=15.4;this.headlights=false;
+    this.city='tokyo';this.mode='free';this.track='shinjuku-real';this.weatherMode='auto';this.weather='dry';this.timeMode='cycle';this.time=15.4;this.headlights=false;
     this.quality='auto';this.paint='#16b9c9';this.paused=true;this.started=false;this.running=true;
     this.accumulator=0;this.fixedStep=1/120;this.lastFrame=0;this.mapClock=0;this.weatherClock=0;this.autoHeadlights=false;this.score=0;this.combo=1;this.comboTime=0;this.bestCombo=1;
     this.config={power:1,grip:1,diff:.65,susp:.5};this.toastTimer=0;this.lastCollision=0;
@@ -36,9 +35,13 @@ export class Game {
       this.applySceneQualityLabel();
       this.diagnostics.done('renderer','Moteur graphique',`WebGL 2 prêt · ${this.renderer.profile.name}.`);
 
-      this.diagnostics.start('city-materials','Matériaux PBR','Génération asynchrone des matériaux de route, béton, brique et métal.');
-      this.world=new WorldStreamer(this.renderer.scene,{city:this.city,mode:this.mode,track:this.track,quality:this.renderer.profile,weather:this.weather,diagnostics:this.diagnostics});
-      this.diagnostics.done('city-materials','Matériaux PBR','Matériaux procéduraux créés en local.');
+      this.diagnostics.start('city-model','Ville réelle · Shinjuku 2025','Connexion aux bâtiments et aux routes 3D officiels du quartier.');
+      this.world=new ShinjukuWorld(this.renderer.scene,{
+        camera:this.renderer.camera,
+        renderer:this.renderer.renderer,
+        quality:this.renderer.profile,
+        diagnostics:this.diagnostics,
+      });
 
       this.diagnostics.start('vehicle-physics','Physique automobile','Initialisation de la simulation à quatre roues.');
       this.state=createVehicleState({mass:CAR_CATALOG.sports.mass,maxPower:CAR_CATALOG.sports.power,maxTorque:CAR_CATALOG.sports.torque,drive:CAR_CATALOG.sports.drive,wheelbase:CAR_CATALOG.sports.wheelbase,track:CAR_CATALOG.sports.track});this.state.x=0;this.state.z=-8;this.state.yaw=0;
@@ -54,20 +57,26 @@ export class Game {
       this.effects=new DriftEffects(this.renderer.scene,this.renderer.profile);
       this.diagnostics.done('drift-effects','Effets de drift','Systèmes de particules initialisés.');
 
-      this.diagnostics.start('traffic-system','Circulation','Création des véhicules de circulation de secours.');
-      this.traffic=new TrafficSystem(this.renderer.scene,this.renderer.profile,this.diagnostics);
-      this.diagnostics.done('traffic-system','Circulation','Trafic de secours actif ; modèles détaillés en téléchargement facultatif.');
-
       this.bindUI();this.bindKeyboard();this.bindTouchControls();
       this.renderer.updateLighting({time:this.time,wetness:0,city:this.city});
       // Generate a small playable city area behind the main menu instead of
       // leaving the car floating against an empty sky while the player selects.
       this.menuPreviewWorld=this.world;
-      this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z).catch((error)=>{
-        if(!this.world?.disposed)this.diagnostics.fallback('menu-city-preview','Aperçu de la ville','La ville sera générée au lancement : '+(error?.message||String(error)));
+      this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z,(done,total)=>{
+        this.diagnostics.progress('city-model','Ville réelle · Shinjuku 2025',`${done}/${total} couches 3D actives.`,total?done/total*100:0);
+      }).then(()=>{
+        const spawn=this.world.spawnPoint??{x:0,z:0,yaw:0};
+        this.state.x=spawn.x;this.state.z=spawn.z;this.state.yaw=spawn.yaw??0;
+        this.car.group.position.set(this.state.x,0,this.state.z);
+        this.renderer.camera.position.set(this.state.x,4,this.state.z-10);
+        this.diagnostics.done('city-model','Ville réelle · Shinjuku 2025','Bâtiments et voirie du modèle officiel chargés.');
+        return true;
+      }).catch((error)=>{
+        if(!this.world?.disposed)this.diagnostics.error('city-model','Ville réelle · Shinjuku 2025',error?.stack||error?.message||String(error));
+        this.diagnostics.showPanel(true);
         return false;
       });
-      this.diagnostics.done('application','Application','Menu prêt. La ville 3D se construit derrière le véhicule.');
+      this.diagnostics.done('application','Application','Menu prêt. Les tuiles officielles de Shinjuku se chargent en arrière-plan.');
       $('loading').classList.add('hidden');
       this.paused=true;this.loop(performance.now());
       return this;
@@ -85,30 +94,16 @@ export class Game {
 
   bindUI() {
     const on=(id,event,fn)=>{const el=$(id);if(!el)return;el.addEventListener(event,fn);this.eventHandlers.push(()=>el.removeEventListener(event,fn));};
-    const districtShowcase = {
-      tokyo: { code:'JPN / 01', kicker:'NEON NIGHT DISTRICT', name:'TOKYO · SHINJUKU', detail:'Ruelles serrées, câbles aériens, distributeurs lumineux et façades commerciales.' },
-      paris: { code:'FRA / 02', kicker:'HAUSSMANN BOULEVARD', name:'PARIS · RIVE DROITE', detail:'Boulevards de pierre, balcons en fer forgé, corniches et vitrines parisiennes.' },
-      la: { code:'USA / 03', kicker:'PACIFIC CITY BOULEVARD', name:'LOS ANGELES · DOWNTOWN', detail:'Boulevards larges, palmiers, stationnements et panneaux urbains.' },
-      alps: { code:'ALP / 04', kicker:'MOUNTAIN TOUGE', name:'ALPINE PASS · VALLÉE', detail:'Route sinueuse, glissières courbes, conifères, rochers et chalets en bois.' },
+    const district = {
+      code:'JPN / 2025',
+      kicker:'NISHI-SHINJUKU → KABUKICHO',
+      name:'SHINJUKU · TOKYO',
+      detail:'Bâtiments, voirie et mobilier issus du modèle 3D officiel du quartier.',
     };
-    const updateDistrictPreview = () => {
-      const district = districtShowcase[$('city-select')?.value] ?? districtShowcase.tokyo;
-      $('world-preview-code').textContent = district.code;
-      $('world-preview-kicker').textContent = district.kicker;
-      $('world-preview-name').textContent = district.name;
-      $('world-preview-detail').textContent = district.detail;
-    };
-    const cityTrack = {tokyo:'tokyo-expressway',paris:'paris-ring',la:'la-grand-prix',alps:'alpine-touge'};
-    const trackCity = {'tokyo-expressway':'tokyo','paris-ring':'paris','la-grand-prix':'la','alpine-touge':'alps'};
-    on('city-select','change',()=>{
-      $('track-select').value=cityTrack[$('city-select').value]||'tokyo-expressway';
-      updateDistrictPreview();
-    });
-    on('track-select','change',()=>{
-      $('city-select').value=trackCity[$('track-select').value]||'tokyo';
-      updateDistrictPreview();
-    });
-    updateDistrictPreview();
+    $('world-preview-code').textContent = district.code;
+    $('world-preview-kicker').textContent = district.kicker;
+    $('world-preview-name').textContent = district.name;
+    $('world-preview-detail').textContent = district.detail;
     on('start-game','click',()=>this.startFromMenu().catch((error)=>{this.diagnostics.error('start-game','Démarrage de partie',error?.stack||error?.message||String(error));this.diagnostics.setLoadingVisible(false);this.diagnostics.showPanel(true);}));
     on('garage-open','click',()=>this.showDialog('garage'));
     on('map-open','click',()=>{this.showDialog('map-dialog');this.drawMaps();});
@@ -123,9 +118,9 @@ export class Game {
     on('diagnostics-close','click',()=>this.diagnostics.showPanel(false));
     on('diagnostics-export','click',()=>this.diagnostics.export());
     on('diagnostics-retry','click',()=>window.location.reload());
-    on('garage-car','change',async(e)=>{await this.changeCar(e.target.value);});
+    on('garage-car','change',async(e)=>{await this.changeCar(e.target.value,{refreshTraffic:false});});
     on('garage-paint','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('paint-select').value=this.paint;});
-    for(const [id,key] of [['power-tune','power'],['grip-tune','grip'],['diff-tune','diff'],['susp-tune','susp']]) on(id,'input',(e)=>{this.config[key]=Number(e.target.value)/(key==='power'||key==='grip'?100:100);const out=$(key==='power'?'power-out':key==='grip'?'grip-out':key==='diff'?'diff-out':'susp-out');out.textContent=`${e.target.value}%`;});
+    for(const [id,key] of [['power-tune','power'],['grip-tune','grip'],['diff-tune','diff'],['susp-tune','susp']]) on(id,'input',(e)=>{this.config[key]=Number(e.target.value)/100;const out=$(key==='power'?'power-out':key==='grip'?'grip-out':key==='diff'?'diff-out':'susp-out');out.textContent=`${e.target.value}%`;});
     document.querySelectorAll('[data-close]').forEach((el)=>{const fn=()=>this.hideDialog(el.dataset.close);el.addEventListener('click',fn);this.eventHandlers.push(()=>el.removeEventListener('click',fn));});
   }
 
@@ -161,57 +156,34 @@ export class Game {
   async startFromMenu() {
     if(this.loadingStart)return;
     this.loadingStart=true;
-    this.diagnostics.start('initial-city','Quartier de départ','Préparation des premiers secteurs autour de la voiture.');
-    this.diagnostics.setLoadingVisible(true,'Chargement de la ville');
+    this.diagnostics.start('initial-city','Shinjuku 2025','Validation du chargement des bâtiments et de la voirie réels.');
+    this.diagnostics.setLoadingVisible(true,'Chargement de Shinjuku');
     try {
-      const city = $('city-select').value;
       const mode = $('mode-select').value;
-      const track = $('track-select')?.value || 'tokyo-expressway';
       const carId = $('car-select').value;
       const quality = $('quality-select').value;
       const weather = $('weather-select').value;
       const timeMode = $('time-select').value;
       const paint = $('paint-select').value;
       const invertSteering = $('steering-invert').value === 'yes';
-      const nextWeather = weather === 'rain' ? 'rain' : 'dry';
-      const cityChanged = city !== this.city;
       const qualityChanged = quality !== this.quality;
-      const weatherChanged = nextWeather !== this.weather;
-      const modeChanged = mode !== this.mode;
-      const trackChanged = track !== this.track;
       const carChanged = carId !== this.car.id;
 
-      // Apply configuration before recreating the world so each sector receives
-      // the selected city, driving mode, quality and weather.
-      this.city = city;
-      this.mode = mode;
-      this.track = track;
+      this.city = 'tokyo';
+      this.mode = mode === 'drift' ? 'drift' : 'free';
+      this.track = 'shinjuku-real';
       this.invertSteering = invertSteering;
       this.quality = quality;
-      this.weather = nextWeather;
+      this.weather = weather === 'rain' ? 'rain' : 'dry';
       if (qualityChanged) {
         this.renderer.setQuality(quality);
         this.applySceneQualityLabel();
+        this.world.setQuality?.(this.renderer.profile);
       }
-      if (cityChanged || qualityChanged || weatherChanged || modeChanged || trackChanged) {
-        this.world.dispose();
-        this.world = new WorldStreamer(this.renderer.scene, {
-          city: this.city,
-          mode: this.mode,
-          track: this.track,
-          quality: this.renderer.profile,
-          weather: this.weather,
-          diagnostics: this.diagnostics,
-        });
-      }
-      if (carChanged) this.changeCar(carId, { refreshTraffic: !qualityChanged });
+      if (carChanged) this.changeCar(carId,{refreshTraffic:false});
       if (qualityChanged) {
         this.effects.dispose();
-        this.effects = new DriftEffects(this.renderer.scene, this.renderer.profile);
-        // changeCar skips the traffic refresh when the quality profile is also
-        // changing, so rebuild it here in every quality-change path.
-        this.traffic.dispose();
-        this.traffic = new TrafficSystem(this.renderer.scene, this.renderer.profile, this.diagnostics);
+        this.effects = new DriftEffects(this.renderer.scene,this.renderer.profile);
       }
       this.weatherMode = weather;
       this.timeMode = timeMode;
@@ -221,26 +193,24 @@ export class Game {
       if (timeMode === 'day') this.time = 13.2;
       else if (timeMode === 'sunset') this.time = 19.0;
       else if (timeMode === 'night') this.time = 22.3;
+
+      const ready = this.menuPreviewPromise ? await this.menuPreviewPromise
+        : await this.world.prepareInitialArea(this.state.x,this.state.z);
+      if (!ready || !this.world.ready) throw new Error('Les données 3D de Shinjuku ne sont pas prêtes. Ouvre le diagnostic pour consulter la source qui a échoué.');
       this.resetCar();
-      if(this.menuPreviewWorld===this.world && this.menuPreviewPromise)await this.menuPreviewPromise;
-      this.menuPreviewPromise=null;
-      this.menuPreviewWorld=null;
-      await this.world.prepareInitialArea(this.state.x,this.state.z,(done,total)=>{
-        this.diagnostics.progress('initial-city','Quartier de départ',`${done}/${total} secteurs générés.`,total?done/total*100:100);
-      });
-      this.diagnostics.done('initial-city','Quartier de départ',`${this.world.chunks.size} secteurs disponibles autour de la voiture.`);
+      this.diagnostics.done('initial-city','Shinjuku 2025',`${this.world.loadedModels.buildings} modèles de bâtiments et ${this.world.loadedModels.roads} modèles de voirie chargés.`);
       this.renderer.updateLighting({time:this.time,wetness:this.weather==='rain'?.72:0,city:this.city});
       this.autoHeadlights=this.time>19||this.time<6;this.car.setHeadlights(this.autoHeadlights);this.headlights=this.autoHeadlights;
       this.started=true;this.paused=false;
       $('main-menu').classList.add('hidden');$('loading').classList.add('hidden');$('hud').classList.remove('hidden');
-      $('location-label').textContent=({tokyo:'TOKYO · SHINJUKU',paris:'PARIS · RIVE DROITE',la:'LOS ANGELES · DOWNTOWN',alps:'ALPINE PASS · VALLÉE'}[this.city]||'CITY');
-      this.toast('Bienvenue dans '+$('location-label').textContent);
+      $('location-label').textContent='TOKYO · SHINJUKU 2025';
+      this.toast('Bienvenue dans Shinjuku · zone réelle');
     } catch (error) {
       const message=error?.message||String(error);
       this.diagnostics.error('start-sequence','Démarrage de la partie',message);
       this.diagnostics.showPanel(true);
       $('main-menu').classList.remove('hidden');
-      this.toast(`Démarrage interrompu · ${message.slice(0,90)}`);
+      this.toast(`Chargement interrompu · ${message.slice(0,90)}`);
     } finally {
       this.loadingStart=false;
       this.diagnostics.setLoadingVisible(false);
@@ -310,10 +280,8 @@ export class Game {
   toggleLights(){this.headlights=!this.headlights;this.autoHeadlights=false;this.car?.setHeadlights(this.headlights);$('lights-toggle').textContent=this.headlights?'PHARES ON':'PHARES OFF';}
 
   resetCar(){
-    const track=TRACKS[this.track]||TRACKS['tokyo-expressway'];
-    const spawnX=this.mode==='circuit'?track.start[0]:0;
-    const spawnZ=this.mode==='circuit'?track.start[1]:-8;
-    const spawnYaw=this.mode==='circuit'?track.startYaw:0;
+    const spawn=this.world?.spawnPoint??{x:0,z:0,yaw:0};
+    const spawnX=spawn.x,spawnZ=spawn.z,spawnYaw=spawn.yaw??0;
     this.state.x=spawnX;this.state.z=spawnZ;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=spawnYaw;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.reverseActive=false;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(spawnX,0,spawnZ);this.car.group.rotation.y=spawnYaw;this.score=0;this.combo=1;this.renderer.camera.position.set(spawnX,4,spawnZ-10);
   }
 
@@ -352,16 +320,21 @@ export class Game {
     }
     $('weather-label').textContent=this.weather==='rain'?'PLUIE':'SEC';
     const wet=this.weather==='rain'?.72:0;
-    const roadMaterials=[this.world.materials.asphalt,this.world.materials.asphaltAlt];
-    roadMaterials.forEach((material)=>{
-      material.roughness=this.weather==='rain'?.24:.88;
-      material.metalness=this.weather==='rain'?.19:.02;
-      material.clearcoat=this.weather==='rain'?.92:.12;
-      material.clearcoatRoughness=this.weather==='rain'?.075:.55;
-      material.envMapIntensity=this.weather==='rain'?1.65:1.0;
-    });
-    this.world.materials.roadPatch.roughness=this.weather==='rain'?.62:.96;
-    this.world.materials.puddle.opacity=this.weather==='rain'?.72:0;
+    const materials=this.world?.materials;
+    // The real-world tileset owns its road surfaces; only the legacy offline
+    // renderer needs the procedural PBR material controls below.
+    if(materials){
+      const roadMaterials=[materials.asphalt,materials.asphaltAlt].filter(Boolean);
+      roadMaterials.forEach((material)=>{
+        material.roughness=this.weather==='rain'?.24:.88;
+        material.metalness=this.weather==='rain'?.19:.02;
+        material.clearcoat=this.weather==='rain'?.92:.12;
+        material.clearcoatRoughness=this.weather==='rain'?.075:.55;
+        material.envMapIntensity=this.weather==='rain'?1.65:1.0;
+      });
+      if(materials.roadPatch)materials.roadPatch.roughness=this.weather==='rain'?.62:.96;
+      if(materials.puddle)materials.puddle.opacity=this.weather==='rain'?.72:0;
+    }
     return wet;
   }
 
@@ -482,10 +455,10 @@ export class Game {
       while(this.accumulator>=this.fixedStep&&steps<6){this.fixedUpdate(this.fixedStep);this.accumulator-=this.fixedStep;steps++;}
       if(steps===6)this.accumulator=0;
       this.world.update(dt,this.state,this.time,this.weather);
-      this.traffic.update(dt,this.state.x,this.state.z);
+      this.traffic?.update(dt,this.state.x,this.state.z);
       this.effects.update(dt,this.state,this.input);
     }
-    this.car.update(this.state,dt,this.started&&!this.paused?this.input:{brake:0});this.updateCamera(dt);this.updateHUD();
+    this.car.update(this.state,dt,this.started&&!this.paused?this.input:{brake:0});this.updateCamera(dt);this.world.updateTiles?.();this.updateHUD();
     this.renderer.update(dt);
     this.mapClock+=dt;if(this.mapClock>.25){this.mapClock=0;this.drawMaps();}
   }

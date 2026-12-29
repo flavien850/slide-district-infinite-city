@@ -1,0 +1,339 @@
+import * as THREE from 'three';
+import { TilesRenderer } from '3d-tiles-renderer/three';
+import { ReorientationPlugin } from '3d-tiles-renderer/three/plugins';
+import { loadDiagnostics } from '../core/LoadDiagnostics.js';
+
+// Shinjuku-ku, Tokyo: national 3D city model (Project PLATEAU, 2025).
+// Coordinates are converted to a local, Y-up frame around Nishi-Shinjuku.
+export const SHINJUKU_ORIGIN = Object.freeze({
+  latitude: 35.6895,
+  longitude: 139.6917,
+  ellipsoidHeight: 37,
+});
+
+export const PLAYABLE_HALF_EXTENT = 2700; // 5.4 km square; no infinite procedural chunks.
+
+export const SHINJUKU_TILESETS = Object.freeze({
+  buildings: 'https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13104-bldg-lod2-latest/tileset.json',
+  roads: 'https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13104-tran-lod3-latest/tileset.json',
+  vegetation: 'https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13104-veg-lod3-latest/tileset.json',
+  streetFurniture: 'https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13104-frn-lod3-latest/tileset.json',
+});
+
+const REQUIRED_LAYERS = ['buildings', 'roads'];
+const OPTIONAL_LAYERS = ['vegetation', 'streetFurniture'];
+const radians = (degrees) => degrees * Math.PI / 180;
+const waitFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+function layerLabel(id) {
+  return ({
+    buildings: 'Bâtiments réels · LOD2',
+    roads: 'Routes réelles · LOD3',
+    vegetation: 'Végétation urbaine · LOD3',
+    streetFurniture: 'Mobilier urbain · LOD3',
+  })[id] ?? id;
+}
+
+export class ShinjukuWorld {
+  constructor(scene, { camera, renderer, quality, diagnostics = loadDiagnostics } = {}) {
+    if (!scene || !camera || !renderer) {
+      throw new Error('ShinjukuWorld attend la scène Three.js, la caméra et le renderer.');
+    }
+    this.scene = scene;
+    this.camera = camera;
+    this.renderer = renderer;
+    this.quality = quality;
+    this.diagnostics = diagnostics;
+    this.disposed = false;
+    this.ready = false;
+    this.layers = new Map();
+    this.loadedModels = { buildings: 0, roads: 0, vegetation: 0, streetFurniture: 0 };
+    this.failedLayers = new Map();
+    this.chunks = new Map();
+    this.spawnPoint = { x: 0, z: 0, yaw: 0 };
+    this.collisionSequence = 0;
+    this.collisionCooldown = 0;
+    this.raycaster = new THREE.Raycaster();
+    this.raycaster.firstHitOnly = true;
+    this.intersections = [];
+    this.boundaryLine = this.createBoundary();
+    this.scene.add(this.boundaryLine);
+    this.camera.far = Math.max(this.camera.far, 6200);
+    this.camera.updateProjectionMatrix();
+    this.createTileLayers();
+  }
+
+  createBoundary() {
+    const h = PLAYABLE_HALF_EXTENT;
+    const points = [
+      new THREE.Vector3(-h, 0.16, -h),
+      new THREE.Vector3(h, 0.16, -h),
+      new THREE.Vector3(h, 0.16, h),
+      new THREE.Vector3(-h, 0.16, h),
+      new THREE.Vector3(-h, 0.16, -h),
+    ];
+    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    const material = new THREE.LineBasicMaterial({
+      color: 0xffb56b,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+    });
+    const line = new THREE.Line(geometry, material);
+    line.name = 'shinjuku-real-world-play-boundary';
+    line.frustumCulled = false;
+    return line;
+  }
+
+  createTileLayers() {
+    const origin = {
+      lat: radians(SHINJUKU_ORIGIN.latitude),
+      lon: radians(SHINJUKU_ORIGIN.longitude),
+      height: SHINJUKU_ORIGIN.ellipsoidHeight,
+      recenter: true,
+      azimuth: 0,
+    };
+    for (const [id, url] of Object.entries(SHINJUKU_TILESETS)) {
+      const required = REQUIRED_LAYERS.includes(id);
+      this.diagnostics.start(`shinjuku-${id}`, layerLabel(id), `Connexion au catalogue officiel PLATEAU · ${required ? 'couche indispensable' : 'détail complémentaire'}.`);
+      const tiles = new TilesRenderer(url);
+      tiles.registerPlugin(new ReorientationPlugin(origin));
+      tiles.setCamera(this.camera);
+      tiles.setResolutionFromRenderer(this.camera, this.renderer);
+      tiles.group.name = `plateau-shinjuku-2025-${id}`;
+      this.scene.add(tiles.group);
+      const layer = { id, url, tiles, required, models: 0, rootLoaded: false, lastError: null };
+      tiles.addEventListener('load-root-tileset', () => {
+        layer.rootLoaded = true;
+      });
+      tiles.addEventListener('load-model', () => {
+        layer.models++;
+        this.loadedModels[id] = layer.models;
+      });
+      tiles.addEventListener('load-error', (event) => {
+        const message = event?.error?.message || event?.message || 'Échec de chargement d’une tuile 3D.';
+        layer.lastError = message;
+        this.failedLayers.set(id, message);
+      });
+      this.layers.set(id, layer);
+    }
+  }
+
+  updateTiles() {
+    if (this.disposed) return;
+    this.camera.updateMatrixWorld(true);
+    for (const layer of this.layers.values()) {
+      layer.tiles.setResolutionFromRenderer(this.camera, this.renderer);
+      layer.tiles.update();
+    }
+  }
+
+  setQuality(profile) {
+    this.quality = profile;
+    const errorTarget = profile?.name === 'ÉCONOMIE' ? 24
+      : profile?.name === 'ÉQUILIBRÉ' ? 16
+      : profile?.name === 'ÉLEVÉ' ? 10 : 7;
+    for (const layer of this.layers.values()) {
+      layer.tiles.errorTarget = errorTarget;
+    }
+  }
+
+  async prepareInitialArea(_x = 0, _z = 0, onProgress = () => {}) {
+    if (this.disposed) throw new Error('Le monde réel a été détruit avant le chargement.');
+    const started = performance.now();
+    const timeoutMs = 35000;
+    this.camera.position.set(0, 170, 260);
+    this.camera.lookAt(0, 0, 0);
+    this.camera.updateMatrixWorld(true);
+    const requiredCount = REQUIRED_LAYERS.length;
+    let lastProgress = -1;
+    while (!this.disposed && performance.now() - started < timeoutMs) {
+      this.updateTiles();
+      const readyCount = REQUIRED_LAYERS.filter((id) => this.loadedModels[id] > 0).length;
+      if (readyCount !== lastProgress) {
+        onProgress(readyCount, requiredCount);
+        lastProgress = readyCount;
+      }
+      if (readyCount === requiredCount) break;
+      await waitFrame();
+    }
+    if (this.disposed) throw new Error('Chargement de Shinjuku annulé.');
+    const missing = REQUIRED_LAYERS.filter((id) => this.loadedModels[id] === 0);
+    if (missing.length) {
+      const details = missing.map((id) => {
+        const issue = this.failedLayers.get(id);
+        return issue ? `${layerLabel(id)} : ${issue}` : layerLabel(id);
+      });
+      throw new Error(`Données officielles Shinjuku indisponibles : ${details.join(' · ')}. Vérifie la connexion et les diagnostics.`);
+    }
+
+    this.spawnPoint = this.findNearestRoad() ?? { x: 0, z: 0, yaw: 0 };
+    this.ready = true;
+    this.chunks.set('shinjuku-2025-real-tiles', true);
+    for (const id of OPTIONAL_LAYERS) {
+      if (this.loadedModels[id] > 0) {
+        this.diagnostics.done(`shinjuku-${id}`, layerLabel(id), `${this.loadedModels[id]} modèles 3D chargés.`);
+      } else {
+        const issue = this.failedLayers.get(id);
+        this.diagnostics.fallback(`shinjuku-${id}`, layerLabel(id), issue || 'Cette couche facultative n’a pas encore livré de modèle.');
+      }
+    }
+    this.diagnostics.done('shinjuku-buildings', layerLabel('buildings'), `${this.loadedModels.buildings} modèles 3D chargés.`);
+    this.diagnostics.done('shinjuku-roads', layerLabel('roads'), `${this.loadedModels.roads} modèles 3D chargés.`);
+    onProgress(requiredCount, requiredCount);
+    return true;
+  }
+
+  findNearestRoad() {
+    const roads = this.layers.get('roads')?.tiles;
+    if (!roads || this.loadedModels.roads < 1) return null;
+    const candidates = [{ x: 0, z: 0 }];
+    for (let radius = 18; radius <= 270; radius += 18) {
+      const steps = Math.max(12, Math.round(radius / 6));
+      for (let i = 0; i < steps; i++) {
+        const angle = i / steps * Math.PI * 2;
+        candidates.push({ x: Math.cos(angle) * radius, z: Math.sin(angle) * radius });
+      }
+    }
+    for (const candidate of candidates) {
+      this.raycaster.set(
+        new THREE.Vector3(candidate.x, 280, candidate.z),
+        new THREE.Vector3(0, -1, 0),
+      );
+      this.raycaster.near = 0;
+      this.raycaster.far = 520;
+      this.intersections.length = 0;
+      roads.raycast(this.raycaster, this.intersections);
+      const hit = this.intersections.find((item) => Number.isFinite(item.point?.y));
+      if (hit) return { x: candidate.x, z: candidate.z, y: hit.point.y, yaw: 0 };
+    }
+    return null;
+  }
+
+  update(_dt, _state, _time, _weather) {
+    this.updateTiles();
+  }
+
+  createCollision(state, nx, nz, impactSpeed, type, x = state.x, z = state.z) {
+    state.x += nx * 0.16;
+    state.z += nz * 0.16;
+    const normalVelocity = state.vx * nx + state.vz * nz;
+    if (normalVelocity < 0) {
+      state.vx -= 1.12 * normalVelocity * nx;
+      state.vz -= 1.12 * normalVelocity * nz;
+    }
+    state.impact = Math.max(state.impact ?? 0, impactSpeed);
+    if (impactSpeed > 0.15) {
+      state.collisionSequence = (state.collisionSequence ?? 0) + 1;
+      this.collisionSequence = state.collisionSequence;
+      state.lastCollision = {
+        sequence: state.collisionSequence,
+        nx, nz, impactSpeed,
+        colliderType: type,
+        x, z,
+        yaw: state.yaw,
+      };
+    }
+    return impactSpeed > 0.15;
+  }
+
+  resolveCollision(state, _radius = 1.18) {
+    if (this.disposed || !this.ready) return false;
+    this.collisionCooldown = Math.max(0, this.collisionCooldown - 1 / 120);
+    const edge = PLAYABLE_HALF_EXTENT - 2.5;
+    if (state.x < -edge) return this.createCollision(state, 1, 0, Math.abs(state.vx), 'limite-du-quartier');
+    if (state.x > edge) return this.createCollision(state, -1, 0, Math.abs(state.vx), 'limite-du-quartier');
+    if (state.z < -edge) return this.createCollision(state, 0, 1, Math.abs(state.vz), 'limite-du-quartier');
+    if (state.z > edge) return this.createCollision(state, 0, -1, Math.abs(state.vz), 'limite-du-quartier');
+    if (this.collisionCooldown > 0) return false;
+
+    const buildings = this.layers.get('buildings')?.tiles;
+    if (!buildings || this.loadedModels.buildings < 1) return false;
+    const forward = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+    const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+    const samples = [
+      { x: state.x + forward.x * 1.35, z: state.z + forward.z * 1.35, dir: forward },
+      { x: state.x + forward.x * 1.35 + right.x * 0.68, z: state.z + forward.z * 1.35 + right.z * 0.68, dir: forward },
+      { x: state.x + forward.x * 1.35 - right.x * 0.68, z: state.z + forward.z * 1.35 - right.z * 0.68, dir: forward },
+      { x: state.x - forward.x * 0.35, z: state.z - forward.z * 0.35, dir: right },
+      { x: state.x - forward.x * 0.35, z: state.z - forward.z * 0.35, dir: right.clone().negate() },
+    ];
+    for (const sample of samples) {
+      this.raycaster.set(
+        new THREE.Vector3(sample.x, 1.05, sample.z),
+        sample.dir,
+      );
+      this.raycaster.near = 0;
+      this.raycaster.far = 2.6;
+      this.intersections.length = 0;
+      buildings.raycast(this.raycaster, this.intersections);
+      const hit = this.intersections.find((item) => item.distance <= 2.55);
+      if (!hit) continue;
+      const nx = -sample.dir.x;
+      const nz = -sample.dir.z;
+      const impactSpeed = Math.max(0, -(state.vx * sample.dir.x + state.vz * sample.dir.z));
+      if (impactSpeed > 0.1) {
+        this.collisionCooldown = 0.26 * 120;
+        return this.createCollision(state, nx, nz, impactSpeed, 'bâtiment', hit.point.x, hit.point.z);
+      }
+      return false;
+    }
+    return false;
+  }
+
+  drawMap(ctx, state, large = false) {
+    if (!ctx || !state) return;
+    const width = ctx.canvas.width;
+    const height = ctx.canvas.height;
+    const size = Math.min(width, height);
+    const pad = large ? 28 : 10;
+    const extent = PLAYABLE_HALF_EXTENT * 2;
+    const scale = (size - pad * 2) / extent;
+    const px = width * 0.5 + state.x * scale;
+    const py = height * 0.5 + state.z * scale;
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = '#09141c';
+    ctx.fillRect(0, 0, width, height);
+    ctx.strokeStyle = 'rgba(255,255,255,.12)';
+    ctx.lineWidth = 1;
+    for (let i = -2; i <= 2; i++) {
+      const p = size * 0.5 + i * (size - pad * 2) / 5;
+      ctx.beginPath(); ctx.moveTo(p, pad); ctx.lineTo(p, size - pad); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad, p); ctx.lineTo(size - pad, p); ctx.stroke();
+    }
+    ctx.strokeStyle = '#e7aa68';
+    ctx.lineWidth = large ? 3 : 1.5;
+    ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${large ? 14 : 9}px sans-serif`;
+    ctx.fillText('SHINJUKU · TOKYO', pad + 5, pad + (large ? 22 : 14));
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(-state.yaw);
+    ctx.fillStyle = '#47d8ef';
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.lineTo(5, 6);
+    ctx.lineTo(0, 3);
+    ctx.lineTo(-5, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,.62)';
+    ctx.font = '10px sans-serif';
+    ctx.fillText('5,4 km', pad + 5, height - pad - 5);
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    for (const layer of this.layers.values()) {
+      this.scene.remove(layer.tiles.group);
+      layer.tiles.dispose();
+    }
+    this.layers.clear();
+    this.boundaryLine.geometry.dispose();
+    this.boundaryLine.material.dispose();
+    this.scene.remove(this.boundaryLine);
+  }
+}

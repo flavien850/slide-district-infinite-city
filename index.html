@@ -8,11 +8,11 @@
   <meta name="color-scheme" content="dark" />
   <meta name="robots" content="index,follow" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="SLIDE DISTRICT — Infinite City" />
+  <meta property="og:title" content="SLIDE DISTRICT — Shinjuku 2025" />
   <meta property="og:description" content="Prends le volant dans une ville 3D ouverte : drift, garage, météo dynamique et routes à explorer." />
   <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <title>SLIDE DISTRICT — Infinite City</title>
+  <title>SLIDE DISTRICT — Shinjuku 2025</title>
   <link rel="stylesheet" href="./src/ui/style.css" />
   <script>
     // This tiny inline guard runs before the bundled game module. It can still
@@ -63,25 +63,20 @@
 
   <main id="main-menu" class="overlay">
     <div class="menu-card">
-      <div class="brand"><span class="brand-icon">S</span><div><b>SLIDE DISTRICT</b><small>INFINITE CITY · DRIFT CULTURE</small></div></div>
+      <div class="brand"><span class="brand-icon">S</span><div><b>SLIDE DISTRICT</b><small>SHINJUKU 2025 · REAL CITY DRIFT</small></div></div>
       <p class="eyebrow">TON ASPHALTE. TES RÈGLES.</p>
       <h1>La ville<br><em>t'appartient.</em></h1>
-      <p class="intro">Une ville 3D en grille ouverte, des voitures détaillées, des pneus simulés séparément et un monde chargé autour de toi.</p>
+      <p class="intro">Une vraie zone de Tokyo reconstruite à partir de données 3D officielles. Explore ses rues, prépare ta voiture et lance des sessions drift.</p>
       <div class="world-preview" id="world-preview" aria-live="polite">
-        <div class="world-preview-top"><span>WORLD SERIES · DISTRICT SELECT</span><strong id="world-preview-code">JPN / 01</strong></div>
-        <div class="world-preview-main"><div><small id="world-preview-kicker">NEON NIGHT DISTRICT</small><b id="world-preview-name">TOKYO · SHINJUKU</b><p id="world-preview-detail">Ruelles serrées, câbles aériens, vitrines lumineuses et virages urbains.</p></div><span class="world-preview-stamp">SD<br/>01</span></div>
-        <div class="world-preview-meter"><i></i><span>OPEN WORLD / 24H</span></div>
+        <div class="world-preview-top"><span>PROJECT PLATEAU · DONNÉES 2025</span><strong id="world-preview-code">JPN / 2025</strong></div>
+        <div class="world-preview-main"><div><small id="world-preview-kicker">NISHI-SHINJUKU → KABUKICHO</small><b id="world-preview-name">SHINJUKU · TOKYO</b><p id="world-preview-detail">Bâtiments et voirie 3D issus du modèle urbain officiel de Shinjuku.</p></div><span class="world-preview-stamp">SD<br/>01</span></div>
+        <div class="world-preview-meter"><i></i><span>ZONE FINIE / 5,4 × 5,4 KM</span></div>
       </div>
       <div class="menu-section-label"><span>CONFIGURATION DE SESSION</span><i>01 — 04</i></div>
       <div class="menu-grid">
-        <label>Ville<select id="city-select"><option value="tokyo">Tokyo — Shinjuku</option><option value="paris">Paris — Rive droite</option><option value="la">Los Angeles — Downtown</option><option value="alps">Alpine Pass — vallée</option></select></label>
-        <label>Mode<select id="mode-select"><option value="free">Monde ouvert</option><option value="drift">Zone de drift</option><option value="circuit">Circuit urbain</option></select></label>
-        <label>Circuit<select id="track-select">
-          <option value="tokyo-expressway" selected>Tokyo Expressway · Wangan</option>
-          <option value="paris-ring">Paris Ring · Rive droite</option>
-          <option value="la-grand-prix">Los Angeles · Grand Prix</option>
-          <option value="alpine-touge">Alpine Touge · Col de montagne</option>
-        </select></label>
+        <label>Ville<select id="city-select" disabled><option value="tokyo">Shinjuku — Tokyo · données réelles</option></select></label>
+        <label>Mode<select id="mode-select"><option value="free">Exploration libre</option><option value="drift">Défi drift libre</option></select></label>
+        
         <label>Moment<select id="time-select"><option value="cycle">Cycle jour / nuit</option><option value="day">Jour</option><option value="sunset">Coucher de soleil</option><option value="night">Nuit</option></select></label>
         <label>Météo<select id="weather-select"><option value="auto">Dynamique</option><option value="dry">Sec</option><option value="rain">Pluie</option></select></label>
         <label>Voiture<select id="car-select"><option value="sports">Sportive — coupé central</option><option value="hatch">Compacte sportive</option><option value="sedan">Berline premium</option><option value="gt">Coupé grand tourisme</option><option value="sportSedan">Berline sportive</option><option value="suv">SUV coupé</option><option value="convertible">Cabriolet sportif</option></select></label>
@@ -90,7 +85,7 @@
         <label>Peinture<input id="paint-select" type="color" value="#16b9c9" /></label>
       </div>
       <button id="start-game" class="primary">PRENDRE LE VOLANT <span>→</span></button>
-      <div class="menu-foot"><span>PC · MANETTE · TACTILE</span><span>3D · SECTEURS PROGRESSIFS</span><span id="gpu-label">Détection graphique…</span></div>
+      <div class="menu-foot"><span>PC · MANETTE · TACTILE</span><span>DONNÉES : PLATEAU / MLIT</span><span id="gpu-label">Détection graphique…</span></div>
       <button id="diagnostics-open-menu" class="diagnostics-link">VOIR LE CHARGEMENT ET LES ERREURS ↗</button>
     </div>
   </main>

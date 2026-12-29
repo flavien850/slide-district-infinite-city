@@ -27,6 +27,8 @@ if (!html.includes('./src/main.js') || !html.includes('diagnostics-panel') || !h
   console.error('[ERREUR] index.html : entrée du jeu ou panneau de diagnostic absent.');
 }
 const world = await readFile('src/world/WorldStreamer.js', 'utf8');
+const shinjukuWorld = await readFile('src/world/ShinjukuWorld.js', 'utf8');
+const packageData = JSON.parse(await readFile('package.json', 'utf8'));
 const game = await readFile('src/core/Game.js', 'utf8');
 const damage = await readFile('src/vehicle/VehicleDamage.js', 'utf8');
 const car = await readFile('src/vehicle/CarModel.js', 'utf8');
@@ -54,6 +56,13 @@ const requiredChecks = [
   [world.includes('volumetric-street-light-soft-scatter') && world.includes('this.materials.volumetricSoft.opacity'), 'seconde couche volumétrique nocturne'],
   [renderer.includes("if (q === 'ultra')") && renderer.includes('glowFactor') && renderer.includes('uniform float wetness;'), 'profil Ultra et étalonnage cinéma adaptatif'],
   [assets.surfaces?.length >= 5 && assets.surfaces.every((item) => item.license === 'CC0-1.0'), 'cinq nouvelles séries PBR CC0'],
+  [packageData.dependencies?.['3d-tiles-renderer'] === '0.5.5', 'moteur 3D Tiles pour la vraie ville'],
+  [shinjukuWorld.includes('13104-bldg-lod2-latest') && shinjukuWorld.includes('13104-tran-lod3-latest'), 'bâtiments et routes officiels Shinjuku 2025'],
+  [shinjukuWorld.includes('ReorientationPlugin') && shinjukuWorld.includes('TilesRenderer'), 'reprojection géographique et streaming 3D Tiles'],
+  [shinjukuWorld.includes('PLAYABLE_HALF_EXTENT') && shinjukuWorld.includes('resolveCollision'), 'zone de jeu finie et collisions du monde réel'],
+  [shinjukuWorld.includes('Project PLATEAU') && shinjukuWorld.includes('MLIT'), 'attribution du modèle urbain officiel'],
+  [game.includes('new ShinjukuWorld') && !game.includes('new WorldStreamer'), 'bascule sur le quartier réel'],
+  [game.includes('traffic?.update') && !game.includes('new TrafficSystem'), 'pas de trafic généré sur une grille fictive'],
   [assets.buildings?.some((item) => item.id === 'japanese-school-street') && assets.street_props?.some((item) => item.id === 'izakaya-alley'), 'scènes urbaines Tokyo CC0'],
 ];
 for (const [ok, label] of requiredChecks) {

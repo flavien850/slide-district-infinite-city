@@ -14,3 +14,11 @@ Sources directes, descriptions, comptes de triangles et chemins locaux sont docu
 Les ressources binaires sont téléchargées avec `npm run assets:download`. Le fichier `public/assets/install-report.json` consigne les ressources disponibles, présentes ou manquantes. Les modèles procéduraux de secours restent actifs si une ressource n'est pas téléchargée.
 
 Les modèles automobiles sont des modèles génériques, sans affiliation avec les constructeurs réels. Les dégâts mécaniques et physiques sont une simulation de jeu.
+
+
+Nouveaux modèles urbains CC0 1.0 Universal :
+- Double Decker Bus — https://3dassets.dev/assets/bus-station-and-city-transit-double-decker-bus-2c08dd6d
+- Cantilever Transit Bench — https://3dassets.dev/assets/neon-dispatch-cantilever-transit-bench
+- Slatted Park Bench — https://3dassets.dev/assets/city-park-and-playground-park-bench-dfa5e953
+- Platform Shelter Unit — https://3dassets.dev/assets/bus-station-and-city-transit-platform-shelter-unit-7cbe006a
+- Street Recycling Station — https://3dassets.dev/assets/neon-dispatch-street-recycling-station

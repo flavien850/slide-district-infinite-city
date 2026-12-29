@@ -49,7 +49,7 @@ function addMesh(parent, geometry, material, position, rotation = [0,0,0]) {
 
 function buildFallbackCar(color = '#16b9c9') {
   const root = new THREE.Group();
-  const paint = new THREE.MeshPhysicalMaterial({ color, metalness: .8, roughness: .2, clearcoat: 1, clearcoatRoughness: .1 });
+  const paint = new THREE.MeshPhysicalMaterial({ color, metalness: .86, roughness: .18, clearcoat: 1, clearcoatRoughness: .065, envMapIntensity: 1.55, reflectivity: .82 });
   const rubberMat=rubber.clone(), rimMat=rim.clone(), darkMat=dark.clone(), glassMat=glass.clone(), redMat=red.clone(), whiteMat=white.clone();
   const body = addMesh(root, new RoundedBoxGeometry(1.86,.52,3.98,5,.16), paint, [0,.72,0]); body.name='body-shell';
   const hood = addMesh(root, new RoundedBoxGeometry(1.78,.18,1.08,4,.08), paint, [0,.99,1.32]); hood.name='hood-panel';
@@ -125,8 +125,12 @@ export class CarModel {
           const likelyPaint=/body|paint|car.?paint|shell|exterior/.test(materialName);
           const nonPaint=/glass|window|windshield|tire|tyre|rubber|wheel|rim|interior|lamp|light|headlamp/.test(materialName);
           if((likelyPaint||(!nonPaint&&obj.isMesh)) && mat.color){
-            mat.color.set(this.color);mat.metalness=Math.max(mat.metalness??0,.55);mat.roughness=Math.min(mat.roughness??.35,.3);
-            if('clearcoat' in mat){mat.clearcoat=1;mat.clearcoatRoughness=.12;}
+            mat.color.set(this.color);
+            mat.metalness=Math.max(mat.metalness??0,.58);
+            mat.roughness=Math.min(mat.roughness??.35,.24);
+            mat.envMapIntensity=Math.max(mat.envMapIntensity??1,1.35);
+            if('reflectivity' in mat)mat.reflectivity=Math.max(mat.reflectivity??0,.78);
+            if('clearcoat' in mat){mat.clearcoat=1;mat.clearcoatRoughness=.065;}
             if(!this.paintMaterials.includes(mat))this.paintMaterials.push(mat);
           }
           if(/glass|window|windshield/.test(materialName)){mat.roughness=.12;mat.metalness=.38;mat.envMapIntensity=1.65;}

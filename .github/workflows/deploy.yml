@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: slide-district-publish-v2
@@ -78,3 +79,29 @@ jobs:
           publish_dir: ./dist
           force_orphan: true
           commit_message: "Publier SLIDE DISTRICT [skip ci]"
+
+      - name: Enable GitHub Pages on the published branch
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const config = {
+              owner,
+              repo,
+              build_type: 'legacy',
+              source: { branch: 'gh-pages', path: '/' },
+            };
+
+            try {
+              await github.request('POST /repos/{owner}/{repo}/pages', config);
+              core.info('GitHub Pages site created from gh-pages.');
+            } catch (error) {
+              if (error.status !== 409 && error.status !== 422) throw error;
+              core.info('GitHub Pages already exists; updating its source.');
+              await github.request('PUT /repos/{owner}/{repo}/pages', config);
+            }
+
+            const { data } = await github.request('GET /repos/{owner}/{repo}/pages', { owner, repo });
+            core.info(`GitHub Pages active: ${data.html_url}; build type: ${data.build_type}`);
+            if (data.html_url) core.setOutput('pages_url', data.html_url);

@@ -271,7 +271,7 @@ export class Game {
   resume(){this.paused=false;$('pause').classList.add('hidden');$('garage').classList.add('hidden');$('map-dialog').classList.add('hidden');}
   toggleLights(){this.headlights=!this.headlights;this.autoHeadlights=false;this.car?.setHeadlights(this.headlights);$('lights-toggle').textContent=this.headlights?'PHARES ON':'PHARES OFF';}
 
-  resetCar(){this.state.x=0;this.state.z=-8;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=0;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(0,0,-8);this.score=0;this.combo=1;this.renderer.camera.position.set(0,4,-18);}
+  resetCar(){this.state.x=0;this.state.z=-8;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=0;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.reverseActive=false;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(0,0,-8);this.score=0;this.combo=1;this.renderer.camera.position.set(0,4,-18);}
 
   readInput(){
     const has=(list)=>list.some(k=>this.keys.has(k));
@@ -290,7 +290,18 @@ export class Game {
       brake=Math.max(brake,pad.buttons?.[6]?.value||0);
       if(pad.buttons?.[0]?.pressed)handbrake=1;
     }
-    return {throttle,brake,steer,handbrake};
+
+    // S / Arrow Down (or the brake trigger) brakes while rolling forward,
+    // then selects reverse once the car is almost stopped.
+    let reverse = 0;
+    const forwardSpeed = this.state?.forwardSpeed ?? 0;
+    const speed = this.state?.speed ?? 0;
+    if (brake > 0 && (forwardSpeed < 0 || speed < 0.95)) {
+      reverse = brake;
+      brake = 0;
+    }
+    if (reverse > 0) throttle = 0;
+    return {throttle,brake,reverse,steer,handbrake};
   }
 
   updateWeather(dt){
@@ -381,7 +392,7 @@ export class Game {
   }
 
   updateHUD(){
-    const kmh=Math.round(this.state.speed*3.6);$('speed-label').textContent=String(kmh).padStart(3,'0');$('rpm-label').textContent=`${Math.round(this.state.rpm)} RPM`;$('gear-label').textContent=this.state.gear;
+    const kmh=Math.round(this.state.speed*3.6);$('speed-label').textContent=String(kmh).padStart(3,'0');$('rpm-label').textContent=`${Math.round(this.state.rpm)} RPM`;$('gear-label').textContent=this.state.reverseActive?'R':this.state.gear;
     $('rpm-fill').style.width=`${clamp(this.state.rpm/7600*100,0,100)}%`;
     $('quality-label').textContent=`${this.renderer.profile.name} · ${Math.round(this.renderer.fps)} FPS`;
     this.updateDamageHUD();

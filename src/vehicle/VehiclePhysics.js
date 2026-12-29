@@ -53,6 +53,7 @@ export function createVehicleState(spec = {}) {
     rollingResistance: spec.rollingResistance ?? 0.014,
     gears: spec.gears ?? GEAR_RATIOS,
     gear: 1,
+    reverseActive: false,
     rpm: 950,
     clutchSlip: 0,
     x: 0,
@@ -97,6 +98,7 @@ export function stepVehiclePhysics(s, input, dt, surface = {}) {
   const h = clamp(dt, 1 / 1000, 1 / 30);
   const throttle = clamp(input.throttle ?? 0, 0, 1);
   const brake = clamp(input.brake ?? 0, 0, 1);
+  const reverse = clamp(input.reverse ?? 0, 0, 1);
   const handbrake = clamp(input.handbrake ?? 0, 0, 1);
   const steering = clamp(input.steer ?? 0, -1, 1);
   const wetness = clamp(surface.wetness ?? 0, 0, 1);
@@ -133,19 +135,28 @@ export function stepVehiclePhysics(s, input, dt, surface = {}) {
 
   const drivenRear = s.drive === 'RWD' ? [2, 3] : s.drive === 'FWD' ? [0, 1] : [0, 1, 2, 3];
   const drivenWheelOmega = drivenRear.reduce((n, i) => n + Math.abs(s.wheelOmega[i]), 0) / drivenRear.length;
-  const gearRatio = s.gears[clamp(s.gear - 1, 0, s.gears.length - 1)];
+  const reverseEngaged = reverse > 0.05 && throttle < 0.05;
+  s.reverseActive = reverseEngaged;
+  const forwardGearRatio = s.gears[clamp(s.gear - 1, 0, s.gears.length - 1)];
   const wheelRpm = drivenWheelOmega * 60 / (Math.PI * 2);
-  const coupledRpm = wheelRpm * gearRatio * s.finalDrive;
-  s.rpm = clamp(lerp(s.rpm, Math.max(900, coupledRpm), 1 - Math.exp(-h * (throttle > 0.1 ? 7.5 : 4.0))), 900, 7600);
-  s.engineLoad = throttle;
+  const coupledRpm = wheelRpm * (reverseEngaged ? 2.85 : forwardGearRatio) * s.finalDrive;
+  const engineLoad = reverseEngaged ? reverse : throttle;
+  s.rpm = clamp(lerp(s.rpm, Math.max(900, coupledRpm), 1 - Math.exp(-h * (engineLoad > 0.1 ? 7.5 : 4.0))), 900, 7600);
+  s.engineLoad = engineLoad;
 
-  // Automatic gearbox: a vehicle-speed window prevents a burnout from causing instant upshifts.
+  // Reverse is a real signed drivetrain ratio, not a brake-only animation.
   const kmh = Math.abs(forward) * 3.6;
-  if (s.rpm > 7050 && kmh > 28 && s.gear < s.gears.length) s.gear++;
-  else if (s.rpm < 2450 && s.gear > 1 && kmh < [0, 28, 48, 72, 96, 122, 150][s.gear]) s.gear--;
-  const ratio = s.gears[s.gear - 1] * s.finalDrive;
-  const engineTorque = torqueCurve(s.rpm, s.maxTorque) * throttle * (s.engineHealth ?? 1);
-  const driveTorqueTotal = engineTorque * ratio * 0.86 * clamp(1 - kmh / 285, 0.48, 1);
+  if (reverseEngaged) {
+    s.gear = 1;
+  } else {
+    // Automatic gearbox: a vehicle-speed window prevents a burnout from causing instant upshifts.
+    if (s.rpm > 7050 && kmh > 28 && s.gear < s.gears.length) s.gear++;
+    else if (s.rpm < 2450 && s.gear > 1 && kmh < [0, 28, 48, 72, 96, 122, 150][s.gear]) s.gear--;
+  }
+  const ratio = (reverseEngaged ? 2.85 : s.gears[s.gear - 1]) * s.finalDrive;
+  const engineTorque = torqueCurve(s.rpm, s.maxTorque) * engineLoad * (s.engineHealth ?? 1);
+  const driveDirection = reverseEngaged ? -1 : 1;
+  const driveTorqueTotal = driveDirection * engineTorque * ratio * 0.86 * clamp(1 - kmh / 285, 0.48, 1);
   const perDrivenWheel = driveTorqueTotal / drivenRear.length;
 
   let sumFx = 0, sumFy = 0, yawMoment = 0;

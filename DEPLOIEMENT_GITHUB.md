@@ -5,7 +5,7 @@ Le projet est prêt pour GitHub Pages, mais le dépôt doit d'abord exister.
 1. Sur GitHub, connecté au compte `flavien850`, crée un nouveau dépôt public nommé `slide-district-infinite-city`.
 2. Ne coche pas « Add a README », « .gitignore » ou « License » : le projet contient déjà ces fichiers.
 3. Envoie tout le contenu de ce dossier sur la branche `main`.
-4. Ouvre **Settings → Pages** et sélectionne **GitHub Actions** comme source.
+.. Ouvre **Settings → Pages** et sélectionne **GitHub Actions** comme source.
 5. Dans **Actions**, vérifie que « Build and publish SLIDE DISTRICT » termine sans erreur.
 6. Le site sera alors disponible à `https://flavien850.github.io/slide-district-infinite-city/`.
 

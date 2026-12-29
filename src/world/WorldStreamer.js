@@ -1029,16 +1029,38 @@ export class WorldStreamer {
     const style = CITY[this.city] ?? CITY.tokyo;
     const buildingMat = this.materials.cityFacade ?? (style.style === 'stone' ? this.materials.concrete : style.style === 'glass' ? this.materials.glass : this.materials.brick);
     chunk.buildingSlots = [];
-    const neonTrims = new THREE.InstancedMesh(this.geos.neonTrim, this.materials.cityNeon, 8);
+    // Each block is split into independent street-facing plots instead of one oversized,
+    // repeated slab. Tokyo gets narrow mixed-use parcels; other cities use wider lots.
+    const lotsPerBlock = this.city === 'tokyo' ? 3 : 2;
+    const neonTrims = new THREE.InstancedMesh(this.geos.neonTrim, this.materials.cityNeon, 4 * lotsPerBlock * 2);
     neonTrims.name = 'city-neon-architectural-trims';
+    const roofParapets = new THREE.InstancedMesh(
+      this.geos.building,
+      this.city === 'paris' ? this.materials.concrete : this.materials.metal,
+      4 * lotsPerBlock * 4
+    );
+    roofParapets.name = 'procedural-roof-parapets';
     const neonTransform = new THREE.Object3D();
+    const roofTransform = new THREE.Object3D();
     let neonIndex = 0;
-    const profileNames = ['slab', 'setback', 'twin-tower', 'terraced'];
+    let roofParapetIndex = 0;
+    const profileNames = ['slab', 'setback', 'twin-tower', 'terraced', 'podium-tower', 'offset-stack', 'courtyard', 'stepped'];
 
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const bx = sx * (37 + rnd() * 5), bz = sz * (37 + rnd() * 5);
-      const w = 29 + rnd() * 8, d = 29 + rnd() * 8;
-      let h = style.height[0] + rnd() * (style.height[1] - style.height[0]);
+      const blockX = sx * (37 + rnd() * 5);
+      const blockZ = sz * (37 + rnd() * 5);
+      const blockW = 29 + rnd() * 8;
+      const blockD = 29 + rnd() * 8;
+      const alleyGap = this.city === 'tokyo' ? 1.8 : 2.4;
+      const lotWidth = (blockW - alleyGap * (lotsPerBlock - 1)) / lotsPerBlock;
+
+      for (let lotIndex = 0; lotIndex < lotsPerBlock; lotIndex++) {
+        const lotOffset = (lotIndex - (lotsPerBlock - 1) / 2) * (lotWidth + alleyGap);
+        const bx = blockX + lotOffset + (rnd() - 0.5) * 0.45;
+        const bz = blockZ + (rnd() - 0.5) * 2.1;
+        const w = lotWidth * (0.92 + rnd() * 0.08);
+        const d = blockD * (0.76 + rnd() * 0.18);
+        let h = style.height[0] + rnd() * (style.height[1] - style.height[0]);
       if (this.city === 'paris') h = Math.round(h / 3.2) * 3.2;
 
       // A city block is no longer four copies of the same cuboid. Each building
@@ -1079,6 +1101,42 @@ export class WorldStreamer {
             y: lowerHeight + middleHeight, h: h - lowerHeight - middleHeight,
           },
         ];
+      } else if (profileName === 'podium-tower') {
+        const podiumHeight = h * 0.27;
+        masses = [
+          { cx: bx, cz: bz, w, d, y: 0, h: podiumHeight },
+          {
+            cx: bx + (rnd() - 0.5) * w * 0.12,
+            cz: bz + (rnd() - 0.5) * d * 0.10,
+            w: w * 0.58, d: d * 0.64, y: podiumHeight, h: h - podiumHeight,
+          },
+        ];
+      } else if (profileName === 'offset-stack') {
+        const first = h * 0.42;
+        const second = h * 0.31;
+        masses = [
+          { cx: bx, cz: bz, w, d, y: 0, h: first },
+          { cx: bx - w * 0.08, cz: bz + d * 0.035, w: w * 0.78, d: d * 0.82, y: first, h: second },
+          { cx: bx + w * 0.07, cz: bz - d * 0.04, w: w * 0.58, d: d * 0.65, y: first + second, h: h - first - second },
+        ];
+      } else if (profileName === 'courtyard') {
+        const podiumHeight = h * 0.34;
+        masses = [
+          { cx: bx, cz: bz, w, d, y: 0, h: podiumHeight },
+          { cx: bx - w * 0.255, cz: bz, w: w * 0.31, d: d * 0.72, y: podiumHeight, h: h - podiumHeight },
+          { cx: bx + w * 0.255, cz: bz, w: w * 0.31, d: d * 0.72, y: podiumHeight, h: h * 0.82 },
+        ];
+      } else if (profileName === 'stepped') {
+        const fractions = [1, 0.87, 0.73, 0.58];
+        const depths = [1, 0.9, 0.78, 0.66];
+        masses = fractions.map((fraction, index) => ({
+          cx: bx + (index % 2 === 0 ? -1 : 1) * w * index * 0.025,
+          cz: bz + (index % 2 === 0 ? 1 : -1) * d * index * 0.018,
+          w: w * fraction,
+          d: d * depths[index],
+          y: h * index / 4,
+          h: h / 4,
+        }));
       } else {
         masses = [{ cx: bx, cz: bz, w, d, y: 0, h }];
       }
@@ -1142,6 +1200,20 @@ export class WorldStreamer {
       const roofMass = masses.reduce((highest, mass) =>
         mass.y + mass.h > highest.y + highest.h ? mass : highest, masses[0]);
       const roofY = roofMass.y + roofMass.h;
+      // A low perimeter wall gives each flat roof a believable parapet and hides
+      // the roof slab edge. The shared instanced mesh keeps the extra detail cheap.
+      const parapetHeight = this.city === 'paris' ? 0.58 : 0.46;
+      for (const side of [-1, 1]) {
+        roofTransform.position.set(roofMass.cx, roofY + 0.64, roofMass.cz + side * (roofMass.d / 2 + 0.02));
+        roofTransform.scale.set(roofMass.w + 0.18, parapetHeight, 0.22);
+        roofTransform.rotation.set(0, 0, 0);
+        roofTransform.updateMatrix();
+        roofParapets.setMatrixAt(roofParapetIndex++, roofTransform.matrix);
+        roofTransform.position.set(roofMass.cx + side * (roofMass.w / 2 + 0.02), roofY + 0.64, roofMass.cz);
+        roofTransform.scale.set(0.22, parapetHeight, roofMass.d + 0.18);
+        roofTransform.updateMatrix();
+        roofParapets.setMatrixAt(roofParapetIndex++, roofTransform.matrix);
+      }
       for (let i = 0; i < 1 + Math.floor(rnd() * 3); i++) {
         const ax = roofMass.cx + (rnd() - 0.5) * roofMass.w * 0.62;
         const az = roofMass.cz + (rnd() - 0.5) * roofMass.d * 0.62;
@@ -1205,22 +1277,22 @@ export class WorldStreamer {
         }
       }
 
-      const signCanvas = document.createElement('canvas'); signCanvas.width = 512; signCanvas.height = 128;
+      const signCanvas = document.createElement('canvas'); signCanvas.width = 256; signCanvas.height = 64;
       const ctx = signCanvas.getContext('2d');
       ctx.fillStyle = this.city === 'tokyo' ? '#101d2a' : this.city === 'paris' ? '#25201b' : '#18222a';
-      ctx.fillRect(0, 0, 512, 128);
+      ctx.fillRect(0, 0, 256, 64);
       ctx.fillStyle = `#${style.neon.toString(16).padStart(6, '0')}`; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 18;
       const signWords = {
         tokyo: ['新宿', 'ラーメン', '居酒屋', '24H PARKING', 'DRIFT GARAGE'],
         paris: ['CAFÉ DE PARIS', 'BOULANGERIE', 'HÔTEL', 'GARAGE', 'PARKING'],
         la: ['AUTO SERVICE', 'MOTEL', 'DINER', 'GAS & GO', 'BODY SHOP'],
       };
-      ctx.font = this.city === 'tokyo' ? 'bold 56px sans-serif' : 'bold 42px Arial';
+      ctx.font = this.city === 'tokyo' ? 'bold 28px sans-serif' : 'bold 22px Arial';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText((signWords[this.city] || signWords.la)[Math.floor(rnd() * 5)], 256, 66);
+      ctx.fillText((signWords[this.city] || signWords.la)[Math.floor(rnd() * 5)], 128, 33);
       const signTex = new THREE.CanvasTexture(signCanvas); signTex.colorSpace = THREE.SRGBColorSpace;
       const sign = new THREE.Mesh(
-        new THREE.PlaneGeometry(Math.min(9, w * 0.72), 2.25),
+        new THREE.PlaneGeometry(Math.min(9, w * 0.72), 1.125),
         new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide })
       );
       sign.position.set(bx, 3.55, bz + d / 2 + 0.14); buildingGroup.add(sign);
@@ -1258,10 +1330,14 @@ export class WorldStreamer {
         maxZ: gz * CHUNK + bz + d / 2,
         type: 'building',
       });
+      }
     }
     neonTrims.count = neonIndex;
     neonTrims.instanceMatrix.needsUpdate = true;
     if (neonIndex > 0) group.add(neonTrims);
+    roofParapets.count = roofParapetIndex;
+    roofParapets.instanceMatrix.needsUpdate = true;
+    if (roofParapetIndex > 0) group.add(roofParapets);
   }
 
   addDistrictArchitecture(chunk) {

@@ -33,7 +33,7 @@ test('les modes circuit et drift sont transmis à la génération des secteurs',
   assert.ok(game.includes('mode: this.mode'));
   assert.ok(game.includes('const modeChanged = mode !== this.mode'));
   assert.ok(world.includes("mode = 'free'"));
-  assert.ok(world.includes('if (this.mode !== \'circuit\' && this.mode !== \'drift\')'));
+  assert.ok(world.includes("const hasTrack = this.mode === 'circuit' || this.mode === 'drift'"));
 });
 
 test('les façades instancient vitrines, cadres, auvents et corniches', async () => {

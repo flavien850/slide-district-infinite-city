@@ -33,7 +33,7 @@ test('les modes circuit et drift sont transmis à la génération des secteurs',
   assert.ok(game.includes('mode: this.mode'));
   assert.ok(game.includes('const modeChanged = mode !== this.mode'));
   assert.ok(world.includes("mode = 'free'"));
-  assert.ok(world.includes("const hasTrack = this.mode === 'circuit' || this.mode === 'drift'"));
+  assert.ok(world.includes("const hasTrack=this.mode==='circuit'||this.mode==='drift'"));
 });
 
 test('les façades instancient vitrines, cadres, auvents et corniches', async () => {
@@ -83,7 +83,7 @@ test('le modèle importé conserve un aileron arrière lorsqu il est absent du G
   assert.ok(car.includes('this.group.add(model);'));
   assert.ok(car.includes("wing.name = 'slide-district-rear-wing'"));
   assert.ok(car.includes('spoiler|rear.?wing|rear.?aero|aileron|gt.?wing'));
-  assert.ok(car.includes('interior|spoiler|wing|aileron|aero'));
+  assert.ok(car.includes('interior|lamp|light|headlamp|exhaust|carbon|spoiler|wing|brake|disc'));
 });
 
 test('S et la gâchette de frein passent en marche arrière quand le véhicule est presque arrêté', async () => {

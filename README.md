@@ -69,7 +69,9 @@ Depuis le menu, ouvre « Voir le chargement et les erreurs ». Chaque étape don
 - Propulsion, transmission, différentiel, transfert de charge, adhérence par roue, patinage, dérive, températures et usure des pneus.
 - Carrosserie 3D, roues indépendantes, fumée et traces de pneus.
 - Chocs orientés, point d'impact, déformation de carrosserie stylisée, dégâts moteur/freins/suspensions/alignement et réparation au garage.
-- Quartiers de Tokyo, Paris, Los Angeles et route alpine, générés par streaming.
+- Quartiers de Tokyo, Paris, Los Angeles et route alpine, générés par streaming : câbles aériens et climatiseurs de rue à Shinjuku, corniches et façades commerçantes parisiennes, palmiers et vitrines de Downtown LA, glissières de sécurité sur les secteurs alpins.
+- Vitrines de rez-de-chaussée, encadrements, auvents et corniches créés en meshes instanciés pour densifier les façades sans multiplier les appels de rendu.
+- Mode circuit avec vibreurs de virage rouge/blanc, grille de départ/arrivée et portique ; les secteurs alpins ajoutent des glissières façon route de montagne/touge.
 - Matériaux PBR procéduraux de secours ; six séries photogrammétriques couleur/normale/rugosité pour l’asphalte, le béton, la brique, les gravats et les réparations de chaussée. Deux scènes GLB CC0 ajoutent des poches architecturales japonaises.
 - HDRI/PMREM et reflets environnementaux ; les matériaux asphaltés renforcent rugosité, métal et clearcoat sous la pluie.
 - Bloom réglé selon le jour, le crépuscule, la nuit et la pluie ; étalonnage colorimétrique cinématographique avec ombres froides, hautes lumières chaudes et vignettage léger.
@@ -84,9 +86,10 @@ Depuis le menu, ouvre « Voir le chargement et les erreurs ». Chaque étape don
 ## Contrôles
 
 - `Z` / flèche haut : accélérer
-- `S` / flèche bas : freiner / marche arrière
+- `S` / flèche bas : freiner
 - `Q` / flèche gauche : tourner à gauche
 - `D` / flèche droite : tourner à droite
+- Le menu permet de choisir le sens normal ou inversé de la direction ; la correction inversée est activée par défaut.
 - `Espace` : frein à main
 - `F` : phares
 - `R` : replacer la voiture
@@ -102,6 +105,6 @@ URL attendue après publication : `https://flavien850.github.io/slide-district-i
 
 ## État et limites
 
-Les tests automatisés couvrent la physique, les collisions, les dégâts, les régressions de chargement, l'installateur ZIP/PBR et les manifestes (50 tests passent dans la dernière vérification). Ils ne remplacent pas un test visuel sur chaque GPU. Le build de production doit être exécuté sur la machine cible ou dans GitHub Actions après installation de Three.js et Vite.
+Les tests automatisés couvrent la physique, les collisions, les dégâts, les régressions de chargement, l'installateur ZIP/PBR, les nouvelles façades, les décors de ville, les détails de circuit et le mapping des commandes (67 tests passent dans la dernière vérification). Ils ne remplacent pas un test visuel sur chaque GPU. Le build de production doit être exécuté sur la machine cible ou dans GitHub Actions après installation de Three.js et Vite.
 
 La carrosserie endommagée utilise une déformation de sommets stylisée, pas une simulation d'éléments finis. Les reflets utilisent PMREM/HDRI et matériaux humides, pas du ray tracing. Les faisceaux sont des couches transparentes approximant la diffusion volumétrique, pas une simulation volumétrique physique. Les modèles importés sont combinés à la géométrie procédurale et à l'instanciation : le jeu gagne en richesse visuelle, mais ne prétend pas encore au photoréalisme AAA.

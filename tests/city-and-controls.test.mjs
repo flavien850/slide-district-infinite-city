@@ -58,7 +58,10 @@ test('les circuits ont des vibreurs, une grille de départ et des glissières al
   assert.ok(world.includes('real-circuit-inspired-apex-kerbs'));
   assert.ok(world.includes('circuit-start-finish-grid'));
   assert.ok(world.includes('circuit-start-finish-gantry'));
-  assert.ok(world.includes('alpine-touge-safety-rails'));
+  assert.ok(world.includes('alpine-touge-curved-pbr-road'));
+  assert.ok(world.includes('alpine-curved-metal-guardrail'));
+  assert.ok(world.includes('addAlpineCabins(chunk, rnd)'));
+  assert.ok(world.includes('addAlpineRoadside(chunk, rnd)'));
 });
 
 test('le streaming libère les lignes et câbles des secteurs retirés', async () => {
@@ -81,4 +84,16 @@ test('S et la gâchette de frein passent en marche arrière quand le véhicule e
   assert.ok(game.includes('if (brake > 0 && (forwardSpeed < 0 || speed < 0.95))'));
   assert.ok(game.includes('return {throttle,brake,reverse,steer,handbrake}'));
   assert.ok(game.includes("this.state.reverseActive?'R':this.state.gear"));
+});
+
+
+test('l’aperçu du menu suit réellement la ville choisie', async () => {
+  const game = await read('src/core/Game.js');
+  const html = await read('index.html');
+  for (const id of ['world-preview-code', 'world-preview-kicker', 'world-preview-name', 'world-preview-detail']) {
+    assert.ok(html.includes('id="' + id + '"'), id);
+  }
+  assert.ok(game.includes('const districtShowcase ='));
+  assert.ok(game.includes("on('city-select','change',updateDistrictPreview)"));
+  assert.ok(game.includes('ALPINE PASS · VALLÉE'));
 });

@@ -3,7 +3,7 @@ import { TilesRenderer } from '3d-tiles-renderer/three';
 import { ReorientationPlugin } from '3d-tiles-renderer/three/plugins';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
 
-// Shinjuku-ku, Tokyo: national 3D city model (Project PLATEAU, 2025).
+// Shinjuku-ku, Tokyo: national 3D city model (Project PLATEAU (MLIT), Shinjuku-ku 2025. Attribution: Project PLATEAU / Ministry of Land, Infrastructure, Transport and Tourism (MLIT).
 // Coordinates are converted to a local, Y-up frame around Nishi-Shinjuku.
 export const SHINJUKU_ORIGIN = Object.freeze({
   latitude: 35.6895,

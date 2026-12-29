@@ -229,7 +229,7 @@ export class Game {
     this.state=createVehicleState({mass:spec.mass,maxPower:spec.power*this.config.power,maxTorque:spec.torque*this.config.power,drive:spec.drive,wheelbase:spec.wheelbase,track:spec.track,tyreGrip:1.08*this.config.grip,differentialLock:this.config.diff});
     if(oldState){this.state.x=oldState.x;this.state.z=oldState.z;this.state.yaw=oldState.yaw;this.state.vx=oldState.vx;this.state.vz=oldState.vz;}
     this.syncDamageToPhysics();
-    if(this.traffic && refreshTraffic){this.traffic.dispose();this.traffic=new TrafficSystem(this.renderer.scene,this.renderer.profile,this.diagnostics);}
+    // Real Shinjuku roads are streamed from the city model; no synthetic grid traffic is spawned.
     if($('garage-car'))$('garage-car').value=id;
     if($('car-select'))$('car-select').value=id;
     next.loadPromise.catch((error)=>this.diagnostics.fallback(`car-model-${id}`,`Voiture 3D · ${spec.label}`,error?.message||String(error)));

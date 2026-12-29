@@ -85,3 +85,82 @@ button:disabled{cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Premium racing-game menu treatment: original SLIDE DISTRICT identity. */
+.menu-card{
+  width:min(760px,95vw);
+  background:
+    radial-gradient(ellipse at 88% 18%,#1d5b6b55 0,transparent 36%),
+    linear-gradient(145deg,rgba(7,19,29,.97),rgba(4,11,18,.94));
+  border-color:#4b6c7d;
+  box-shadow:0 32px 110px #000b, inset 0 1px #ffffff13;
+}
+.brand{padding-bottom:13px;border-bottom:1px solid #52707e33}
+.eyebrow{margin-top:22px}
+.world-preview{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  margin:16px 0 18px;
+  min-height:136px;
+  padding:15px 18px 12px;
+  border:1px solid #5d8494;
+  background:
+    linear-gradient(100deg,rgba(5,16,24,.97) 0%,rgba(9,33,45,.92) 58%,rgba(13,57,70,.7) 100%);
+  box-shadow:inset 0 0 38px #1acde411,0 12px 30px #0005;
+}
+.world-preview::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-40% -12% -40% 54%;
+  transform:skewX(-22deg);
+  background:repeating-linear-gradient(90deg,transparent 0 18px,#7ee8f10b 19px 21px);
+}
+.world-preview::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  right:8%;
+  bottom:-65px;
+  width:210px;
+  height:130px;
+  border:1px solid #5de7f344;
+  transform:skewX(-25deg) rotate(-13deg);
+  box-shadow:0 0 26px #1fc9df18;
+}
+.world-preview-top,.world-preview-meter{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.world-preview-top{color:#86a8b7;font-size:8px;font-weight:800;letter-spacing:.2em}
+.world-preview-top strong{color:#51d8e6;font-size:9px;letter-spacing:.15em}
+.world-preview-main{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0 9px}
+.world-preview-main small{display:block;color:#ffad69;font-size:8px;font-weight:800;letter-spacing:.2em;margin-bottom:5px}
+.world-preview-main b{display:block;color:#f5fbff;font:900 clamp(22px,3.8vw,31px)/.95 Impact,'Arial Narrow',sans-serif;letter-spacing:.025em}
+.world-preview-main p{margin:6px 0 0;color:#a8bec8;font-size:10px;line-height:1.45;max-width:470px}
+.world-preview-stamp{
+  flex:0 0 58px;height:58px;display:grid;place-content:center;text-align:center;
+  border:1px solid #56d8e566;color:#5ee1ed;background:#0b2732aa;
+  font:900 15px/.85 Impact,'Arial Narrow',sans-serif;transform:skew(-7deg);
+  box-shadow:inset 0 0 18px #3dd5e61a;
+}
+.world-preview-meter{color:#6e8d9b;font-size:7px;letter-spacing:.17em}
+.world-preview-meter i{display:block;flex:1;height:3px;background:linear-gradient(90deg,#35d5e0 0 68%,#29434d 68% 100%);max-width:180px}
+.menu-section-label{display:flex;justify-content:space-between;align-items:center;color:#7895a3;font-size:8px;letter-spacing:.19em;font-weight:800;margin:18px 0 7px}
+.menu-section-label i{font-style:normal;color:#43ccd9}
+.menu-grid{margin:10px 0 18px;gap:11px}
+.menu-grid label{letter-spacing:.1em}
+.menu-grid select,.menu-grid input[type=color]{
+  background:linear-gradient(180deg,#102b38,#0a1c27);
+  border-color:#315464;
+  box-shadow:inset 0 1px #ffffff09;
+}
+.menu-grid select:hover{border-color:#50cbd9}
+.primary{min-height:54px;font-size:14px;box-shadow:0 10px 30px #1eb5c933,inset 0 1px #ffffff55}
+.primary:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.menu-foot{border-top:1px solid #52707e33;padding-top:12px}
+@media(max-width:700px){
+  .menu-card{width:min(640px,95vw)}
+  .world-preview{min-height:126px;padding:12px}
+  .world-preview-main p{font-size:9px;max-width:70vw}
+  .menu-section-label{margin-top:14px}
+}

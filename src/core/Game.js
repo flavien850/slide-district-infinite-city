@@ -388,7 +388,7 @@ export class Game {
       this.traffic.update(dt,this.state.x,this.state.z);
       this.effects.update(dt,this.state,this.input);
     }
-    this.car.update(this.state,dt);this.updateCamera(dt);this.updateHUD();
+    this.car.update(this.state,dt,this.started&&!this.paused?this.input:{brake:0});this.updateCamera(dt);this.updateHUD();
     this.renderer.update(dt);
     this.mapClock+=dt;if(this.mapClock>.25){this.mapClock=0;this.drawMaps();}
   }

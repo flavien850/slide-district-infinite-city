@@ -1317,9 +1317,11 @@ export class WorldStreamer {
 
     // High-contrast edge lines and alternating red/white apex kerbs.
     const edgePositions=[];
-    for(let i=0;i<=segments;i++){
-      const left=leftEdge[i],right=rightEdge[i];
-      edgePositions.push(left.x,0.075,left.z,right.x,0.075,right.z);
+    for(let i=0;i<segments;i++){
+      for(const edge of [leftEdge,rightEdge]){
+        const a=edge[i],b=edge[i+1];
+        edgePositions.push(a.x,.078,a.z,b.x,.078,b.z);
+      }
     }
     const edgeGeometry=new THREE.BufferGeometry();
     edgeGeometry.setAttribute('position',new THREE.Float32BufferAttribute(edgePositions,3));
@@ -1360,9 +1362,14 @@ export class WorldStreamer {
       group.add(barrier);
       for(let i=6;i<segments;i+=8){
         const p=edge[i];
+        const tangent=samples[i].tangent;
+        const nx=samples[i].nx,nz=samples[i].nz;
+        const halfLength=1.5,halfThickness=.42;
+        const extentX=Math.abs(tangent.x)*halfLength+Math.abs(nx)*halfThickness;
+        const extentZ=Math.abs(tangent.z)*halfLength+Math.abs(nz)*halfThickness;
         colliders.push({
-          minX:gx*CHUNK+p.x-0.62,maxX:gx*CHUNK+p.x+0.62,
-          minZ:gz*CHUNK+p.z-1.45,maxZ:gz*CHUNK+p.z+1.45,
+          minX:gx*CHUNK+p.x-extentX,maxX:gx*CHUNK+p.x+extentX,
+          minZ:gz*CHUNK+p.z-extentZ,maxZ:gz*CHUNK+p.z+extentZ,
           type:'circuit-safety-barrier',
         });
       }

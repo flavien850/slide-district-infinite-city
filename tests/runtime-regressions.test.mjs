@@ -37,7 +37,7 @@ test('la qualité et la ville sont appliquées avant de reconstruire les secteur
   const cityAssignment = game.indexOf('this.city = city;');
   const worldRebuild = game.indexOf('this.world = new WorldStreamer');
   assert.ok(cityAssignment >= 0 && worldRebuild > cityAssignment);
-  assert.match(game, /weatherChanged\)\s*\{/);
+  assert.match(game, /weatherChanged[^)]*\)\s*\{/);
   assert.match(game, /weather:\s*this\.weather/);
 });
 

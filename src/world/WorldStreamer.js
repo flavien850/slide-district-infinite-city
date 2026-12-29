@@ -1263,78 +1263,202 @@ export class WorldStreamer {
     }
   }
 
-  addTrackDetails(chunk) {
-    const hasTrack = this.mode === 'circuit' || this.mode === 'drift';
-    if (!hasTrack) return;
-    const { group, gx, gz } = chunk;
-    const dummy = new THREE.Object3D();
+  addCircuitLayout(chunk) {
+    const { group, gx, gz, colliders } = chunk;
+    if (gx !== 0 || gz !== 0) return;
 
-    if (hasTrack) {
-      // Alternating red/white apex kerbs make every streamed junction legible as a race corner.
-      const kerbCount = 24;
-      const kerbs = new THREE.InstancedMesh(this.geos.trackKerb, this.materials.trackKerb, kerbCount);
-      kerbs.name = 'real-circuit-inspired-apex-kerbs';
-    let index = 0;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      for (let segment = 0; segment < 6; segment++) {
-        const t = segment / 5;
-        const x = sx * (5.6 + t * 3.8);
-        const z = sz * (10.4 - t * 3.8);
-        dummy.position.set(x, 0.105, z);
-        dummy.rotation.y = sx === sz ? Math.PI * 0.25 : -Math.PI * 0.25;
-        dummy.scale.set(1, 1, 1);
+    // A compact closed street circuit follows the existing north/south and
+    // east/west boulevards, linking them with four broad, radius-rounded turns.
+    const route = [
+      [7,-53], [7,-21], [10,-12], [20,-7], [53,-7],
+      [53,7], [20,7], [12,10], [7,21], [7,53],
+      [-7,53], [-7,21], [-10,12], [-20,7], [-53,7],
+      [-53,-7], [-20,-7], [-12,-10], [-7,-21], [-7,-53],
+    ].map(([x,z]) => new THREE.Vector3(x,0.035,z));
+    const curve = new THREE.CatmullRomCurve3(route, true, 'centripetal', 0.45);
+    const segments = 240;
+    const halfWidth = 6.6;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    const leftEdge = [];
+    const rightEdge = [];
+    const samples = [];
+
+    for (let i=0;i<=segments;i++) {
+      const t=i/segments;
+      const point=curve.getPointAt(t);
+      const tangent=curve.getTangentAt(t).normalize();
+      const nx=-tangent.z;
+      const nz=tangent.x;
+      const left=new THREE.Vector3(point.x+nx*halfWidth,0.035,point.z+nz*halfWidth);
+      const right=new THREE.Vector3(point.x-nx*halfWidth,0.035,point.z-nz*halfWidth);
+      positions.push(left.x,left.y,left.z,right.x,right.y,right.z);
+      uvs.push(0,t*18,1,t*18);
+      leftEdge.push(new THREE.Vector3(point.x+nx*(halfWidth+1.45),0.92,point.z+nz*(halfWidth+1.45)));
+      rightEdge.push(new THREE.Vector3(point.x-nx*(halfWidth+1.45),0.92,point.z-nz*(halfWidth+1.45)));
+      samples.push({point,tangent,nx,nz});
+      if(i<segments){
+        const a=i*2;
+        // Counter-clockwise winding keeps the asphalt visible from above.
+        indices.push(a,a+2,a+1,a+1,a+2,a+3);
+      }
+    }
+
+    const roadGeometry=new THREE.BufferGeometry();
+    roadGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    roadGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    roadGeometry.setIndex(indices);
+    roadGeometry.computeVertexNormals();
+    const road=new THREE.Mesh(roadGeometry,this.materials.asphaltAlt);
+    road.name='district-grand-prix-closed-circuit';
+    road.receiveShadow=true;
+    group.add(road);
+
+    // High-contrast edge lines and alternating red/white apex kerbs.
+    const edgePositions=[];
+    for(let i=0;i<=segments;i++){
+      const left=leftEdge[i],right=rightEdge[i];
+      edgePositions.push(left.x,0.075,left.z,right.x,0.075,right.z);
+    }
+    const edgeGeometry=new THREE.BufferGeometry();
+    edgeGeometry.setAttribute('position',new THREE.Float32BufferAttribute(edgePositions,3));
+    const edgeLines=new THREE.LineSegments(edgeGeometry,new THREE.LineBasicMaterial({color:0xe9edf0,transparent:true,opacity:.9}));
+    edgeLines.name='circuit-white-boundary-lines';
+    group.add(edgeLines);
+
+    const kerbCount=120;
+    const kerbs=new THREE.InstancedMesh(this.geos.trackKerb,this.materials.trackKerb,kerbCount);
+    kerbs.name='real-circuit-inspired-apex-kerbs';
+    const dummy=new THREE.Object3D();
+    let index=0;
+    for(let i=4;i<segments;i+=8){
+      const sample=samples[i];
+      for(const side of [-1,1]){
+        const x=sample.point.x+sample.nx*side*(halfWidth-.42);
+        const z=sample.point.z+sample.nz*side*(halfWidth-.42);
+        dummy.position.set(x,.12,z);
+        dummy.rotation.set(0,Math.atan2(-sample.tangent.z,sample.tangent.x),0);
+        dummy.scale.set(1,1,1);
         dummy.updateMatrix();
-        kerbs.setMatrixAt(index, dummy.matrix);
-        kerbs.setColorAt(index, segment % 2 === 0 ? new THREE.Color(0xe9e5df) : new THREE.Color(0xd94a3f));
+        kerbs.setMatrixAt(index,dummy.matrix);
+        kerbs.setColorAt(index,index%2===0?new THREE.Color(0xe9e5df):new THREE.Color(0xd94a3f));
         index++;
       }
     }
-    kerbs.instanceMatrix.needsUpdate = true;
-    if (kerbs.instanceColor) kerbs.instanceColor.needsUpdate = true;
+    kerbs.count=index;
+    kerbs.instanceMatrix.needsUpdate=true;
+    if(kerbs.instanceColor)kerbs.instanceColor.needsUpdate=true;
     group.add(kerbs);
 
+    // Continuous outer safety rails make the track perimeter readable at speed.
+    for(const edge of [leftEdge,rightEdge]){
+      const barrierCurve=new THREE.CatmullRomCurve3(edge,false,'centripetal',.45);
+      const barrier=new THREE.Mesh(new THREE.TubeGeometry(barrierCurve,segments,.105,8,false),this.materials.metal);
+      barrier.name='circuit-metal-safety-barrier';
+      barrier.castShadow=true;
+      group.add(barrier);
+      for(let i=6;i<segments;i+=8){
+        const p=edge[i];
+        colliders.push({
+          minX:gx*CHUNK+p.x-0.62,maxX:gx*CHUNK+p.x+0.62,
+          minZ:gz*CHUNK+p.z-1.45,maxZ:gz*CHUNK+p.z+1.45,
+          type:'circuit-safety-barrier',
+        });
+      }
     }
 
-    // Only the central sector gets the start/finish furniture; the rest of the streamed route keeps repeating kerbs.
-    if (this.mode === 'circuit' && gx === 0 && gz === 0) {
-      const grid = new THREE.InstancedMesh(this.geos.trackKerb, this.materials.trackGrid, 14);
-      grid.name = 'circuit-start-finish-grid';
-      for (let i = 0; i < 14; i++) {
-        dummy.position.set(-8.2 + i * 1.26, 0.035, -27);
-        dummy.scale.set(0.72, 0.018, 0.92);
-        dummy.updateMatrix();
-        grid.setMatrixAt(i, dummy.matrix);
-      }
-      grid.instanceMatrix.needsUpdate = true;
-      group.add(grid);
-
-      const gantry = new THREE.Group();
-      gantry.name = 'circuit-start-finish-gantry';
-      const poleMaterial = this.materials.metal;
-      const poleGeometry = new THREE.BoxGeometry(0.28, 5.2, 0.32);
-      const beamGeometry = new THREE.BoxGeometry(18.5, 0.42, 0.42);
-      for (const side of [-1, 1]) {
-        const pole = new THREE.Mesh(poleGeometry, poleMaterial);
-        pole.position.set(side * 8.6, 2.6, -27);
-        pole.castShadow = true;
-        gantry.add(pole);
-      }
-      const beam = new THREE.Mesh(beamGeometry, this.materials.black);
-      beam.position.set(0, 5.18, -27);
-      gantry.add(beam);
-      const banner = document.createElement('canvas');
-      banner.width = 512; banner.height = 96;
-      const ctx = banner.getContext('2d');
-      ctx.fillStyle = '#09141c'; ctx.fillRect(0, 0, 512, 96);
-      ctx.fillStyle = '#f2f5f4'; ctx.font = 'bold 42px Arial'; ctx.textAlign = 'center';
-      ctx.fillText('SLIDE DISTRICT  ·  START / FINISH', 256, 63);
-      const texture = new THREE.CanvasTexture(banner);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      const panel = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 1.1), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
-      panel.position.set(0, 4.65, -26.74);
-      gantry.add(panel);
-      group.add(gantry);
+    // Broken centre markers, set flush to the racing surface.
+    const markerPositions=[];
+    for(let i=5;i<segments;i+=10){
+      const p=curve.getPointAt(i/segments);
+      const tangent=curve.getTangentAt(i/segments);
+      const half=.9;
+      markerPositions.push(
+        p.x-tangent.x*half,.064,p.z-tangent.z*half,
+        p.x+tangent.x*half,.064,p.z+tangent.z*half,
+      );
     }
+    const markerGeometry=new THREE.BufferGeometry();
+    markerGeometry.setAttribute('position',new THREE.Float32BufferAttribute(markerPositions,3));
+    const markers=new THREE.LineSegments(markerGeometry,new THREE.LineBasicMaterial({color:0xf4f3e8,transparent:true,opacity:.72}));
+    markers.name='circuit-centre-dashes';
+    group.add(markers);
+  }
+
+  addTrackDetails(chunk) {
+    const hasTrack=this.mode==='circuit'||this.mode==='drift';
+    if(!hasTrack)return;
+    const {group,gx,gz}=chunk;
+    const dummy=new THREE.Object3D();
+
+    if(this.mode==='circuit'){
+      if(gx!==0||gz!==0)return;
+      this.addCircuitLayout(chunk);
+    }else{
+      // Drift zones use corner markers in every streamed sector; circuit mode
+      // now has one continuous lap layout instead of isolated repeated kerbs.
+      const kerbCount=24;
+      const kerbs=new THREE.InstancedMesh(this.geos.trackKerb,this.materials.trackKerb,kerbCount);
+      kerbs.name='drift-zone-apex-markers';
+      let index=0;
+      for(const sx of [-1,1])for(const sz of [-1,1]){
+        for(let segment=0;segment<6;segment++){
+          const t=segment/5;
+          const x=sx*(5.6+t*3.8);
+          const z=sz*(10.4-t*3.8);
+          dummy.position.set(x,.105,z);
+          dummy.rotation.y=sx===sz?Math.PI*.25:-Math.PI*.25;
+          dummy.scale.set(1,1,1);
+          dummy.updateMatrix();
+          kerbs.setMatrixAt(index,dummy.matrix);
+          kerbs.setColorAt(index,segment%2===0?new THREE.Color(0xe9e5df):new THREE.Color(0xd94a3f));
+          index++;
+        }
+      }
+      kerbs.instanceMatrix.needsUpdate=true;
+      if(kerbs.instanceColor)kerbs.instanceColor.needsUpdate=true;
+      group.add(kerbs);
+      return;
+    }
+
+    // Start/finish line crosses the first straight of the closed circuit.
+    const startX=7;
+    const startZ=-42;
+    const grid=new THREE.InstancedMesh(this.geos.trackKerb,this.materials.trackGrid,14);
+    grid.name='circuit-start-finish-grid';
+    for(let i=0;i<14;i++){
+      dummy.position.set(startX-6.3+i*.97,.065,startZ);
+      dummy.scale.set(.72,.018,.92);
+      dummy.updateMatrix();
+      grid.setMatrixAt(i,dummy.matrix);
+    }
+    grid.instanceMatrix.needsUpdate=true;
+    group.add(grid);
+
+    const gantry=new THREE.Group();
+    gantry.name='circuit-start-finish-gantry';
+    for(const side of [-1,1]){
+      const pole=new THREE.Mesh(new THREE.BoxGeometry(.28,5.2,.32),this.materials.metal);
+      pole.position.set(startX+side*8.6,2.6,startZ);
+      pole.castShadow=true;
+      gantry.add(pole);
+    }
+    const beam=new THREE.Mesh(new THREE.BoxGeometry(18.5,.42,.42),this.materials.black);
+    beam.position.set(startX,5.18,startZ);
+    gantry.add(beam);
+    const banner=document.createElement('canvas');
+    banner.width=512;banner.height=96;
+    const ctx=banner.getContext('2d');
+    ctx.fillStyle='#09141c';ctx.fillRect(0,0,512,96);
+    ctx.fillStyle='#f2f5f4';ctx.font='bold 42px Arial';ctx.textAlign='center';
+    ctx.fillText('SLIDE DISTRICT  ·  START / FINISH',256,63);
+    const texture=new THREE.CanvasTexture(banner);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(10.5,1.1),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
+    panel.position.set(startX,4.65,startZ+.26);
+    gantry.add(panel);
+    group.add(gantry);
   }
 
   addStreetFurniture(chunk, rnd) {

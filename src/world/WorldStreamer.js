@@ -1699,7 +1699,18 @@ export class WorldStreamer {
     ctx.fillStyle='#0b1821';ctx.fillRect(0,0,w,h);
     const scale=large?1.15:0.36, cx=w/2,cy=h/2;
 
-    if (this.city === 'alps') {
+    if (this.mode === 'circuit') {
+      // The circuit map mirrors the closed loop laid out in the central city sector.
+      ctx.strokeStyle='#65747a';ctx.lineWidth=large?15:6;ctx.lineCap='round';
+      ctx.beginPath();
+      const route=[[7,-53],[7,-21],[10,-12],[20,-7],[53,-7],[53,7],[20,7],[12,10],[7,21],[7,53],[-7,53],[-7,21],[-10,12],[-20,7],[-53,7],[-53,-7],[-20,-7],[-12,-10],[-7,-21],[-7,-53]];
+      route.forEach(([x,z],i)=>{const px=cx+(x-state.x)*scale,py=cy+(z-state.z)*scale;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});
+      ctx.closePath();ctx.stroke();
+      ctx.strokeStyle='#e65d50';ctx.lineWidth=large?3:1.6;
+      ctx.beginPath();
+      route.forEach(([x,z],i)=>{const px=cx+(x-state.x)*scale,py=cy+(z-state.z)*scale;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});
+      ctx.closePath();ctx.stroke();
+    } else if (this.city === 'alps') {
       // The mountain map follows the actual winding road instead of drawing an urban grid.
       const range = h / scale * 0.52;
       ctx.strokeStyle='#65747a';ctx.lineWidth=large?17:7;ctx.lineCap='round';

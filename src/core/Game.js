@@ -362,6 +362,20 @@ export class Game {
     if(night!==this.autoHeadlights){this.autoHeadlights=night;this.headlights=night;this.car?.setHeadlights(night);}
   }
 
+  applyCollisionEvent(collision, label = 'OBSTACLE') {
+    if (!collision) return false;
+    const result = applyImpactDamage(this.damageState, { ...collision, yaw: this.state.yaw }, this.state.mass);
+    if (!result.applied) return false;
+    this.car?.update(this.state, 0);
+    this.car?.applyDamage({ ...collision, yaw: this.state.yaw, zone: result.zone });
+    this.syncDamageToPhysics();
+    this.effects?.spawnImpact?.(collision.x, .68, collision.z, collision.nx, collision.nz, collision.impactSpeed);
+    this.lastCollision = performance.now();
+    this.toast(\`CHOC \${Math.round(collision.impactSpeed * 3.6)} km/h · \${label} · \${result.zone.toUpperCase()}\`);
+    this.updateDamageHUD();
+    return true;
+  }
+
   fixedUpdate(dt){
     this.input=this.readInput();
     const wetness=this.weather==='rain'?.72:0;
@@ -369,20 +383,21 @@ export class Game {
     const surface={wetness,mu:grip,tyreGrip:this.state.tyreGrip,ambientTemp:this.time>19?10:21};
     stepVehiclePhysics(this.state,this.input,dt,surface);
     integrateVehiclePosition(this.state,dt);
+
     const hit=this.world.resolveCollision(this.state,1.18);
-    const collision=this.state.lastCollision;
-    if(hit&&collision&&collision.sequence>this.lastDamageSequence){
-      this.lastDamageSequence=collision.sequence;
-      const result=applyImpactDamage(this.damageState,{...collision,yaw:this.state.yaw},this.state.mass);
-      if(result.applied){
-        this.car?.update(this.state,0);
-        this.car?.applyDamage({...collision,yaw:this.state.yaw,zone:result.zone});
-        this.syncDamageToPhysics();
-        this.effects?.spawnImpact?.(collision.x,.68,collision.z,collision.nx,collision.nz,collision.impactSpeed);
-        this.lastCollision=performance.now();
-        this.toast(`CHOC ${Math.round(collision.impactSpeed*3.6)} km/h · ${result.zone.toUpperCase()} ENDOMMAGÉ`);
-        this.updateDamageHUD();
-      }
+    const staticCollision=this.state.lastCollision;
+    if(hit&&staticCollision&&staticCollision.sequence>this.lastDamageSequence){
+      this.lastDamageSequence=staticCollision.sequence;
+      this.applyCollisionEvent(staticCollision, 'DÉCOR');
+    }
+
+    // Traffic cars, taxis, vans and buses exchange momentum with the player's car.
+    const trafficCollision=this.traffic?.resolvePlayerCollision(this.state);
+    if(trafficCollision){
+      trafficCollision.sequence=this.lastDamageSequence+1;
+      this.lastDamageSequence=trafficCollision.sequence;
+      const label=trafficCollision.otherKind==='bus'?'BUS':trafficCollision.otherKind==='van'?'FOURGON':'TRAFIC';
+      this.applyCollisionEvent(trafficCollision,label);
     }
     this.updateScore(dt);
   }
@@ -397,33 +412,46 @@ export class Game {
   }
 
   updateCamera(dt){
-    const s=this.state;const forward=new THREE.Vector3(Math.sin(s.yaw),0,Math.cos(s.yaw));
-    const speedFactor=clamp(s.speed/45,0,1);
-    const driftYaw=clamp(s.yawRate*.16,-.3,.3);
-    const lateralDrift=clamp(s.yawRate*.045,-.13,.13)*speedFactor;
-    const behind=forward.clone().multiplyScalar(-8.5-speedFactor*2.5);
-    const target=new THREE.Vector3(s.x,1.1,s.z).add(behind);
+    const s=this.state;
+    const forward=new THREE.Vector3(Math.sin(s.yaw),0,Math.cos(s.yaw));
+    const speedFactor=clamp(s.speed/72,0,1);
+    const driftYaw=clamp(s.yawRate*.18,-.34,.34);
+    const lateralDrift=clamp(s.yawRate*.052,-.16,.16)*speedFactor;
+    const followDistance=8.6+speedFactor*3.4;
+    const behind=forward.clone().multiplyScalar(-followDistance);
+    const target=new THREE.Vector3(s.x,1.05,s.z).add(behind);
     target.x-=Math.cos(s.yaw)*lateralDrift;
     target.z+=Math.sin(s.yaw)*lateralDrift;
-    target.y+=2.7;
+    target.y+=2.55-speedFactor*.18;
     this.cameraTarget.copy(target);
-    const look=new THREE.Vector3(s.x,1.05,s.z).add(forward.clone().multiplyScalar(5.5));
-    look.x-=Math.sin(driftYaw)*2.1;look.y+=.4;
-    const smooth=1-Math.exp(-4.2*dt);
+    const lookAhead=5.5+speedFactor*8.0;
+    const look=new THREE.Vector3(s.x,1.05,s.z).add(forward.clone().multiplyScalar(lookAhead));
+    look.x-=Math.sin(driftYaw)*2.35;
+    look.y+=.38+speedFactor*.16;
+    const smooth=1-Math.exp(-(3.8+speedFactor*.7)*dt);
     this.renderer.camera.position.lerp(this.cameraTarget,smooth);
-    this.cameraLook.lerp(look,1-Math.exp(-6.5*dt));
+    this.cameraLook.lerp(look,1-Math.exp(-6.2*dt));
     this.renderer.camera.lookAt(this.cameraLook);
-    // A very small roll follows the rear axle slide; the horizon stays level when driving straight.
-    const cinematicRoll=clamp(-driftYaw*.11+(s.roll??0)*.10,-.045,.045);
+    const cinematicRoll=clamp(-driftYaw*.13+(s.roll??0)*.11,-.052,.052);
     this.renderer.camera.rotateZ(cinematicRoll);
-    this.renderer.camera.fov=damp(this.renderer.camera.fov,67+speedFactor*5+Math.min(Math.abs(s.yawRate)*.38,1.25),3,dt);
+    const targetFov=67+speedFactor*15+Math.min(Math.abs(s.yawRate)*.55,2.4);
+    this.renderer.camera.fov=damp(this.renderer.camera.fov,targetFov,2.5,dt);
     this.renderer.camera.updateProjectionMatrix();
   }
 
   updateHUD(){
-    const kmh=Math.round(this.state.speed*3.6);$('speed-label').textContent=String(kmh).padStart(3,'0');$('rpm-label').textContent=`${Math.round(this.state.rpm)} RPM`;$('gear-label').textContent=this.state.reverseActive?'R':this.state.gear;
+    const kmh=Math.round(this.state.speed*3.6);
+    $('speed-label').textContent=String(kmh).padStart(3,'0');
+    $('rpm-label').textContent=`${Math.round(this.state.rpm)} RPM`;
+    $('gear-label').textContent=this.state.reverseActive?'R':this.state.gear;
     $('rpm-fill').style.width=`${clamp(this.state.rpm/7600*100,0,100)}%`;
     $('quality-label').textContent=`${this.renderer.profile.name} · ${Math.round(this.renderer.fps)} FPS`;
+    const speedLines=$('speed-lines');
+    if(speedLines){
+      const intensity=clamp((kmh-75)/210,0,.34);
+      speedLines.style.opacity=String(intensity);
+      speedLines.classList.toggle('high-speed',kmh>165);
+    }
     this.updateDamageHUD();
   }
 

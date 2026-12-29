@@ -16,7 +16,7 @@ export class Game {
   constructor(diagnostics = loadDiagnostics) {
     this.diagnostics = diagnostics;
     this.canvas=$('game');this.renderer=null;this.world=null;this.car=null;this.traffic=null;this.effects=null;
-    this.state=null;this.input={throttle:0,brake:0,steer:0,handbrake:0};this.keys=new Set();
+    this.state=null;this.input={throttle:0,brake:0,steer:0,handbrake:0};this.keys=new Set();this.invertSteering=true;
     this.city='tokyo';this.mode='free';this.weatherMode='auto';this.weather='dry';this.timeMode='cycle';this.time=15.4;this.headlights=false;
     this.quality='auto';this.paint='#16b9c9';this.paused=true;this.started=false;this.running=true;
     this.accumulator=0;this.fixedStep=1/120;this.lastFrame=0;this.mapClock=0;this.weatherClock=0;this.autoHeadlights=false;this.score=0;this.combo=1;this.comboTime=0;this.bestCombo=1;
@@ -140,6 +140,7 @@ export class Game {
       const weather = $('weather-select').value;
       const timeMode = $('time-select').value;
       const paint = $('paint-select').value;
+      const invertSteering = $('steering-invert').value === 'yes';
       const nextWeather = weather === 'rain' ? 'rain' : 'dry';
       const cityChanged = city !== this.city;
       const qualityChanged = quality !== this.quality;
@@ -151,6 +152,7 @@ export class Game {
       // the selected city, driving mode, quality and weather.
       this.city = city;
       this.mode = mode;
+      this.invertSteering = invertSteering;
       this.quality = quality;
       this.weather = nextWeather;
       if (qualityChanged) {
@@ -278,12 +280,12 @@ export class Game {
     // Correct the reversed steering in the original build for keyboard and touch.
     const left=has(KEY.left)||this.touchControls.has('left');
     const right=has(KEY.right)||this.touchControls.has('right');
-    let steer=mapSteeringInput({left,right});
+    let steer=mapSteeringInput({left,right,inverted:this.invertSteering});
     let handbrake=has(KEY.handbrake)||this.touchControls.has('handbrake')?1:0;
     const pads=navigator.getGamepads?.()||[];const pad=[...pads].find(Boolean);
     if(pad){
       const axis=pad.axes?.[0]??0;
-      if(Math.abs(axis)>.13)steer=mapSteeringInput({left,right,axis});
+      if(Math.abs(axis)>.13)steer=mapSteeringInput({left,right,axis,inverted:this.invertSteering});
       throttle=Math.max(throttle,pad.buttons?.[7]?.value||0);
       brake=Math.max(brake,pad.buttons?.[6]?.value||0);
       if(pad.buttons?.[0]?.pressed)handbrake=1;

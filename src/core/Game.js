@@ -37,7 +37,7 @@ export class Game {
       this.diagnostics.done('renderer','Moteur graphique',`WebGL 2 prêt · ${this.renderer.profile.name}.`);
 
       this.diagnostics.start('city-materials','Matériaux PBR','Génération asynchrone des matériaux de route, béton, brique et métal.');
-      this.world=new WorldStreamer(this.renderer.scene,{city:this.city,quality:this.renderer.profile,weather:this.weather,diagnostics:this.diagnostics});
+      this.world=new WorldStreamer(this.renderer.scene,{city:this.city,mode:this.mode,quality:this.renderer.profile,weather:this.weather,diagnostics:this.diagnostics});
       this.diagnostics.done('city-materials','Matériaux PBR','Matériaux procéduraux créés en local.');
 
       this.diagnostics.start('vehicle-physics','Physique automobile','Initialisation de la simulation à quatre roues.');
@@ -144,21 +144,24 @@ export class Game {
       const cityChanged = city !== this.city;
       const qualityChanged = quality !== this.quality;
       const weatherChanged = nextWeather !== this.weather;
+      const modeChanged = mode !== this.mode;
       const carChanged = carId !== this.car.id;
 
-      // Apply configuration before recreating the world so the new sectors
-      // receive the selected city, quality profile and wet/dry materials once.
+      // Apply configuration before recreating the world so each sector receives
+      // the selected city, driving mode, quality and weather.
       this.city = city;
+      this.mode = mode;
       this.quality = quality;
       this.weather = nextWeather;
       if (qualityChanged) {
         this.renderer.setQuality(quality);
         this.applySceneQualityLabel();
       }
-      if (cityChanged || qualityChanged || weatherChanged) {
+      if (cityChanged || qualityChanged || weatherChanged || modeChanged) {
         this.world.dispose();
         this.world = new WorldStreamer(this.renderer.scene, {
           city: this.city,
+          mode: this.mode,
           quality: this.renderer.profile,
           weather: this.weather,
           diagnostics: this.diagnostics,
@@ -173,7 +176,6 @@ export class Game {
         this.traffic.dispose();
         this.traffic = new TrafficSystem(this.renderer.scene, this.renderer.profile, this.diagnostics);
       }
-      this.mode = mode;
       this.weatherMode = weather;
       this.timeMode = timeMode;
       this.paint = paint;
@@ -273,12 +275,13 @@ export class Game {
     const has=(list)=>list.some(k=>this.keys.has(k));
     let throttle=has(KEY.throttle)||this.touchControls.has('throttle')?1:0;
     let brake=has(KEY.brake)||this.touchControls.has('brake')?1:0;
-    let steer=(has(KEY.right)||this.touchControls.has('right')?1:0)-(has(KEY.left)||this.touchControls.has('left')?1:0);
+    // Correct the reversed steering in the original build for keyboard and touch.
+    let steer=(has(KEY.left)||this.touchControls.has('left')?1:0)-(has(KEY.right)||this.touchControls.has('right')?1:0);
     let handbrake=has(KEY.handbrake)||this.touchControls.has('handbrake')?1:0;
     const pads=navigator.getGamepads?.()||[];const pad=[...pads].find(Boolean);
     if(pad){
       const axis=pad.axes?.[0]??0;
-      if(Math.abs(axis)>.13)steer=Math.max(-1,Math.min(1,steer+axis));
+      if(Math.abs(axis)>.13)steer=Math.max(-1,Math.min(1,steer-axis));
       throttle=Math.max(throttle,pad.buttons?.[7]?.value||0);
       brake=Math.max(brake,pad.buttons?.[6]?.value||0);
       if(pad.buttons?.[0]?.pressed)handbrake=1;

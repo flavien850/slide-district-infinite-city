@@ -116,7 +116,7 @@ test('un modèle 3D invalide ne remplace jamais la voiture de secours', async ()
 
 test('le circuit urbain est une boucle continue avec surface et barrières physiques', async () => {
   const world = await read('src/world/WorldStreamer.js');
-  assert.ok(world.includes('new THREE.CatmullRomCurve3(route, true'));
+  assert.ok(world.includes("new THREE.CatmullRomCurve3(route,track.closed,'centripetal',.45)"));
   assert.ok(world.includes('district-grand-prix-closed-circuit'));
   assert.ok(world.includes('circuit-metal-safety-barrier'));
   assert.ok(world.includes("type:'circuit-safety-barrier'"));
@@ -129,4 +129,72 @@ test('la ville 3D est aussi générée derrière la voiture dans le menu princip
   assert.ok(game.includes('this.menuPreviewWorld=this.world'));
   assert.ok(game.includes('this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z)'));
   assert.ok(game.includes('if(this.menuPreviewWorld===this.world && this.menuPreviewPromise)await this.menuPreviewPromise'));
+});
+
+
+test('les collisions entre le joueur et le trafic échangent réellement le mouvement et causent des dégâts', async () => {
+  const traffic = await read('src/world/TrafficSystem.js');
+  const game = await read('src/core/Game.js');
+  assert.ok(traffic.includes('resolvePlayerCollision(state)'));
+  assert.ok(traffic.includes('const axes = [playerForward, playerRight, trafficForward, trafficRight]'));
+  assert.ok(traffic.includes('const impulse = (1 + restitution) * closingSpeed'));
+  assert.ok(traffic.includes('car.vx -= nx * impulse / trafficMass'));
+  assert.ok(traffic.includes('car.collisionCooldown = .42'));
+  assert.ok(game.includes('this.traffic?.resolvePlayerCollision(this.state)'));
+  assert.ok(game.includes("this.applyCollisionEvent(trafficCollision,label)"));
+});
+
+test('les véhicules du trafic ont des silhouettes distinctes même sans modèle GLB', async () => {
+  const traffic = await read('src/world/TrafficSystem.js');
+  for (const kind of ['sedan','hatch','taxi','van','bus','motorcycle','coupe']) {
+    assert.ok(traffic.includes(`kind:'${kind}'`), kind);
+  }
+  assert.ok(traffic.includes('createFallbackVisual(color, variantIndex = 0)'));
+  assert.ok(traffic.includes('fallback.halfLength'));
+  assert.ok(traffic.includes('fallback.mass'));
+});
+
+test('les sept voitures du garage ont des carrosseries de secours réellement différentes', async () => {
+  const car = await read('src/vehicle/CarModel.js');
+  for (const id of ['sports','hatch','sedan','gt','sportSedan','suv','convertible']) {
+    assert.ok(car.includes(`${id}: {`), id);
+  }
+  assert.ok(car.includes("shape.kind"));
+  assert.ok(car.includes('convertible-roll-hoop'));
+  assert.ok(car.includes('if(shape.suv)'));
+  assert.ok(car.includes('buildFallbackCar(this.color,this.id)'));
+});
+
+test('quatre circuits différents sont sélectionnables et liés à leur ville', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const game = await read('src/core/Game.js');
+  const html = await read('index.html');
+  for (const track of ['tokyo-expressway','paris-ring','la-grand-prix','alpine-touge']) {
+    assert.ok(world.includes(`'${track}'`), track);
+    assert.ok(html.includes(`value="${track}"`), track);
+  }
+  assert.ok(world.includes('new THREE.CatmullRomCurve3(route,track.closed'));
+  assert.ok(world.includes('const track=TRACKS[this.track]'));
+  assert.ok(game.includes("const track = $('track-select')?.value"));
+  assert.ok(game.includes('trackChanged'));
+  assert.ok(game.includes('const spawnYaw=this.mode===\'circuit\'?track.startYaw:0'));
+});
+
+test('les villes ont des repères 3D distincts en plus des façades procédurales', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('addCityLandmarks(props, rnd)'));
+  assert.ok(world.includes('shinjuku-elevated-pedestrian-bridge'));
+  assert.ok(world.includes('paris-sidewalk-cafe-terrace'));
+  assert.ok(world.includes('los-angeles-corner-service-station'));
+  assert.ok(world.includes('alpine-granite-rock-face-instances'));
+});
+
+test('la sensation de vitesse augmente progressivement sans masquer le centre du jeu', async () => {
+  const game = await read('src/core/Game.js');
+  const html = await read('index.html');
+  const css = await read('src/ui/style.css');
+  assert.ok(html.includes('id="speed-lines"'));
+  assert.ok(css.includes('.speed-lines.high-speed'));
+  assert.ok(game.includes('clamp((kmh-75)/210,0,.34)'));
+  assert.ok(game.includes('const targetFov=67+speedFactor*15'));
 });

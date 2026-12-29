@@ -132,3 +132,12 @@ test('la caméra accompagne légèrement le mouvement latéral pendant une déri
   assert.ok(game.includes('const cinematicRoll=clamp'));
   assert.ok(game.includes('Math.min(Math.abs(s.yawRate)*.38,1.25)'));
 });
+
+
+test('la peinture des voitures renforce le vernis et les reflets HDR', async () => {
+  const car = await read('src/vehicle/CarModel.js');
+  assert.ok(car.includes('clearcoatRoughness: .065'));
+  assert.ok(car.includes('envMapIntensity: 1.55'));
+  assert.ok(car.includes('mat.envMapIntensity=Math.max(mat.envMapIntensity??1,1.35)'));
+  assert.ok(car.includes('mat.clearcoat=1;mat.clearcoatRoughness=.065'));
+});

@@ -25,17 +25,23 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Reassemble complete project source
+      - name: Reassemble complete project source once
         run: |
           set -euo pipefail
-          cat SLIDE_DISTRICT_SOURCE.part*.b64 | base64 --decode > SLIDE_DISTRICT_SOURCE.tar.xz
-          tar -tJf SLIDE_DISTRICT_SOURCE.tar.xz
-          tar -xJf SLIDE_DISTRICT_SOURCE.tar.xz --strip-components=1 -C .
-          rm -f SLIDE_DISTRICT_SOURCE.part*.b64 SLIDE_DISTRICT_SOURCE.tar.xz
-          test -f package.json
-          test -f index.html
-          test -d src
-          test -d tests
+          if compgen -G 'SLIDE_DISTRICT_SOURCE.part*.b64' >/dev/null; then
+            cat SLIDE_DISTRICT_SOURCE.part*.b64 | base64 --decode > SLIDE_DISTRICT_SOURCE.tar.xz
+            tar -tJf SLIDE_DISTRICT_SOURCE.tar.xz
+            tar -xJf SLIDE_DISTRICT_SOURCE.tar.xz \
+              --exclude='slide-district-v05-work/.github/workflows/*' \
+              --strip-components=1 -C .
+            rm -f SLIDE_DISTRICT_SOURCE.part*.b64 SLIDE_DISTRICT_SOURCE.tar.xz
+            test -f package.json
+            test -f index.html
+            test -d src
+            test -d tests
+          else
+            echo "Sources déjà installées : étape de restauration ignorée."
+          fi
 
       - name: Commit all project files into the repository
         run: |

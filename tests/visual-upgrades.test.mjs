@@ -152,4 +152,5 @@ test('les secteurs urbains génèrent 8 à 12 immeubles indépendants avec huit 
   assert.ok(source.includes("roofParapets.name = 'procedural-roof-parapets'"));
   assert.ok(source.includes('roofParapets.count = roofParapetIndex'));
   assert.ok(source.includes('roofMass'));
+  assert.ok(source.includes('h: h * 0.53'), 'tour secondaire plus basse dans le profil cour intérieure');
 });

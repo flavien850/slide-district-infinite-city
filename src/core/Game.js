@@ -353,13 +353,24 @@ export class Game {
     const s=this.state;const forward=new THREE.Vector3(Math.sin(s.yaw),0,Math.cos(s.yaw));
     const speedFactor=clamp(s.speed/45,0,1);
     const driftYaw=clamp(s.yawRate*.16,-.3,.3);
+    const lateralDrift=clamp(s.yawRate*.045,-.13,.13)*speedFactor;
     const behind=forward.clone().multiplyScalar(-8.5-speedFactor*2.5);
-    const target=new THREE.Vector3(s.x,1.1,s.z).add(behind);target.y+=2.7;
+    const target=new THREE.Vector3(s.x,1.1,s.z).add(behind);
+    target.x-=Math.cos(s.yaw)*lateralDrift;
+    target.z+=Math.sin(s.yaw)*lateralDrift;
+    target.y+=2.7;
     this.cameraTarget.copy(target);
     const look=new THREE.Vector3(s.x,1.05,s.z).add(forward.clone().multiplyScalar(5.5));
     look.x-=Math.sin(driftYaw)*2.1;look.y+=.4;
-    const smooth=1-Math.exp(-4.2*dt);this.renderer.camera.position.lerp(this.cameraTarget,smooth);this.cameraLook.lerp(look,1-Math.exp(-6.5*dt));this.renderer.camera.lookAt(this.cameraLook);
-    this.renderer.camera.fov=damp(this.renderer.camera.fov,67+speedFactor*5,3,dt);this.renderer.camera.updateProjectionMatrix();
+    const smooth=1-Math.exp(-4.2*dt);
+    this.renderer.camera.position.lerp(this.cameraTarget,smooth);
+    this.cameraLook.lerp(look,1-Math.exp(-6.5*dt));
+    this.renderer.camera.lookAt(this.cameraLook);
+    // A very small roll follows the rear axle slide; the horizon stays level when driving straight.
+    const cinematicRoll=clamp(-driftYaw*.11+(s.roll??0)*.10,-.045,.045);
+    this.renderer.camera.rotateZ(cinematicRoll);
+    this.renderer.camera.fov=damp(this.renderer.camera.fov,67+speedFactor*5+Math.min(Math.abs(s.yawRate)*.38,1.25),3,dt);
+    this.renderer.camera.updateProjectionMatrix();
   }
 
   updateHUD(){

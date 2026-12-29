@@ -10,6 +10,13 @@ const GEAR_RATIOS = [3.18, 2.12, 1.52, 1.18, 0.94, 0.78];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
+// Physical input convention for SLIDE DISTRICT: left produces a negative wheel
+// angle and right a positive one. The previous build sent these signs backwards.
+export function mapSteeringInput({ left = false, right = false, axis = 0 } = {}) {
+  const keyboard = (left ? 1 : 0) - (right ? 1 : 0);
+  return clamp(keyboard - clamp(axis, -1, 1), -1, 1);
+}
+
 // Smooth, saturating tyre curve inspired by the Magic Formula (not an OEM tyre fit).
 function tyreCurve(slip, B, C, E) {
   const bs = B * slip;

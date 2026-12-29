@@ -71,3 +71,14 @@ La surface photogrammétrique annonce une couverture d'environ 2,2 × 2,2 m. Le 
 - Les détails de collision sont définis séparément dans le moteur ; un GLB décoratif n'ajoute pas automatiquement une collision.
 - La liste `reviewed_not_integrated` de `assets.json` contient des pistes non intégrées ; leur licence doit être vérifiée individuellement avant utilisation. Ne pas traiter une ressource simplement trouvée sur le Web comme libre sans page de licence explicite.
 - Les modèles de véhicules sont des assets de jeu génériques, pas des scans constructeur ni des données physiques homologuées.
+
+
+## Nouveaux modèles urbains CC0
+
+- **Autobus à impériale** — [Bus Station and City Transit](https://3dassets.dev/assets/bus-station-and-city-transit-double-decker-bus-2c08dd6d), modèle GLB de 11,14 m, licence CC0 1.0 : `public/assets/models/double-decker-bus.glb`.
+- **Banc urbain lumineux** — [Neon Dispatch: Cantilever transit bench](https://3dassets.dev/assets/neon-dispatch-cantilever-transit-bench), licence CC0 : `public/assets/models/neon-transit-bench.glb`.
+- **Banc de parc bois et acier** — [City Park and Playground](https://3dassets.dev/assets/city-park-and-playground-park-bench-dfa5e953), licence CC0 : `public/assets/models/slatted-park-bench.glb`.
+- **Abribus vitré** — [Bus Station and City Transit](https://3dassets.dev/assets/bus-station-and-city-transit-platform-shelter-unit-7cbe006a), licence CC0 : `public/assets/models/platform-shelter.glb`.
+- **Station de recyclage** — [Neon Dispatch: Street recycling station](https://3dassets.dev/assets/neon-dispatch-street-recycling-station), licence CC0 : `public/assets/models/recycling-station.glb`.
+
+Ces accessoires sont chargés en arrière-plan et remplacent des objets procéduraux aux dimensions proches. Les versions simples restent visibles si le téléchargement échoue.

@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const traffic = await readFile(new URL('../src/world/TrafficSystem.js', import.meta.url), 'utf8');
+const car = await readFile(new URL('../src/vehicle/CarModel.js', import.meta.url), 'utf8');
+const pedestrians = await readFile(new URL('../src/world/PedestrianSystem.js', import.meta.url), 'utf8');
+
+test('la circulation garde les géométries de feux dans la portée du véhicule et les libère', () => {
+  assert.match(traffic, /const ownGeometries = \[\]/);
+  assert.match(traffic, /ownGeometries\.push\(frontGeo, rearGeo\)/);
+  assert.match(traffic, /ownMaterials, ownGeometries\s*\}/);
+  assert.match(traffic, /car\.ownGeometries\.forEach\(\(geometry\) => geometry\.dispose\(\)\)/);
+  assert.doesNotMatch(traffic, /ownGeometries:\s*\[\s*frontGeo\s*,\s*rearGeo\s*\]/);
+});
+
+test('la voiture de secours utilise des matériaux privatifs pour éviter de détruire les matériaux partagés', () => {
+  assert.match(car, /glassMat=glass\.clone\(\)/);
+  assert.match(car, /darkMat=dark\.clone\(\)/);
+  assert.match(car, /redMat=red\.clone\(\)/);
+  assert.match(car, /whiteMat=white\.clone\(\)/);
+  assert.match(car, /RoundedBoxGeometry\(1\.32,\.09,1\.18,4,\.04\), darkMat/);
+  assert.match(car, /RoundedBoxGeometry\(1\.34,\.05,\.08,3,\.02\), glassMat/);
+});
+
+test('les mannequins instanciés sont ajoutés à la scène stockée par le système', () => {
+  assert.match(pedestrians, /this\.scene = scene|this\.scene=scene/);
+  assert.match(pedestrians, /m\.frustumCulled=false;this\.scene\.add\(m\)/);
+  assert.doesNotMatch(pedestrians, /m\.frustumCulled=false;scene\.add\(m\)/);
+});
+
+const game = await readFile(new URL('../src/core/Game.js', import.meta.url), 'utf8');
+const effects = await readFile(new URL('../src/effects/DriftEffects.js', import.meta.url), 'utf8');
+const world = await readFile(new URL('../src/world/WorldStreamer.js', import.meta.url), 'utf8');
+
+test('la qualité et la ville sont appliquées avant de reconstruire les secteurs', () => {
+  const cityAssignment = game.indexOf('this.city = city;');
+  const worldRebuild = game.indexOf('this.world = new WorldStreamer');
+  assert.ok(cityAssignment >= 0 && worldRebuild > cityAssignment);
+  assert.match(game, /weatherChanged\)\s*\{/);
+  assert.match(game, /weather:\s*this\.weather/);
+});
+
+test('un changement simultané de voiture et de qualité reconstruit aussi le trafic', () => {
+  assert.match(game, /this\.changeCar\(carId, \{ refreshTraffic: !qualityChanged \}\)/);
+  assert.match(game, /if \(qualityChanged\) \{[\s\S]*?this\.traffic\.dispose\(\);[\s\S]*?this\.traffic = new TrafficSystem/);
+});
+
+test('les effets de drift libèrent leurs deux matériaux de particules et leurs textures', () => {
+  assert.match(effects, /this\.smokeMaterial\.dispose\(\)/);
+  assert.match(effects, /this\.sparkMaterial\.dispose\(\)/);
+  assert.match(effects, /this\.texture\.dispose\(\)/);
+});
+
+test('le streamer libère la géométrie et le matériau de pluie', () => {
+  assert.match(world, /this\.scene\.remove\(this\.rain\);\s*this\.rain\.geometry\?\.dispose\(\);\s*this\.rain\.material\?\.dispose\(\)/);
+});

@@ -89,9 +89,9 @@ Depuis le menu, ouvre « Voir le chargement et les erreurs ». Chaque étape don
 
 Le workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) installe les dépendances, lance les vérifications/tests, télécharge les ressources CC0 facultatives, compile avec Vite puis publie uniquement `dist/`.
 
-Le dépôt est `flavien850/slide-district-infinite-city`. Après le premier push, sélectionne **Settings → Pages → GitHub Actions** si GitHub le demande. Le dépôt `elunea-ai` n'a pas été modifié.
+Le dépôt doit exister avant publication. Crée un dépôt public vide `slide-district-infinite-city` dans le compte `flavien850`, envoie les fichiers du projet sur `main`, puis sélectionne **Settings → Pages → GitHub Actions**. Le connecteur GitHub utilisé ici ne propose pas l'API de création d'un dépôt neuf ; le dépôt `elunea-ai` ne doit pas être modifié.
 
-URL après réussite du workflow : `https://flavien850.github.io/slide-district-infinite-city/`.
+URL attendue après publication : `https://flavien850.github.io/slide-district-infinite-city/`.
 
 ## État et limites
 

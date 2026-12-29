@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip } from '../src/vehicle/VehiclePhysics.js';
+
+const run = (input, seconds = 4, surface = {}) => {
+  const s = createVehicleState({ mass: 1320, maxTorque: 470, drive: 'RWD' });
+  const dt = 1 / 120;
+  for (let t = 0; t < seconds; t += dt) { stepVehiclePhysics(s, input, dt, surface); integrateVehiclePosition(s, dt); }
+  return s;
+};
+
+test('la voiture accélère sans produire de valeurs non finies', () => {
+  const s = run({ throttle: 1, steer: 0, brake: 0, handbrake: 0 }, 3);
+  assert.ok(s.speed > 5, `vitesse attendue > 5 m/s, obtenue ${s.speed}`);
+  assert.ok(Number.isFinite(s.rpm));
+  assert.ok(s.wheelOmega.every(Number.isFinite));
+});
+
+test('le burn-out fait patiner les roues arrière', () => {
+  const s = run({ throttle: 1, steer: 0, brake: 0, handbrake: .15 }, 1.25);
+  assert.ok(Math.max(Math.abs(s.wheelSlipRatio[2]), Math.abs(s.wheelSlipRatio[3])) > .08);
+});
+
+test('le frein réduit la vitesse par rapport à une accélération constante', () => {
+  const a = run({ throttle: 1, brake: 0, steer: 0, handbrake: 0 }, 3);
+  const b = createVehicleState({ mass: 1320, maxTorque: 470, drive: 'RWD' });
+  const dt = 1/120;
+  for(let i=0;i<360;i++){stepVehiclePhysics(b,{throttle:1,brake:0,steer:0,handbrake:0},dt,{});integrateVehiclePosition(b,dt);}
+  for(let i=0;i<180;i++){stepVehiclePhysics(b,{throttle:0,brake:1,steer:0,handbrake:0},dt,{});integrateVehiclePosition(b,dt);}
+  assert.ok(b.speed < a.speed);
+});
+
+test('le frein à main relâche principalement l’essieu arrière', () => {
+  const s = createVehicleState({ mass: 1320, maxTorque: 470, drive: 'RWD' });
+  const dt=1/120;
+  for(let i=0;i<240;i++){stepVehiclePhysics(s,{throttle:1,brake:0,steer:.25,handbrake:0},dt,{});integrateVehiclePosition(s,dt);}
+  for(let i=0;i<60;i++){stepVehiclePhysics(s,{throttle:.65,brake:0,steer:.55,handbrake:1},dt,{});integrateVehiclePosition(s,dt);}
+  assert.ok(s.wheelSlipAngle[2] !== 0 || s.wheelSlipRatio[2] !== 0);
+});
+
+test('la direction produit une rotation', () => {
+  const s = run({ throttle: .8, steer: .65, brake: 0, handbrake: 0 }, 3);
+  assert.ok(Math.abs(s.yaw) > .02);
+});
+
+test('une surface mouillée réduit le coefficient d’adhérence', () => {
+  assert.ok(surfaceGrip('rain', 'sport') < surfaceGrip('dry', 'sport'));
+});
+
+test('température et usure des pneus restent dans leurs bornes', () => {
+  const s = run({ throttle: 1, steer: .75, brake: 0, handbrake: .2 }, 8, { wetness: .25 });
+  assert.ok(s.tyreTemperature.every(v => v >= 18 && v <= 155));
+  assert.ok(s.tyreWear.every(v => v >= 0 && v <= 1));
+});

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#071018" />
+  <meta name="description" content="SLIDE DISTRICT — simulateur de drift 3D, ville vivante et garage de préparation." />
+  <title>SLIDE DISTRICT — Infinite City</title>
+  <link rel="stylesheet" href="./src/ui/style.css" />
+  <script>
+    // This tiny inline guard runs before the bundled game module. It can still
+    // report a missing/failed script chunk, unlike diagnostics inside the app.
+    window.__SLIDE_DISTRICT_BOOT__ = { startedAt: Date.now(), errors: [] };
+    window.addEventListener('error', (event) => {
+      const message = event.message || 'Impossible de charger un fichier JavaScript.';
+      window.__SLIDE_DISTRICT_BOOT__.errors.push({ at: new Date().toISOString(), message, file: event.filename || '' });
+      const panel = document.getElementById('boot-failure');
+      if (panel) { panel.hidden = false; panel.textContent = `${message} ${event.filename || ''}`; }
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+      const message = event.reason?.stack || event.reason?.message || String(event.reason || 'Erreur asynchrone');
+      window.__SLIDE_DISTRICT_BOOT__.errors.push({ at: new Date().toISOString(), message });
+      const panel = document.getElementById('boot-failure');
+      if (panel) { panel.hidden = false; panel.textContent = message; }
+    });
+  </script>
+</head>
+<body>
+  <canvas id="game" aria-label="Vue du jeu"></canvas>
+  <div id="loading" class="loading">
+    <div class="loading-card">
+      <div class="loader-mark">SD</div>
+      <div id="loading-title" class="loading-title">SLIDE DISTRICT</div>
+      <div id="loading-msg" class="loading-msg">Initialisation du moteur de jeu local…</div>
+      <div class="loading-progress-row"><span id="loading-current">Démarrage…</span><strong id="load-percent">0%</strong></div>
+      <div class="loading-track"><i id="load-progress-fill"></i></div>
+      <div id="loading-steps" class="loading-steps"></div>
+      <small>Le jeu démarre avec des modèles de secours si un téléchargement externe échoue.</small>
+      <div id="boot-failure" class="boot-failure" hidden></div>
+    </div>
+  </div>
+
+  <aside id="diagnostics-panel" class="diagnostics-panel hidden" aria-live="polite">
+    <header class="diagnostics-header">
+      <div><small>SLIDE DISTRICT · DIAGNOSTIC</small><h2>Chargement & santé du jeu</h2></div>
+      <button id="diagnostics-close" class="close" aria-label="Fermer">✕</button>
+    </header>
+    <div class="diag-summary"><strong id="diag-counts">0/0 prêts</strong><span>Progression</span></div>
+    <div class="diag-progress"><i id="diag-progress-fill"></i></div>
+    <div id="diag-stages" class="diag-stages"></div>
+    <div class="diag-events-heading"><b>Journal technique</b><span>Les erreurs et replis sont listés ici.</span></div>
+    <div id="diag-events" class="diag-events"></div>
+    <div class="diag-buttons"><button id="diagnostics-export">Exporter le rapport</button><button id="diagnostics-retry">Recharger le jeu</button></div>
+  </aside>
+
+  <main id="main-menu" class="overlay">
+    <div class="menu-card">
+      <div class="brand"><span class="brand-icon">S</span><div><b>SLIDE DISTRICT</b><small>INFINITE CITY · DRIFT CULTURE</small></div></div>
+      <p class="eyebrow">TON ASPHALTE. TES RÈGLES.</p>
+      <h1>La ville<br><em>t'appartient.</em></h1>
+      <p class="intro">Une ville 3D en grille ouverte, des voitures détaillées, des pneus simulés séparément et un monde chargé autour de toi.</p>
+      <div class="menu-grid">
+        <label>Ville<select id="city-select"><option value="tokyo">Tokyo — Shinjuku</option><option value="paris">Paris — Rive droite</option><option value="la">Los Angeles — Downtown</option><option value="alps">Alpine Pass — vallée</option></select></label>
+        <label>Mode<select id="mode-select"><option value="free">Monde ouvert</option><option value="drift">Zone de drift</option><option value="circuit">Circuit urbain</option></select></label>
+        <label>Moment<select id="time-select"><option value="cycle">Cycle jour / nuit</option><option value="day">Jour</option><option value="sunset">Coucher de soleil</option><option value="night">Nuit</option></select></label>
+        <label>Météo<select id="weather-select"><option value="auto">Dynamique</option><option value="dry">Sec</option><option value="rain">Pluie</option></select></label>
+        <label>Voiture<select id="car-select"><option value="sports">Sportive — coupé central</option><option value="hatch">Compacte sportive</option><option value="sedan">Berline premium</option><option value="gt">Coupé grand tourisme</option><option value="sportSedan">Berline sportive</option><option value="suv">SUV coupé</option><option value="convertible">Cabriolet sportif</option></select></label>
+        <label>Qualité graphique<select id="quality-select"><option value="auto">Auto (Chromebook conseillé)</option><option value="low">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevée</option></select></label>
+        <label>Peinture<input id="paint-select" type="color" value="#16b9c9" /></label>
+      </div>
+      <button id="start-game" class="primary">PRENDRE LE VOLANT <span>→</span></button>
+      <div class="menu-foot"><span>PC · MANETTE · TACTILE</span><span>3D · SECTEURS PROGRESSIFS</span><span id="gpu-label">Détection graphique…</span></div>
+      <button id="diagnostics-open-menu" class="diagnostics-link">VOIR LE CHARGEMENT ET LES ERREURS ↗</button>
+    </div>
+  </main>
+
+  <section id="hud" class="hud hidden">
+    <div class="hud-brand"><span class="brand-icon">S</span><div><b>SLIDE DISTRICT</b><small id="location-label">TOKYO · SHINJUKU</small></div></div>
+    <div class="hud-top"><span id="clock-label">14:30</span><span id="weather-label">SEC</span><span id="quality-label">AUTO</span></div>
+    <div class="drift-card"><small>SCORE DE DRIFT</small><strong id="score-label">000 000</strong><b id="combo-label">COMBO ×1.0</b><div class="statline">ANGLE <span id="angle-label">0°</span></div><div class="statline">PNEUS <span id="tyre-label">FROIDS</span></div><div class="statline">ÉTAT VOITURE <span id="damage-label">100%</span></div><div class="condition-track"><i id="damage-fill"></i></div></div>
+    <div class="speed-card"><small>VITESSE</small><div class="speed-number"><span id="speed-label">000</span><i>KM/H</i></div><div class="rpm-bar"><span id="rpm-label">950 RPM</span><span id="gear-label">N</span></div><div class="rpm-track"><i id="rpm-fill"></i></div></div>
+    <div class="hud-bottom-left">Z / ↑ ACCÉLÉRER · S / ↓ FREINER<br>Q / ← GAUCHE · D / → DROITE<br>ESPACE FREIN À MAIN · R REPLACER<br>F PHARES · ÉCHAP PAUSE</div>
+    <div class="hud-actions"><button id="garage-open">GARAGE</button><button id="map-open">CARTE</button><button id="lights-toggle">PHARES ON</button><button id="diagnostics-open-hud">DIAGNOSTIC</button><button id="pause-open">PAUSE</button></div>
+    <div id="touch-controls" class="touch-controls" aria-label="Commandes tactiles">
+      <div class="touch-steering"><button data-control="left" aria-label="Tourner à gauche">◀</button><button data-control="right" aria-label="Tourner à droite">▶</button></div>
+      <div class="touch-pedals"><button data-control="handbrake" aria-label="Frein à main">FAM</button><button data-control="brake" aria-label="Freiner">FREIN</button><button data-control="throttle" aria-label="Accélérer">GAZ</button></div>
+    </div>
+    <div id="toast" class="toast"></div>
+    <div id="minimap" class="minimap"><canvas id="map-canvas" width="180" height="180"></canvas></div>
+  </section>
+
+  <section id="garage" class="dialog hidden"><div class="dialog-card"><header><div><small>SLIDE DISTRICT · CUSTOM SHOP</small><h2>Garage & réglages</h2></div><button class="close" data-close="garage">✕</button></header>
+    <div class="garage-layout"><div class="car-preview"><div class="preview-ring"></div><div class="preview-label">MODÈLE 3D EN DIRECT</div></div><div class="garage-controls">
+      <label>Voiture<select id="garage-car"><option value="sports">Sportive — coupé central</option><option value="hatch">Compacte sportive</option><option value="sedan">Berline premium</option><option value="gt">Coupé grand tourisme</option><option value="sportSedan">Berline sportive</option><option value="suv">SUV coupé</option><option value="convertible">Cabriolet sportif</option></select></label>
+      <label>Peinture<input id="garage-paint" type="color" value="#16b9c9" /></label>
+      <label>Puissance moteur <output id="power-out">100%</output><input id="power-tune" type="range" min="70" max="150" value="100" /></label>
+      <label>Adhérence pneus <output id="grip-out">100%</output><input id="grip-tune" type="range" min="70" max="130" value="100" /></label>
+      <label>Blocage différentiel <output id="diff-out">65%</output><input id="diff-tune" type="range" min="0" max="100" value="65" /></label>
+      <label>Suspension <output id="susp-out">50%</output><input id="susp-tune" type="range" min="0" max="100" value="50" /></label>
+      <div class="garage-condition"><span>ÉTAT DU VÉHICULE</span><strong id="garage-condition-label">100%</strong></div>
+      <button id="garage-repair" class="secondary" disabled>RÉPARER LE VÉHICULE</button>
+      <button id="garage-save" class="primary">APPLIQUER LES RÉGLAGES</button>
+    </div></div></div></section>
+
+  <section id="map-dialog" class="dialog hidden"><div class="dialog-card"><header><div><small>SLIDE DISTRICT · EXPLORATION</small><h2>Carte de la ville</h2></div><button class="close" data-close="map-dialog">✕</button></header><p>La ville est générée en secteurs autour de ta voiture. Le monde continue dans les quatre directions.</p><div class="map-large"><canvas id="map-large-canvas" width="720" height="480"></canvas></div></div></section>
+
+  <section id="pause" class="dialog hidden"><div class="dialog-card pause-card"><small>SLIDE DISTRICT</small><h2>Pause</h2><p>La simulation et la circulation sont suspendues.</p><button id="resume-game" class="primary">REPRENDRE</button><button id="back-menu" class="secondary">RETOUR AU MENU</button></div></section>
+  <div id="crosshair" class="crosshair hidden"></div>
+  <div id="error-panel" class="error-panel hidden"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

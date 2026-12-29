@@ -1,0 +1,57 @@
+import { readdir, readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+
+const roots = ['src', 'scripts', 'tests'];
+const files = [];
+async function walk(dir) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) await walk(full);
+    else if (entry.isFile() && /\.(?:js|mjs)$/.test(full)) files.push(full);
+  }
+}
+for (const root of roots) await walk(root);
+let failed = false;
+for (const file of files) {
+  const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+  if (result.status !== 0) {
+    failed = true;
+    process.stderr.write(`\n[ERREUR] ${file}\n${result.stderr || result.stdout}`);
+  }
+}
+
+const html = await readFile('index.html', 'utf8');
+if (!html.includes('./src/main.js') || !html.includes('diagnostics-panel') || !html.includes('loading-steps')) {
+  failed = true;
+  console.error('[ERREUR] index.html : entrée du jeu ou panneau de diagnostic absent.');
+}
+const world = await readFile('src/world/WorldStreamer.js', 'utf8');
+const game = await readFile('src/core/Game.js', 'utf8');
+const damage = await readFile('src/vehicle/VehicleDamage.js', 'utf8');
+const car = await readFile('src/vehicle/CarModel.js', 'utf8');
+const installer = await readFile('scripts/download-assets.mjs', 'utf8');
+const traffic = await readFile('src/world/TrafficSystem.js', 'utf8');
+const assets = JSON.parse(await readFile('assets.json', 'utf8'));
+
+const requiredChecks = [
+  [world.includes('async prepareInitialArea(') && game.includes('prepareInitialArea('), 'préparation de la zone de départ'],
+  [damage.includes('applyImpactDamage') && car.includes('applyDamage(impact)') && car.includes('repairDamage()'), 'système de dégâts et réparations'],
+  [installer.includes('construction-kit.glb'), 'kit de chantier local'],
+  [installer.includes('extractZipEntries') && installer.includes('Asphalt030_1K_NormalGL.jpg'), 'extraction des trois cartes PBR photogrammétriques'],
+  [world.includes('loadPhotogrammetryRoad') && world.includes('pbr-asphalt-photogrammetry'), 'chargement asphalte PBR avec secours'],
+  [world.includes('addRoadSurfaceDetails') && world.includes('volumetric-street-light-beams'), 'détails routiers et éclairage volumétrique'],
+  [world.includes('japanese-bookshop') && world.includes('japanese-external-staircase'), 'props de rue japonais détaillés'],
+  [traffic.includes('city-transit-bus.glb') && traffic.includes('yellow-taxi-cab.glb') && traffic.includes('electric-delivery-van.glb') && traffic.includes('blue-sport-bike.glb'), 'trafic varié'],
+  [traffic.includes('cdn.3dassets.dev/assets/20030/v1/model.glb') && !traffic.includes('mint.gg'), 'sources de modèles trafic contrôlées'],
+  [!installer.includes('mint.gg') && !world.includes('mint.gg') && !traffic.includes('mint.gg'), 'absence de liens de téléchargement non vérifiés'],
+  [assets.cars?.length >= 7 && assets.buildings?.length >= 1 && assets.street_props?.length >= 2, 'catalogue 3D organisé'],
+  [assets.environment?.some((item) => item.id === 'asphalt030-photogrammetry' && item.license === 'CC0-1.0'), 'catalogue PBR photogrammétrique CC0'],
+  [assets.surfaces?.length >= 5 && assets.surfaces.every((item) => item.license === 'CC0-1.0'), 'cinq nouvelles séries PBR CC0'],
+  [assets.buildings?.some((item) => item.id === 'japanese-school-street') && assets.street_props?.some((item) => item.id === 'izakaya-alley'), 'scènes urbaines Tokyo CC0'],
+];
+for (const [ok, label] of requiredChecks) {
+  if (!ok) { failed = true; console.error(`[ERREUR] ${label} : vérification échouée.`); }
+}
+if (failed) process.exit(1);
+console.log(`Contrôle source réussi : ${files.length} fichiers JavaScript/MJS vérifiés, HTML, ressources, tests et manifestes valides.`);

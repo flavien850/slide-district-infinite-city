@@ -1,0 +1,924 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clamp, hash2, seeded } from '../utils/math.js';
+import { PedestrianSystem } from './PedestrianSystem.js';
+import { resolveAABBCollision } from './Collision.js';
+import { createPBRTextures } from './PBRTextures.js';
+import { loadGLTFWithStatus } from '../core/AssetLoading.js';
+import { loadDiagnostics } from '../core/LoadDiagnostics.js';
+
+const CHUNK = 120;
+const CITY = {
+  tokyo: { label: 'TOKYO · SHINJUKU', height: [24, 76], mats: [0x273440, 0x3e4a55, 0x5b4b42, 0x344653], neon: 0x20d8ef, style: 'glass', tree: 0x315e4d },
+  paris: { label: 'PARIS · RIVE DROITE', height: [14, 42], mats: [0xc1ab8c, 0x9d8c78, 0xd0c1a8, 0x7d7770], neon: 0xf0b875, style: 'stone', tree: 0x476947 },
+  la: { label: 'LOS ANGELES · DOWNTOWN', height: [12, 38], mats: [0x9b8068, 0x8c9498, 0xb5a58b, 0x565e66], neon: 0xff8a55, style: 'concrete', tree: 0x4c754b },
+  alps: { label: 'ALPINE PASS · VALLÉE', height: [9, 28], mats: [0x847b71, 0x9d9587, 0x6d7777, 0xa59a84], neon: 0xffdf8a, style: 'stone', tree: 0x31553b },
+};
+
+function makeSoftTexture() {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.25, 'rgba(220,230,240,0.38)'); g.addColorStop(1, 'rgba(180,195,210,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(canvas);
+}
+
+export class WorldStreamer {
+  constructor(scene, { city = 'tokyo', quality, weather = 'dry', diagnostics = loadDiagnostics } = {}) {
+    this.scene = scene;
+    this.diagnostics = diagnostics; this.city = city; this.profile = quality; this.weather = weather;
+    this.chunks = new Map(); this.colliders = []; this.lastCenter = null; this.disposed = false;
+    this.makeMaterials();
+    this.buildSharedGeometries();
+    this.externalPbrTextures = [];
+    this.loadPhotogrammetryRoad();
+    this.loadAdditionalPhotogrammetry();
+    this.pedestrians = new PedestrianSystem(scene, Math.min(quality.pedestrians, 22));
+    this.softTexture = makeSoftTexture();
+    this.rain = this.createRain();
+    this.rain.visible = weather === 'rain';
+    this.assetLoader = new GLTFLoader();
+    this.detailTemplates = new Map();
+    this.loadConstructionAsset();
+    this.loadDetailedWorldAssets();
+  }
+
+  makeMaterials() {
+    const mapSize = this.profile.name === 'ÉLEVÉ' ? 768 : this.profile.name === 'ÉCONOMIE' ? 256 : 512;
+    const asphalt = createPBRTextures('asphalt', [5, 5], mapSize);
+    const concrete = createPBRTextures('concrete', [3, 3], mapSize);
+    const brick = createPBRTextures('brick', [4, 3], mapSize);
+    const sidewalk = createPBRTextures('sidewalk', [8, 8], mapSize);
+    const metal = createPBRTextures('metal', [2, 2], mapSize);
+    const asphaltAlt = createPBRTextures('asphalt', [5, 5], mapSize);
+    const constructionGround = createPBRTextures('concrete', [7, 7], mapSize);
+    this.pbrMaps = [asphalt, concrete, brick, sidewalk, metal, asphaltAlt, constructionGround];
+    this.materials = {
+      asphalt: new THREE.MeshPhysicalMaterial({ map: asphalt.map, normalMap: asphalt.normalMap, roughnessMap: asphalt.roughnessMap, roughness: this.weather === 'rain' ? 0.28 : 0.88, metalness: this.weather === 'rain' ? 0.16 : 0.02, clearcoat: this.weather === 'rain' ? 0.85 : 0.12, clearcoatRoughness: this.weather === 'rain' ? 0.12 : 0.55 }),
+      asphaltAlt: new THREE.MeshPhysicalMaterial({ map: asphaltAlt.map, normalMap: asphaltAlt.normalMap, roughnessMap: asphaltAlt.roughnessMap, roughness: this.weather === 'rain' ? 0.25 : 0.84, metalness: this.weather === 'rain' ? 0.18 : 0.025, clearcoat: this.weather === 'rain' ? 0.88 : 0.16, clearcoatRoughness: this.weather === 'rain' ? 0.1 : 0.48 }),
+      concrete: new THREE.MeshStandardMaterial({ map: concrete.map, normalMap: concrete.normalMap, roughnessMap: concrete.roughnessMap, roughness: 0.88 }),
+      brick: new THREE.MeshStandardMaterial({ map: brick.map, normalMap: brick.normalMap, roughnessMap: brick.roughnessMap, roughness: 0.9 }),
+      sidewalk: new THREE.MeshStandardMaterial({ map: sidewalk.map, normalMap: sidewalk.normalMap, roughnessMap: sidewalk.roughnessMap, roughness: 0.92 }),
+      metal: new THREE.MeshStandardMaterial({ map: metal.map, normalMap: metal.normalMap, roughnessMap: metal.roughnessMap, metalness: 0.72, roughness: 0.32 }),
+      glass: new THREE.MeshPhysicalMaterial({ color: 0x182b39, metalness: 0.55, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.5 }),
+      windowLit: new THREE.MeshStandardMaterial({ color: 0xffdfaa, emissive: 0xffb95b, emissiveIntensity: 0.35, roughness: 0.48 }),
+      windowDark: new THREE.MeshStandardMaterial({ color: 0x263e50, metalness: 0.58, roughness: 0.18 }),
+      whiteLine: new THREE.MeshStandardMaterial({ color: 0xe9e5d7, roughness: 0.9 }),
+      yellowLine: new THREE.MeshStandardMaterial({ color: 0xe5b74d, roughness: 0.9 }),
+      curb: new THREE.MeshStandardMaterial({ color: 0xaaa99f, roughness: 0.95 }),
+      black: new THREE.MeshStandardMaterial({ color: 0x171b1e, roughness: 0.75 }),
+      foliage: new THREE.MeshStandardMaterial({ color: 0x3e6945, roughness: 0.9 }),
+      trunk: new THREE.MeshStandardMaterial({ color: 0x564134, roughness: 1 }),
+      red: new THREE.MeshStandardMaterial({ color: 0xd9452d, roughness: 0.62 }),
+      construction: new THREE.MeshStandardMaterial({ color: 0xf3a62d, roughness: 0.72 }),
+      puddle: new THREE.MeshPhysicalMaterial({ color: 0x9db8c8, roughness: 0.075, metalness: 0.28, clearcoat: 1, clearcoatRoughness: 0.035, transparent: true, opacity: this.weather === 'rain' ? 0.68 : 0.0, depthWrite: false, side: THREE.DoubleSide }),
+      roadPatch: new THREE.MeshStandardMaterial({ color: 0x252a2d, roughness: 0.96, polygonOffset: true, polygonOffsetFactor: -1 }),
+      constructionGround: new THREE.MeshStandardMaterial({ map: constructionGround.map, normalMap: constructionGround.normalMap, roughnessMap: constructionGround.roughnessMap, roughness: 0.94 }),
+      manhole: new THREE.MeshStandardMaterial({ color: 0x4c555a, metalness: 0.82, roughness: 0.58 }),
+      manholeInset: new THREE.MeshStandardMaterial({ color: 0x23292d, metalness: 0.35, roughness: 0.86 }),
+      roadCrack: new THREE.LineBasicMaterial({ color: 0x202426, transparent: true, opacity: 0.62 }),
+      volumetric: new THREE.MeshBasicMaterial({ color: 0xffd7a1, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
+    };
+  }
+
+  async loadPhotogrammetrySet({ id, label, base, material, repeat = [4, 4], normalScale = 1, timeoutMs = 6500 }) {
+    const loader = new THREE.TextureLoader();
+    const loadTexture = (url) => new Promise((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        reject(new Error(`Délai dépassé après ${Math.round(timeoutMs / 1000)} s`));
+      }, timeoutMs);
+      loader.load(url, (texture) => {
+        if (settled) { texture.dispose(); return; }
+        settled = true; clearTimeout(timer); resolve(texture);
+      }, undefined, (error) => {
+        if (settled) return;
+        settled = true; clearTimeout(timer);
+        reject(error instanceof Error ? error : new Error('Texture inaccessible'));
+      });
+    });
+
+    this.diagnostics.start(id, label, 'Chargement des cartes couleur, normale et rugosité locales ; le matériau procédural reste actif.');
+    const loaded = [];
+    try {
+      const results = await Promise.allSettled([
+        loadTexture(`${base}Color.jpg`),
+        loadTexture(`${base}NormalGL.jpg`),
+        loadTexture(`${base}Roughness.jpg`),
+      ]);
+      for (const result of results) if (result.status === 'fulfilled') loaded.push(result.value);
+      const failed = results.find((result) => result.status === 'rejected');
+      if (failed) throw failed.reason;
+      const [color, normal, roughness] = results.map((result) => result.value);
+      if (this.disposed) { loaded.forEach((texture) => texture.dispose()); return false; }
+      for (const texture of [color, normal, roughness]) {
+        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(repeat[0], repeat[1]);
+        texture.anisotropy = 4;
+        texture.generateMipmaps = true;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+      }
+      color.colorSpace = THREE.SRGBColorSpace;
+      normal.colorSpace = THREE.NoColorSpace;
+      roughness.colorSpace = THREE.NoColorSpace;
+      material.map = color;
+      material.normalMap = normal;
+      material.roughnessMap = roughness;
+      material.normalScale?.set(normalScale, normalScale);
+      material.needsUpdate = true;
+      this.externalPbrTextures.push(...loaded);
+      this.diagnostics.done(id, label, 'Trois cartes photogrammétriques 1K appliquées au matériau 3D.');
+      return true;
+    } catch (error) {
+      loaded.forEach((texture) => texture.dispose());
+      if (!this.disposed) this.diagnostics.fallback(id, label, `Textures locales absentes ou illisibles (${error.message}). Le matériau procédural reste actif.`);
+      return false;
+    }
+  }
+
+  loadPhotogrammetryRoad() {
+    const base = `${import.meta.env.BASE_URL}assets/pbr/asphalt/Asphalt030_1K_`;
+    return this.loadPhotogrammetrySet({
+      id: 'pbr-asphalt-photogrammetry',
+      label: 'Asphalte principal photogrammétrique 1K',
+      base,
+      material: this.materials.asphalt,
+      repeat: [54.5, 10],
+      normalScale: 0.62,
+    });
+  }
+
+  async loadAdditionalPhotogrammetry() {
+    const root = `${import.meta.env.BASE_URL}assets/pbr/`;
+    const surfaces = [
+      { id: 'pbr-asphalt-alternate', label: 'Asphalte granuleux photogrammétrique', base: `${root}asphalt/Asphalt033_1K_`, material: this.materials.asphaltAlt, repeat: [54.5, 10], normalScale: 0.72 },
+      { id: 'pbr-concrete-photogrammetry', label: 'Béton urbain photogrammétrique', base: `${root}concrete/Concrete047A_1K_`, material: this.materials.concrete, repeat: [5, 5], normalScale: 0.82 },
+      { id: 'pbr-brick-photogrammetry', label: 'Briques de façade photogrammétriques', base: `${root}brick/Bricks105_1K_`, material: this.materials.brick, repeat: [6, 8], normalScale: 0.88 },
+      { id: 'pbr-construction-ground', label: 'Gravats et terre de chantier photogrammétriques', base: `${root}ground/Ground107_1K_`, material: this.materials.constructionGround, repeat: [8, 8], normalScale: 0.9 },
+      { id: 'pbr-asphalt-damage', label: 'Enrobé fissuré pour réparations de chaussée', base: `${root}asphalt-damage/AsphaltDamage001_1K_`, material: this.materials.roadPatch, repeat: [3, 2], normalScale: 1.0 },
+    ];
+    for (let offset = 0; offset < surfaces.length; offset += 2) {
+      if (this.disposed) return;
+      await Promise.allSettled(surfaces.slice(offset, offset + 2).map((surface) => this.loadPhotogrammetrySet(surface)));
+      // Let the browser render and release decoded maps before the next pair.
+      await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    }
+  }
+
+  buildSharedGeometries() {
+    const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+    this.geos = {
+      road: box(CHUNK, 0.15, 22), sidewalkX: box(CHUNK, 0.28, 5), sidewalkZ: box(5, 0.28, CHUNK),
+      laneX: box(4.2, 0.018, 0.13), laneZ: box(0.13, 0.018, 4.2),
+      curbX: box(CHUNK, 0.42, 0.35), curbZ: box(0.35, 0.42, CHUNK),
+      building: box(1, 1, 1), window: box(1.16, 1.32, 0.08), windowSide: box(0.08, 1.32, 1.16),
+      ledgeX: box(1.45, 0.12, 0.24), ledgeZ: box(0.24, 0.12, 1.45),
+      ac: box(0.95, 0.62, 0.55), roofBox: box(2.4, 1.2, 2.0),
+      treeTrunk: new THREE.CylinderGeometry(0.18, 0.25, 3.2, 8), treeCrown: new THREE.IcosahedronGeometry(1.45, 1),
+      lampPole: new THREE.CylinderGeometry(0.065, 0.095, 7.3, 8), lampHead: new THREE.BoxGeometry(0.5, 0.18, 0.85),
+      lampGlow: new THREE.SphereGeometry(0.16, 8, 6), bollard: new THREE.CylinderGeometry(0.12, 0.15, 0.85, 8),
+      crosswalk: box(1.4, 0.022, 5.3), drain: box(1.3, 0.025, 0.28),
+      barrier: box(2.4, 1.15, 0.65), cone: new THREE.ConeGeometry(0.22, 0.65, 12),
+      puddle: new THREE.CircleGeometry(1, 24), manhole: new THREE.CircleGeometry(0.48, 24), manholeRing: new THREE.TorusGeometry(0.46, 0.045, 6, 28), patch: new THREE.CircleGeometry(1, 18), lampBeam: new THREE.ConeGeometry(1.05, 7.6, 12, 1, true),
+      trafficPole: new THREE.CylinderGeometry(0.07, 0.09, 4.7, 8), trafficBox: box(0.46, 1.05, 0.38),
+      carBody: box(1.75, 0.62, 3.8), carCabin: box(1.48, 0.72, 1.75), tire: new THREE.CylinderGeometry(0.38, 0.38, 0.28, 20),
+    };
+  }
+
+  chunkKey(x, z) { return `${x},${z}`; }
+
+  chunkTargets(cx, cz) {
+    const radius = this.profile.far > 450 ? 2 : 1;
+    const targets = [];
+    for (let dz = -radius; dz <= radius; dz++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        targets.push({ gx: cx + dx, gz: cz + dz, distance: dx * dx + dz * dz });
+      }
+    }
+    // Centre-first order means the next playable road segment is always built first.
+    return targets.sort((a, b) => a.distance - b.distance);
+  }
+
+  scheduleChunks(cx, cz) {
+    const targets = this.chunkTargets(cx, cz);
+    const wanted = new Set(targets.map(({ gx, gz }) => this.chunkKey(gx, gz)));
+    for (const [key, chunk] of this.chunks) {
+      if (!wanted.has(key)) {
+        this.disposeChunk(chunk);
+        this.chunks.delete(key);
+      }
+    }
+    this.pendingChunkJobs = targets.filter(({ gx, gz }) => !this.chunks.has(this.chunkKey(gx, gz)));
+    this.pendingChunkCenter = { x: cx, z: cz };
+    this.rebuildColliders();
+    return targets.length;
+  }
+
+  processChunkQueue(maxChunks = 1) {
+    if (this.disposed || !this.pendingChunkJobs?.length) return 0;
+    let built = 0;
+    while (built < maxChunks && this.pendingChunkJobs.length) {
+      const { gx, gz } = this.pendingChunkJobs.shift();
+      const key = this.chunkKey(gx, gz);
+      if (this.chunks.has(key)) continue;
+      const chunk = this.createChunk(gx, gz);
+      this.chunks.set(key, chunk);
+      this.colliders.push(...chunk.colliders);
+      built++;
+    }
+    return built;
+  }
+
+  updateAround(x, z) {
+    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+    if (this.lastCenter && this.lastCenter.x === cx && this.lastCenter.z === cz) return;
+    this.lastCenter = { x: cx, z: cz };
+    this.scheduleChunks(cx, cz);
+  }
+
+  async prepareInitialArea(x, z, onProgress = () => {}) {
+    if (this.disposed) throw new Error('La ville a été détruite avant la fin du chargement.');
+    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+    this.lastCenter = { x: cx, z: cz };
+    const total = this.scheduleChunks(cx, cz);
+    let completed = this.chunks.size;
+    onProgress(completed, total);
+    while (this.pendingChunkJobs.length) {
+      if (this.disposed) throw new Error('Chargement de la ville annulé.');
+      this.processChunkQueue(1);
+      completed = this.chunks.size;
+      onProgress(Math.min(completed, total), total);
+      // Yield to the browser between sectors so the progress display can paint
+      // and the tab does not freeze while the city is generated.
+      await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    }
+    this.rebuildColliders();
+    onProgress(total, total);
+    return this.chunks.size;
+  }
+
+  createChunk(gx, gz) {
+    const group = new THREE.Group(); group.name = `city-sector-${gx}-${gz}`;
+    group.position.set(gx * CHUNK, 0, gz * CHUNK); this.scene.add(group);
+    const rnd = seeded((gx * 73856093) ^ (gz * 19349663) ^ 0x9e3779b9);
+    const props = { colliders: [], group, gx, gz, seed: rnd() };
+    const addMesh = (geo, mat, pos, scale, cast = false, receive = true) => {
+      const m = new THREE.Mesh(geo, mat); m.position.set(...pos); if (scale) m.scale.set(...scale); m.castShadow = cast; m.receiveShadow = receive; group.add(m); return m;
+    };
+    // Two perpendicular asphalt corridors form an endless, navigable city grid.
+    // Alternate two independently scanned PBR surfaces to avoid a repeated single-texture look.
+    const asphaltMaterial = Math.abs(gx * 17 + gz * 13) % 4 === 0 ? this.materials.asphaltAlt : this.materials.asphalt;
+    addMesh(this.geos.road, asphaltMaterial, [0, -0.07, 0], [1, 1, 1], false, true);
+    const roadZ = new THREE.Mesh(this.geos.road, asphaltMaterial); roadZ.rotation.y = Math.PI / 2; roadZ.position.set(0, -0.07, 0); roadZ.receiveShadow = true; group.add(roadZ);
+    for (const side of [-1, 1]) {
+      addMesh(this.geos.sidewalkX, this.materials.sidewalk, [0, 0.02, side * 14.5], null, false, true);
+      const sZ = new THREE.Mesh(this.geos.sidewalkZ, this.materials.sidewalk); sZ.position.set(side * 14.5, 0.02, 0); sZ.receiveShadow = true; group.add(sZ);
+      const curbX = addMesh(this.geos.curbX, this.materials.curb, [0, 0.12, side * 12.05], null, false, true);
+      const curbZ = new THREE.Mesh(this.geos.curbZ, this.materials.curb); curbZ.position.set(side * 12.05, 0.12, 0); group.add(curbZ);
+    }
+    // Double yellow centre lines and dashed lane dividers.
+    const lineX = new THREE.InstancedMesh(this.geos.laneX, this.materials.yellowLine, 2);
+    const lineZ = new THREE.InstancedMesh(this.geos.laneZ, this.materials.yellowLine, 2);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < 2; i++) { dummy.position.set(0, 0.018, (i - 0.5) * 0.34); dummy.updateMatrix(); lineX.setMatrixAt(i, dummy.matrix); dummy.position.set((i - 0.5) * 0.34, 0.018, 0); dummy.updateMatrix(); lineZ.setMatrixAt(i, dummy.matrix); }
+    group.add(lineX, lineZ);
+    const dashedX = [], dashedZ = [];
+    for (let p = -54; p <= 54; p += 12) { if (Math.abs(p) < 14) continue; dashedX.push([p, 0.025, -5.15]); dashedZ.push([-5.15, 0.025, p]); }
+    const dx = new THREE.InstancedMesh(this.geos.laneX, this.materials.whiteLine, dashedX.length);
+    const dz = new THREE.InstancedMesh(this.geos.laneZ, this.materials.whiteLine, dashedZ.length);
+    dashedX.forEach((v, i) => { dummy.position.set(...v); dummy.updateMatrix(); dx.setMatrixAt(i, dummy.matrix); });
+    dashedZ.forEach((v, i) => { dummy.position.set(...v); dummy.updateMatrix(); dz.setMatrixAt(i, dummy.matrix); }); group.add(dx, dz);
+    // Crosswalks, drainage channels and manholes around the intersection.
+    const stripes = [];
+    for (const sign of [-1, 1]) for (let i = 0; i < 7; i++) {
+      const off = 14 + i * 1.9;
+      stripes.push([sign * off, 0.026, -7.7], [sign * off, 0.026, 7.7], [-7.7, 0.026, sign * off], [7.7, 0.026, sign * off]);
+    }
+    const cross = new THREE.InstancedMesh(this.geos.crosswalk, this.materials.whiteLine, stripes.length);
+    stripes.forEach((v, i) => { dummy.position.set(...v); dummy.rotation.y = i % 4 >= 2 ? Math.PI / 2 : 0; dummy.updateMatrix(); cross.setMatrixAt(i, dummy.matrix); }); group.add(cross);
+    const drainMat = this.materials.metal;
+    for (const sign of [-1, 1]) {
+      const d = addMesh(this.geos.drain, drainMat, [sign * 10.7, 0.03, -24], null, false, true); d.rotation.y = sign * 0.01;
+      const d2 = addMesh(this.geos.drain, drainMat, [-24, 0.03, sign * 10.7], null, false, true); d2.rotation.y = Math.PI / 2;
+    }
+    // Four substantial building footprints per sector. Architecture is procedural but uses real PBR maps.
+    this.addRoadSurfaceDetails(props, rnd);
+    this.addBuildings(props, rnd);
+    this.addStreetFurniture(props, rnd);
+    this.addConstruction(props, rnd);
+    this.addParkedCars(props, rnd);
+    this.addTrafficSignals(props, rnd);
+    this.applyDetailedAssetsToChunk(props);
+    return props;
+  }
+
+  async loadConstructionAsset() {
+    const candidates = [
+      { url: `${import.meta.env.BASE_URL}assets/models/construction-kit.glb`, id: 'construction-kit-local', label: 'Kit de chantier local', timeoutMs: 6500 },
+      { url: 'https://cdn.3dassets.dev/assets/35706/v1/model.glb', id: 'construction-kit-online', label: 'Kit de chantier en ligne', timeoutMs: 12000 },
+    ];
+    for (const candidate of candidates) {
+      const gltf = await loadGLTFWithStatus(this.assetLoader, candidate.url, candidate.id, candidate.label, { timeoutMs: candidate.timeoutMs });
+      if (!gltf) continue;
+      if (this.disposed) { this.disposeAssetScene(gltf.scene); return; }
+      this.constructionTemplate = gltf.scene;
+      this.chunks.forEach((chunk) => this.applyConstructionAsset(chunk));
+      this.diagnostics.done('construction-details', 'Détails de chantier', `Kit 3D installé depuis ${candidate.label}.`);
+      return;
+    }
+    this.diagnostics.fallback('construction-details', 'Détails de chantier', 'Kit 3D local et distant indisponibles ; barrières, cônes et rampes procéduraux conservés.');
+  }
+
+  applyConstructionAsset(chunk) {
+    const site = chunk.constructionSite;
+    if (!this.constructionTemplate || !site || site.assetApplied) return;
+    site.fallbackGroup.parent?.remove(site.fallbackGroup);
+    const detailed = new THREE.Group();
+    detailed.name = 'construction-props-cc0';
+    // Each imported kit contains a moulded barrier, three reflective cones and a bollard.
+    for (let i = 0; i < 4; i++) {
+      const kit = this.constructionTemplate.clone(true);
+      kit.position.set(site.bx - 9.5 + i * 5.3, 0, site.bz + 11.6);
+      kit.rotation.y = Math.PI;
+      kit.scale.setScalar(0.94);
+      kit.traverse((object) => {
+        if (object.isMesh) {
+          object.castShadow = false;
+          object.receiveShadow = true;
+          object.frustumCulled = true;
+          object.userData.assetShared = true;
+        }
+      });
+      detailed.add(kit);
+    }
+    chunk.group.add(detailed);
+    site.assetGroup = detailed;
+    site.assetApplied = true;
+  }
+
+  disposeAssetScene(root) {
+    root?.traverse((object) => {
+      if (!object.isMesh) return;
+      object.geometry?.dispose();
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      materials.forEach((material) => {
+        if (!material) return;
+        for (const key of ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap']) material[key]?.dispose();
+        material.dispose();
+      });
+    });
+  }
+
+  async loadDetailedWorldAssets() {
+    const assets = [
+      { id: 'japanese-bookshop', file: 'japanese-bookshop.glb', url: 'https://cdn.3dassets.dev/assets/30058/v1/model.glb', label: 'Vitrine de librairie japonaise CC0' },
+      { id: 'japanese-external-staircase', file: 'japanese-external-staircase.glb', url: 'https://cdn.3dassets.dev/assets/36413/v1/model.glb', label: 'Escalier extérieur japonais CC0' },
+      { id: 'modern-led-street-light', file: 'modern-led-street-light.glb', url: 'https://cdn.3dassets.dev/assets/28261/v1/model.glb', label: 'Lampadaire urbain détaillé CC0' },
+      { id: 'realistic-black-car', file: 'realistic-black-car.glb', url: 'https://cdn.3dassets.dev/assets/32514/v1/model.glb', label: 'Berline sportive stationnée CC0' },
+      { id: 'japanese-school-street', file: 'japanese-school-street.glb', url: 'https://cdn.3dassets.dev/assets/30098/v1/model.glb', label: 'École et rue commerçante japonaise CC0 · 56k triangles' },
+      { id: 'izakaya-alley', file: 'izakaya-alley.glb', url: 'https://cdn.3dassets.dev/assets/36462/v1/model.glb', label: 'Ruelle japonaise izakaya et ramen CC0 · 71k triangles' },
+    ];
+    // Two downloads max: a real fallback scene is already visible throughout.
+    for (let i = 0; i < assets.length; i += 2) {
+      if (this.disposed) return;
+      await Promise.all(assets.slice(i, i + 2).map((asset) => this.loadDetailedAsset(asset)));
+      await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    }
+  }
+
+  async loadDetailedAsset(asset) {
+    const apply = (scene) => {
+      if (this.disposed || this.detailTemplates.has(asset.id)) { this.disposeAssetScene(scene); return; }
+      scene.traverse((object) => {
+        if (object.isMesh) {
+          object.castShadow = true;
+          object.receiveShadow = true;
+          object.frustumCulled = true;
+        }
+      });
+      this.detailTemplates.set(asset.id, scene);
+      this.chunks.forEach((chunk) => this.applyDetailedAssetsToChunk(chunk));
+      this.diagnostics.done(`world-detail-${asset.id}`, asset.label, 'Modèle 3D intégré à la ville.');
+    };
+    const candidates = [
+      { url: `${import.meta.env.BASE_URL}assets/models/${asset.file}`, id: `world-${asset.id}-local`, label: `${asset.label} · fichier local`, timeoutMs: 4800, late: true },
+      { url: asset.url, id: `world-${asset.id}-online`, label: `${asset.label} · téléchargement`, timeoutMs: 10500, late: true },
+    ];
+    for (const candidate of candidates) {
+      if (this.disposed || this.detailTemplates.has(asset.id)) return;
+      const gltf = await loadGLTFWithStatus(this.assetLoader, candidate.url, candidate.id, candidate.label, {
+        timeoutMs: candidate.timeoutMs,
+        onLateSuccess: (late) => apply(late.scene),
+      });
+      if (gltf) { apply(gltf.scene); return; }
+    }
+    if (!this.detailTemplates.has(asset.id)) {
+      this.diagnostics.fallback(`world-detail-${asset.id}`, asset.label, 'Modèle non accessible ; la version procédurale optimisée reste en place.');
+    }
+  }
+
+  applyDetailedAssetsToChunk(chunk) {
+    if (!chunk || !chunk.group || this.disposed) return;
+    const economy = this.profile.name === 'ÉCONOMIE';
+    let colliderChanged = false;
+
+    // High-detail Tokyo landmarks are inserted sparingly. Each 50–70k-triangle
+    // scene replaces one procedural building slot and is never duplicated in
+    // Economy mode. The rest of the streamed city remains instanced/procedural.
+    const insertTokyoLandmark = (assetId, flag, cadence, maxFootprint = [15, 20]) => {
+      const template = this.detailTemplates.get(assetId);
+      if (this.city !== 'tokyo' || economy || !template || chunk[flag]) return false;
+      if (Math.abs(chunk.gx * 19 + chunk.gz * 23) % cadence !== 0) return false;
+      const slots = (chunk.buildingSlots || []).filter((entry) => !entry.detailed && entry.group?.visible !== false);
+      if (!slots.length) return false;
+      const slot = slots[Math.abs(chunk.gx * 7 + chunk.gz * 11) % slots.length];
+      const model = template.clone(true);
+      const sourceBounds = new THREE.Box3().setFromObject(model);
+      const sourceSize = sourceBounds.getSize(new THREE.Vector3());
+      const fit = Math.min(
+        maxFootprint[0] / Math.max(sourceSize.x, 0.01),
+        Math.min(maxFootprint[1], slot.d * 0.94) / Math.max(sourceSize.z, 0.01),
+        Math.max(4.5, slot.h) / Math.max(sourceSize.y, 0.01),
+      );
+      model.scale.multiplyScalar(fit);
+      const fitted = new THREE.Box3().setFromObject(model);
+      const center = fitted.getCenter(new THREE.Vector3());
+      model.position.x += slot.bx - center.x;
+      model.position.y += -fitted.min.y;
+      model.position.z += slot.bz - center.z;
+      model.name = `${assetId}-${chunk.gx}-${chunk.gz}`;
+      model.traverse((object) => {
+        if (!object.isMesh) return;
+        object.userData.assetShared = true;
+        object.castShadow = !economy;
+        object.receiveShadow = true;
+        object.frustumCulled = true;
+      });
+      slot.group.visible = false;
+      slot.detailed = true;
+      chunk.group.add(model);
+      model.updateMatrixWorld(true);
+      const worldBounds = new THREE.Box3().setFromObject(model);
+      // Keep a conservative footprint collider so the player cannot drive
+      // through the imported façade/yard while the procedural fallback is hidden.
+      chunk.colliders.push({
+        minX: worldBounds.min.x - 0.18,
+        maxX: worldBounds.max.x + 0.18,
+        minZ: worldBounds.min.z - 0.18,
+        maxZ: worldBounds.max.z + 0.18,
+        type: 'detailed-tokyo-landmark',
+      });
+      chunk[flag] = true;
+      colliderChanged = true;
+      return true;
+    };
+    // A school/shopfront block and a narrow izakaya alley create distinct
+    // pockets of architecture instead of repeating the same façade everywhere.
+    insertTokyoLandmark('japanese-school-street', 'japaneseSchoolStreetAdded', 13, [15.5, 19.5]);
+    if (!chunk.japaneseSchoolStreetAdded) insertTokyoLandmark('izakaya-alley', 'izakayaAlleyAdded', 9, [13.5, 18]);
+
+    // Tokyo shopfront modules attach to a procedural façade, adding a true GLB
+    // storefront without replacing the collision-ready building shell.
+    const shopTemplate = this.detailTemplates.get('japanese-bookshop');
+    if (this.city === 'tokyo' && shopTemplate && !chunk.japaneseShopAdded && Math.abs(chunk.gx * 5 + chunk.gz * 3) % (economy ? 7 : 4) === 0) {
+      const slot = chunk.buildingSlots?.[Math.abs(chunk.gx * 11 + chunk.gz * 7) % (chunk.buildingSlots?.length || 1)];
+      if (slot) {
+        const model = shopTemplate.clone(true);
+        const source = new THREE.Box3().setFromObject(model);
+        const sourceSize = source.getSize(new THREE.Vector3());
+        const fit = Math.min(7.2 / Math.max(sourceSize.x, .01), 4.0 / Math.max(sourceSize.y, .01), 1.4 / Math.max(sourceSize.z, .01));
+        model.scale.multiplyScalar(fit);
+        const bounds = new THREE.Box3().setFromObject(model);
+        const center = bounds.getCenter(new THREE.Vector3());
+        const face = slot.bz < 0 ? 1 : -1;
+        model.rotation.y = face > 0 ? 0 : Math.PI;
+        model.position.x += slot.bx - center.x;
+        model.position.y += -bounds.min.y;
+        model.position.z += slot.bz + face * (slot.d * .5 + .045) - center.z;
+        model.name = `japanese-bookshop-${chunk.gx}-${chunk.gz}`;
+        model.traverse((object) => { if (object.isMesh) { object.userData.assetShared = true; object.castShadow = !economy; object.receiveShadow = true; } });
+        chunk.group.add(model);
+        chunk.japaneseShopAdded = true;
+      }
+    }
+
+    // A compact exterior stair is only used on selected Tokyo sectors and is
+    // kept off the road. It supplements the existing building geometry.
+    const stairTemplate = this.detailTemplates.get('japanese-external-staircase');
+    if (this.city === 'tokyo' && stairTemplate && !chunk.japaneseStairAdded && !economy && Math.abs(chunk.gx * 13 + chunk.gz * 17) % 8 === 0) {
+      const slot = chunk.buildingSlots?.[Math.abs(chunk.gx * 3 + chunk.gz * 5) % (chunk.buildingSlots?.length || 1)];
+      if (slot) {
+        const model = stairTemplate.clone(true);
+        const source = new THREE.Box3().setFromObject(model);
+        const sourceSize = source.getSize(new THREE.Vector3());
+        const fit = Math.min(4.65 / Math.max(sourceSize.x, .01), 4.5 / Math.max(sourceSize.y, .01), 1.55 / Math.max(sourceSize.z, .01));
+        model.scale.multiplyScalar(fit);
+        const bounds = new THREE.Box3().setFromObject(model);
+        const center = bounds.getCenter(new THREE.Vector3());
+        const face = slot.bx < 0 ? 1 : -1;
+        model.rotation.y = face > 0 ? Math.PI / 2 : -Math.PI / 2;
+        model.position.x += slot.bx + face * (slot.w * .5 + .08) - center.x;
+        model.position.y += -bounds.min.y;
+        model.position.z += slot.bz - center.z;
+        model.name = `japanese-staircase-${chunk.gx}-${chunk.gz}`;
+        model.traverse((object) => { if (object.isMesh) { object.userData.assetShared = true; object.castShadow = true; object.receiveShadow = true; } });
+        chunk.group.add(model);
+        chunk.colliders.push({ minX: chunk.gx * CHUNK + slot.bx + face * (slot.w * .5 - .25) - .8, maxX: chunk.gx * CHUNK + slot.bx + face * (slot.w * .5 + 1.25) + .8, minZ: chunk.gz * CHUNK + slot.bz - 2.5, maxZ: chunk.gz * CHUNK + slot.bz + 2.5, type: 'exterior-staircase' });
+        colliderChanged = true;
+        chunk.japaneseStairAdded = true;
+      }
+    }
+
+    const ledTemplate = this.detailTemplates.get('modern-led-street-light');
+    const lampFrequency = economy ? 7 : 3;
+    if (ledTemplate && !chunk.detailLampAdded && Math.abs(chunk.gx * 13 + chunk.gz * 5) % lampFrequency === 0) {
+      const model = ledTemplate.clone(true);
+      const bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      const scale = Math.min(1.45 / Math.max(size.x, .01), 7.1 / Math.max(size.y, .01), 2.6 / Math.max(size.z, .01));
+      model.scale.multiplyScalar(scale);
+      const fitted = new THREE.Box3().setFromObject(model);
+      const center = fitted.getCenter(new THREE.Vector3());
+      model.position.x += 24.2 - center.x;
+      model.position.y += -fitted.min.y;
+      model.position.z += -23.8 - center.z;
+      model.name = `detailed-street-light-${chunk.gx}-${chunk.gz}`;
+      model.traverse((object) => { if (object.isMesh) { object.userData.assetShared = true; object.castShadow = !economy; object.receiveShadow = true; } });
+      chunk.group.add(model);
+      chunk.colliders.push({ minX: chunk.gx * CHUNK + 24.2 - .18, maxX: chunk.gx * CHUNK + 24.2 + .18, minZ: chunk.gz * CHUNK - 23.8 - .18, maxZ: chunk.gz * CHUNK - 23.8 + .18, type: 'detailed-street-lamp' });
+      colliderChanged = true;
+      chunk.detailLampAdded = true;
+    }
+
+    const parkedTemplate = this.detailTemplates.get('realistic-black-car');
+    if (parkedTemplate && !chunk.detailedParkedCarAdded && chunk.parkedCarSlots?.length) {
+      const economy = this.profile.name === 'ÉCONOMIE';
+      const selected = Math.abs(chunk.gx * 9 + chunk.gz * 5) % chunk.parkedCarSlots.length;
+      if (!economy || Math.abs(chunk.gx * 7 + chunk.gz * 3) % 2 === 0) {
+        const slot = chunk.parkedCarSlots[selected];
+        const model = parkedTemplate.clone(true);
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const scale = Math.min(1.95 / Math.max(size.x, .01), 1.72 / Math.max(size.y, .01), 4.25 / Math.max(size.z, .01));
+        model.scale.multiplyScalar(scale);
+        const fitted = new THREE.Box3().setFromObject(model);
+        const center = fitted.getCenter(new THREE.Vector3());
+        model.position.x += -center.x;
+        model.position.y += -fitted.min.y;
+        model.position.z += -center.z;
+        model.name = `detailed-parked-car-${chunk.gx}-${chunk.gz}`;
+        model.traverse((object) => { if (object.isMesh) { object.userData.assetShared = true; object.castShadow = true; object.receiveShadow = true; } });
+        const wrapper = new THREE.Group();
+        wrapper.position.copy(slot.fallback.position);
+        wrapper.rotation.y = slot.fallback.rotation.y;
+        wrapper.add(model);
+        chunk.group.add(wrapper);
+        slot.fallback.visible = false;
+        slot.detailed = true;
+        chunk.detailedParkedCarAdded = true;
+      }
+    }
+    if (colliderChanged && this.chunks.get(this.chunkKey(chunk.gx, chunk.gz)) === chunk) this.rebuildColliders();
+  }
+
+  addRoadSurfaceDetails(chunk, rnd) {
+    const { group, gx, gz } = chunk;
+    const dummy = new THREE.Object3D();
+    // Wet-road reflection patches are cheap instanced decals; the same set
+    // remains hidden on dry weather and becomes reflective in the rain.
+    const puddleCount = this.profile.name === 'ÉCONOMIE' ? 7 : this.profile.name === 'ÉLEVÉ' ? 22 : 14;
+    const puddles = new THREE.InstancedMesh(this.geos.puddle, this.materials.puddle, puddleCount);
+    puddles.name = `road-puddles-${gx}-${gz}`;
+    for (let i = 0; i < puddleCount; i++) {
+      const onX = rnd() > 0.5;
+      const laneOffset = (rnd() > 0.5 ? 1 : -1) * (8.0 + rnd() * 2.5);
+      const along = -54 + rnd() * 108;
+      dummy.position.set(onX ? along : laneOffset, 0.018 + i * 0.00015, onX ? laneOffset : along);
+      dummy.rotation.set(-Math.PI / 2, 0, rnd() * Math.PI);
+      dummy.scale.set(0.55 + rnd() * 1.45, 0.24 + rnd() * 0.52, 1);
+      dummy.updateMatrix(); puddles.setMatrixAt(i, dummy.matrix);
+    }
+    puddles.instanceMatrix.needsUpdate = true;
+    group.add(puddles);
+    chunk.puddleMeshes = [puddles];
+
+    // Manholes and asphalt repairs add small-scale landmarks to the road surface.
+    for (let i = 0; i < 4; i++) {
+      const axis = i % 2 === 0;
+      const x = axis ? (i < 2 ? -8.8 : 8.8) : (i < 2 ? -34 : 34);
+      const z = axis ? (i < 2 ? -34 : 34) : (i < 2 ? -8.8 : 8.8);
+      const plate = new THREE.Mesh(this.geos.manhole, this.materials.manhole);
+      plate.rotation.x = -Math.PI / 2; plate.position.set(x, 0.035, z); plate.scale.set(1, 0.78, 1); plate.receiveShadow = true; group.add(plate);
+      const ring = new THREE.Mesh(this.geos.manholeRing, this.materials.manholeInset);
+      ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.039, z); group.add(ring);
+      // Radial cast slots on each cover are instanced by a small ring of lines.
+      const slots = new THREE.InstancedMesh(this.geos.laneX, this.materials.manholeInset, 8);
+      for (let j = 0; j < 8; j++) {
+        const a = j / 8 * Math.PI * 2;
+        dummy.position.set(x + Math.cos(a) * 0.22, 0.042, z + Math.sin(a) * 0.22);
+        dummy.rotation.set(0, -a, 0); dummy.scale.set(0.22, 1, 1); dummy.updateMatrix(); slots.setMatrixAt(j, dummy.matrix);
+      }
+      slots.instanceMatrix.needsUpdate = true; group.add(slots);
+    }
+
+    const patchCount = this.profile.name === 'ÉCONOMIE' ? 4 : 9;
+    const patches = new THREE.InstancedMesh(this.geos.patch, this.materials.roadPatch, patchCount);
+    for (let i = 0; i < patchCount; i++) {
+      const onX = rnd() > 0.5; const along = -51 + rnd() * 102; const offset = (rnd() > .5 ? 1 : -1) * (2.5 + rnd() * 5.2);
+      dummy.position.set(onX ? along : offset, 0.012, onX ? offset : along);
+      dummy.rotation.set(-Math.PI / 2, 0, rnd() * Math.PI);
+      dummy.scale.set(0.35 + rnd() * 1.0, 0.12 + rnd() * 0.28, 1); dummy.updateMatrix(); patches.setMatrixAt(i, dummy.matrix);
+    }
+    patches.instanceMatrix.needsUpdate = true; group.add(patches);
+
+    // Hairline cracks are low-count line segments, avoiding heavy decal geometry.
+    const crackPoints = [];
+    const crackCount = this.profile.name === 'ÉCONOMIE' ? 5 : 12;
+    for (let i = 0; i < crackCount; i++) {
+      const onX = rnd() > .5; const start = -50 + rnd() * 100; const side = (rnd() > .5 ? 1 : -1) * (1.2 + rnd() * 9.0);
+      let x = onX ? start : side, z = onX ? side : start;
+      for (let j = 0; j < 4; j++) {
+        crackPoints.push(new THREE.Vector3(x, 0.024, z));
+        x += (rnd() - .5) * 0.7; z += (rnd() - .5) * 0.7;
+      }
+    }
+    const crackGeometry = new THREE.BufferGeometry().setFromPoints(crackPoints);
+    const cracks = new THREE.LineSegments(crackGeometry, this.materials.roadCrack); cracks.name = 'asphalt-micro-cracks'; group.add(cracks);
+  }
+
+  addBuildings(chunk, rnd) {
+    const { group, gx, gz, colliders } = chunk;
+    const style = CITY[this.city] ?? CITY.tokyo;
+    const buildingMat = style.style === 'stone' ? this.materials.concrete : style.style === 'glass' ? this.materials.glass : this.materials.brick;
+    chunk.buildingSlots = [];
+
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const bx = sx * (37 + rnd() * 5), bz = sz * (37 + rnd() * 5);
+      let w = 29 + rnd() * 8, d = 29 + rnd() * 8;
+      let h = style.height[0] + rnd() * (style.height[1] - style.height[0]);
+      if (this.city === 'paris') h = Math.round(h / 3.2) * 3.2;
+      const floors = Math.max(3, Math.floor(h / 3.35));
+      const buildingGroup = new THREE.Group();
+      buildingGroup.name = `procedural-building-${sx}-${sz}`;
+      group.add(buildingGroup);
+      const slot = { group: buildingGroup, bx, bz, w, d, h, detailed: false };
+      chunk.buildingSlots.push(slot);
+      const windowLit = [], windowDark = [];
+      const addWindow = (x, y, z, rotationY, lit) => (lit ? windowLit : windowDark).push({ x, y, z, rotationY });
+
+      const shell = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), buildingMat);
+      shell.position.set(bx, h / 2, bz); shell.castShadow = true; shell.receiveShadow = true; buildingGroup.add(shell);
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 2.3, d + 0.3), this.materials.concrete);
+      plinth.position.set(bx, 1.15, bz); plinth.castShadow = true; buildingGroup.add(plinth);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.7, 0.38, d + 0.7), this.materials.metal);
+      roof.position.set(bx, h + 0.18, bz); roof.castShadow = true; buildingGroup.add(roof);
+
+      const colsX = Math.max(3, Math.floor(w / 2.8)), colsZ = Math.max(3, Math.floor(d / 2.8));
+      const rows = Math.max(2, Math.floor((h - 3.2) / 3.25));
+      for (let row = 0; row < rows; row++) {
+        const y = 2.1 + row * 3.25;
+        for (let col = 0; col < colsX; col++) {
+          const x = bx - w / 2 + (col + 0.5) * w / colsX;
+          addWindow(x, y, bz + d / 2 + 0.045, 0, rnd() > (this.city === 'tokyo' ? 0.35 : 0.55));
+          addWindow(x, y, bz - d / 2 - 0.045, Math.PI, rnd() > 0.48);
+        }
+        for (let col = 0; col < colsZ; col++) {
+          const z = bz - d / 2 + (col + 0.5) * d / colsZ;
+          addWindow(bx + w / 2 + 0.045, y, z, Math.PI / 2, rnd() > 0.48);
+          addWindow(bx - w / 2 - 0.045, y, z, -Math.PI / 2, rnd() > 0.48);
+        }
+      }
+      if (this.city !== 'tokyo') {
+        for (let row = 1; row < rows; row += 2) {
+          const y = 2.0 + row * 3.25;
+          const band = new THREE.Mesh(new THREE.BoxGeometry(w + .35, .10, d + .35), this.materials.curb);
+          band.position.set(bx, y, bz); buildingGroup.add(band);
+        }
+      } else {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(w + .4, .16, d + .4), this.materials.metal);
+        band.position.set(bx, h * 0.48, bz); buildingGroup.add(band);
+      }
+      for (let i = 0; i < 2 + Math.floor(rnd() * 3); i++) {
+        const ax = bx + (rnd() - .5) * w * .68, az = bz + (rnd() - .5) * d * .68;
+        const ac = new THREE.Mesh(this.geos.ac, this.materials.metal); ac.position.set(ax, h + .72, az); buildingGroup.add(ac);
+        const fan = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, .14, 16), this.materials.black); fan.position.set(ax, h + 1.1, az); buildingGroup.add(fan);
+      }
+      if (this.city === 'paris') {
+        for (let i = 0; i < Math.min(5, colsX); i++) {
+          const x = bx - w / 2 + (i + .5) * w / Math.min(5, colsX);
+          const balcony = new THREE.Mesh(this.geos.ledgeX, this.materials.concrete); balcony.position.set(x, 4.2, bz + d / 2 + .55); buildingGroup.add(balcony);
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(1.35, .65, .07), this.materials.metal); rail.position.set(x, 4.57, bz + d / 2 + .66); buildingGroup.add(rail);
+        }
+      }
+      const signCanvas = document.createElement('canvas'); signCanvas.width = 512; signCanvas.height = 128;
+      const ctx = signCanvas.getContext('2d');
+      ctx.fillStyle = this.city === 'tokyo' ? '#101d2a' : '#18222a'; ctx.fillRect(0, 0, 512, 128);
+      ctx.fillStyle = `#${style.neon.toString(16).padStart(6, '0')}`; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 18;
+      ctx.font = 'bold 48px Arial'; ctx.textAlign = 'center'; ctx.fillText(['GARAGE 24','TOKYO DRIFT','NIGHT MARKET','MOTOR WORKS','CITY SUPPLY'][Math.floor(rnd() * 5)], 256, 80);
+      const signTex = new THREE.CanvasTexture(signCanvas); signTex.colorSpace = THREE.SRGBColorSpace;
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(9, w * .72), 2.25), new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }));
+      sign.position.set(bx, 3.55, bz + d / 2 + .14); buildingGroup.add(sign);
+
+      const addWindows = (arr, material) => {
+        if (!arr.length) return;
+        const mesh = new THREE.InstancedMesh(this.geos.window, material, arr.length);
+        mesh.frustumCulled = true;
+        const o = new THREE.Object3D();
+        arr.forEach((v, i) => { o.position.set(v.x, v.y, v.z); o.rotation.set(0, v.rotationY, 0); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); });
+        mesh.instanceMatrix.needsUpdate = true; buildingGroup.add(mesh);
+      };
+      addWindows(windowLit, this.materials.windowLit); addWindows(windowDark, this.materials.windowDark);
+      colliders.push({ minX: gx * CHUNK + bx - w / 2, maxX: gx * CHUNK + bx + w / 2, minZ: gz * CHUNK + bz - d / 2, maxZ: gz * CHUNK + bz + d / 2, type: 'building' });
+    }
+  }
+
+  addStreetFurniture(chunk, rnd) {
+    const { group, gx, gz, colliders } = chunk;
+    const dummy = new THREE.Object3D();
+    // Street lamps with visible LED heads. Instanced poles/head keep draw calls low.
+    const lampPositions = [];
+    for (const s of [-1, 1]) for (const t of [-1, 1]) lampPositions.push([s * 17.8, 0, t * 17.8]);
+    for (let p = -45; p <= 45; p += 30) { lampPositions.push([p, 0, -17.8], [p, 0, 17.8], [-17.8, 0, p], [17.8, 0, p]); }
+    const poles = new THREE.InstancedMesh(this.geos.lampPole, this.materials.metal, lampPositions.length);
+    const heads = new THREE.InstancedMesh(this.geos.lampHead, this.materials.metal, lampPositions.length);
+    const emissive = new THREE.MeshBasicMaterial({ color: 0xffdb9c });
+    const glows = new THREE.InstancedMesh(this.geos.lampGlow, emissive, lampPositions.length);
+    const beams = new THREE.InstancedMesh(this.geos.lampBeam, this.materials.volumetric, lampPositions.length);
+    beams.name = 'volumetric-street-light-beams';
+    lampPositions.forEach((v, i) => {
+      dummy.position.set(v[0], 3.65, v[2]); dummy.updateMatrix(); poles.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(v[0] + 0.28, 7.25, v[2]); dummy.rotation.z = -0.08; dummy.updateMatrix(); heads.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(v[0] + .28, 7.12, v[2]); dummy.scale.set(1, .6, 1); dummy.updateMatrix(); glows.setMatrixAt(i, dummy.matrix); dummy.scale.set(1,1,1);
+      dummy.position.set(v[0] + .28, 3.45, v[2]); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); beams.setMatrixAt(i, dummy.matrix); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1);
+    });
+    beams.instanceMatrix.needsUpdate = true;
+    group.add(poles, heads, glows, beams);
+    chunk.streetLightBeams = beams;
+    // Thin steel poles are collision solids; the glow cone itself is not.
+    lampPositions.forEach(([x, , z]) => colliders.push({
+      minX: gx * CHUNK + x - 0.14, maxX: gx * CHUNK + x + 0.14,
+      minZ: gz * CHUNK + z - 0.14, maxZ: gz * CHUNK + z + 0.14,
+      type: 'street-lamp',
+    }));
+    // Trees and planters, varied species silhouettes using instanced trunks/crowns.
+    const treePositions = [];
+    for (const s of [-1, 1]) for (let p = -48; p <= 48; p += 24) treePositions.push([s * 20.5, 0, p + (rnd() - .5) * 4], [p + (rnd() - .5) * 4, 0, s * 20.5]);
+    const trunks = new THREE.InstancedMesh(this.geos.treeTrunk, this.materials.trunk, treePositions.length);
+    const crowns = new THREE.InstancedMesh(this.geos.treeCrown, this.materials.foliage, treePositions.length);
+    treePositions.forEach((v, i) => {
+      dummy.position.set(v[0], 1.65, v[2]); dummy.scale.set(1, .9 + rnd() * .5, 1); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(v[0], 4.0 + rnd() * .6, v[2]); dummy.scale.set(.85 + rnd() * .45, .8 + rnd() * .5, .85 + rnd() * .4); dummy.updateMatrix(); crowns.setMatrixAt(i, dummy.matrix);
+    });
+    group.add(trunks, crowns);
+    // Short bollards near crossings.
+    const bollards = new THREE.InstancedMesh(this.geos.bollard, this.materials.black, 32);
+    let bi = 0;
+    for (const s of [-1, 1]) for (let p = -8; p <= 8; p += 4) {
+      dummy.position.set(s * 11.6, .58, p); dummy.updateMatrix(); bollards.setMatrixAt(bi++, dummy.matrix);
+      dummy.position.set(p, .58, s * 11.6); dummy.updateMatrix(); bollards.setMatrixAt(bi++, dummy.matrix);
+    }
+    group.add(bollards);
+    for (const side of [-1, 1]) for (let p = -8; p <= 8; p += 4) {
+      colliders.push({ minX: gx * CHUNK + side * 11.6 - .16, maxX: gx * CHUNK + side * 11.6 + .16, minZ: gz * CHUNK + p - .16, maxZ: gz * CHUNK + p + .16, type: 'bollard' });
+      colliders.push({ minX: gx * CHUNK + p - .16, maxX: gx * CHUNK + p + .16, minZ: gz * CHUNK + side * 11.6 - .16, maxZ: gz * CHUNK + side * 11.6 + .16, type: 'bollard' });
+    }
+    // Park seating and bins at the street corners.
+    for (let i = 0; i < 4; i++) {
+      const sx = (i % 2 ? 1 : -1) * (22 + rnd() * 4), sz = (i < 2 ? 1 : -1) * (22 + rnd() * 4);
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(2.1, .15, .55), this.materials.trunk); bench.position.set(sx, .62, sz); bench.rotation.y = rnd() * Math.PI; group.add(bench);
+      const bin = new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.8,10), this.materials.metal); bin.position.set(sx + 1.7, .55, sz); group.add(bin);
+      colliders.push({ minX: gx * CHUNK + sx - 1.05, maxX: gx * CHUNK + sx + 1.05, minZ: gz * CHUNK + sz - .32, maxZ: gz * CHUNK + sz + .32, type: 'bench' });
+      colliders.push({ minX: gx * CHUNK + sx + 1.42, maxX: gx * CHUNK + sx + 1.98, minZ: gz * CHUNK + sz - .28, maxZ: gz * CHUNK + sz + .28, type: 'street-bin' });
+    }
+    // Add colliders to tree trunks and street bollards, not to foliage.
+    treePositions.forEach((p) => colliders.push({ minX: gx * CHUNK + p[0] - .35, maxX: gx * CHUNK + p[0] + .35, minZ: gz * CHUNK + p[2] - .35, maxZ: gz * CHUNK + p[2] + .35, type: 'tree' }));
+  }
+
+  addConstruction(chunk, rnd) {
+    if (rnd() > 0.34) return;
+    const { group, gx, gz, colliders } = chunk;
+    const bx = (rnd() > .5 ? 1 : -1) * (38 + rnd() * 5), bz = (rnd() > .5 ? 1 : -1) * (38 + rnd() * 5);
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(24, .12, 26), this.materials.constructionGround); floor.position.set(bx, .08, bz); group.add(floor);
+    const fallbackProps = new THREE.Group(); fallbackProps.name = 'construction-props-fallback'; group.add(fallbackProps);
+    chunk.constructionSite = { bx, bz, fallbackGroup: fallbackProps, fallbackBarriers: [], assetGroup: null, assetApplied: false };
+    // Ramp: sloped triangular support with a grippy top surface and edge rails.
+    const rampGeo = new THREE.BoxGeometry(7.5, .42, 10.5);
+    const ramp = new THREE.Mesh(rampGeo, this.materials.construction); ramp.position.set(bx, 1.15, bz - 1.5); ramp.rotation.x = -0.20; ramp.castShadow = true; group.add(ramp);
+    for (const side of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(.18, .45, 10.5), this.materials.metal); rail.position.set(bx + side * 3.7, 1.6, bz - 1.5); rail.rotation.x = -.20; group.add(rail);
+    }
+    for (let i = 0; i < 6; i++) {
+      const barrier = new THREE.Mesh(this.geos.barrier, i % 2 ? this.materials.construction : this.materials.red);
+      barrier.position.set(bx - 11.5 + i * 4.6, .58, bz + 12); fallbackProps.add(barrier);
+      chunk.constructionSite.fallbackBarriers.push(barrier);
+      colliders.push({ minX: gx * CHUNK + barrier.position.x - 1.25, maxX: gx * CHUNK + barrier.position.x + 1.25, minZ: gz * CHUNK + barrier.position.z - .5, maxZ: gz * CHUNK + barrier.position.z + .5, type: 'barrier' });
+    }
+    const coneCount = 8; const cones = new THREE.InstancedMesh(this.geos.cone, this.materials.construction, coneCount);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < coneCount; i++) { dummy.position.set(bx - 9 + i * 2.6, .37, bz + 8); dummy.updateMatrix(); cones.setMatrixAt(i, dummy.matrix); }
+    fallbackProps.add(cones);
+    colliders.push({ minX: gx * CHUNK + bx - 4.2, maxX: gx * CHUNK + bx + 4.2, minZ: gz * CHUNK + bz - 7, maxZ: gz * CHUNK + bz + 6, type: 'ramp' });
+    this.applyConstructionAsset(chunk);
+  }
+
+  addParkedCars(chunk, rnd) {
+    const { group, gx, gz, colliders } = chunk;
+    chunk.parkedCarSlots = [];
+    for (let i = 0; i < 3; i++) {
+      const axis = rnd() > .5;
+      const pos = axis ? [((rnd() > .5 ? 1 : -1) * 18.2), 0, -43 + rnd() * 86] : [-43 + rnd() * 86, 0, ((rnd() > .5 ? 1 : -1) * 18.2)];
+      const yaw = axis ? Math.PI / 2 : 0;
+      const color = [0x293f50, 0x687078, 0x8d2826, 0xc3c8c9, 0x172b32][Math.floor(rnd() * 5)];
+      const paint = new THREE.MeshStandardMaterial({ color, metalness: .68, roughness: .28 });
+      const car = new THREE.Group();
+      const body = new THREE.Mesh(this.geos.carBody, paint); body.position.y = .82; car.add(body);
+      const cab = new THREE.Mesh(this.geos.carCabin, this.materials.glass); cab.position.set(0, 1.43, -.15); car.add(cab);
+      for (const sx of [-1,1]) for (const sz of [-1,1]) { const tire = new THREE.Mesh(this.geos.tire, this.materials.black); tire.rotation.z = Math.PI/2; tire.position.set(sx*.9,.4,sz*1.25); car.add(tire); }
+      car.position.set(pos[0],0,pos[2]); car.rotation.y = yaw; group.add(car);
+      chunk.parkedCarSlots.push({ fallback: car, index: i, detailed: false });
+      colliders.push({ minX: gx * CHUNK + pos[0] - 1.05, maxX: gx * CHUNK + pos[0] + 1.05, minZ: gz * CHUNK + pos[2] - 2.25, maxZ: gz * CHUNK + pos[2] + 2.25, type: 'parked-car' });
+    }
+  }
+
+  addTrafficSignals(chunk) {
+    const { group } = chunk;
+    const positions = [[-10.8, -10.8], [10.8, -10.8], [-10.8, 10.8], [10.8, 10.8]];
+    positions.forEach(([x,z], i) => {
+      const pole = new THREE.Mesh(this.geos.trafficPole, this.materials.metal); pole.position.set(x,2.35,z); group.add(pole);
+      const box = new THREE.Mesh(this.geos.trafficBox, this.materials.black); box.position.set(x + (x > 0 ? -.25 : .25), 4.3, z); group.add(box);
+      for (let j = 0; j < 3; j++) {
+        const mat = new THREE.MeshBasicMaterial({ color: [0x30e078, 0xf4ca45, 0xef403b][j] });
+        const light = new THREE.Mesh(new THREE.SphereGeometry(.115, 10, 8), mat); light.position.set(box.position.x, 4.65 - j*.34, z + .22); group.add(light);
+      }
+    });
+  }
+
+  createRain() {
+    const count = this.profile.name === 'ÉLEVÉ' ? 1300 : this.profile.name === 'ÉQUILIBRÉ' ? 650 : 260;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) { positions[i*3] = (Math.random()-.5)*95; positions[i*3+1] = Math.random()*35; positions[i*3+2] = (Math.random()-.5)*95; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+    const mat = new THREE.PointsMaterial({ color: 0xa9d9f7, size: .075, transparent: true, opacity: .48, depthWrite: false });
+    const points = new THREE.Points(geo, mat); points.frustumCulled = false; this.scene.add(points); return points;
+  }
+
+  update(dt, state, time, weather) {
+    this.updateAround(state.x, state.z);
+    // Stream at most one new sector per rendered frame after the initial load.
+    this.processChunkQueue(this.profile.name === 'ÉCONOMIE' ? 1 : 2);
+    this.pedestrians.update(dt, state.x, state.z);
+    this.rain.visible = weather === 'rain';
+    const nightFactor = 1 - Math.max(0, Math.sin((time - 6) / 24 * Math.PI * 2));
+    this.materials.volumetric.opacity = this.profile.name === 'ÉCONOMIE' ? 0 : 0.026 + nightFactor * 0.055;
+    this.materials.puddle.opacity = weather === 'rain' ? 0.68 : 0.0;
+    if (this.rain.visible) {
+      const p = this.rain.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) { let y = p.getY(i) - 25 * dt; if (y < 0) { y = 26; p.setX(i, (Math.random()-.5)*90); p.setZ(i, (Math.random()-.5)*90); } p.setY(i,y); }
+      p.needsUpdate = true; this.rain.position.set(state.x,0,state.z);
+    }
+  }
+
+  rebuildColliders() { this.colliders = []; for (const chunk of this.chunks.values()) this.colliders.push(...chunk.colliders); }
+
+  resolveCollision(state, radius = 1.15) {
+    return resolveAABBCollision(state, this.colliders, radius);
+  }
+
+  drawMap(ctx, state, large = false) {
+    const w=ctx.canvas.width,h=ctx.canvas.height; ctx.clearRect(0,0,w,h); ctx.fillStyle='#0b1821';ctx.fillRect(0,0,w,h);
+    const scale=large?1.15:0.36, cx=w/2,cy=h/2;
+    ctx.strokeStyle='#405361';ctx.lineWidth=large?12:5;
+    for(let i=-6;i<=6;i++){ctx.beginPath();ctx.moveTo(cx+i*CHUNK*scale,0);ctx.lineTo(cx+i*CHUNK*scale,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,cy+i*CHUNK*scale);ctx.lineTo(w,cy+i*CHUNK*scale);ctx.stroke();}
+    ctx.strokeStyle='#a1b3bc';ctx.lineWidth=1;for(let i=-6;i<=6;i++){ctx.beginPath();ctx.moveTo(cx+i*CHUNK*scale,0);ctx.lineTo(cx+i*CHUNK*scale,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,cy+i*CHUNK*scale);ctx.lineTo(w,cy+i*CHUNK*scale);ctx.stroke();}
+    ctx.fillStyle='#ffb35a';for(const c of this.colliders){const x=c.minX-state.x,y=c.minZ-state.z;ctx.fillRect(cx+x*scale,cy+y*scale,Math.max(3,(c.maxX-c.minX)*scale),Math.max(3,(c.maxZ-c.minZ)*scale));}
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(state.yaw);ctx.fillStyle='#2bd9e8';ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(7,8);ctx.lineTo(0,5);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.restore();
+  }
+
+  disposeChunk(chunk) {
+    this.scene.remove(chunk.group);
+    chunk.group.traverse((o)=>{ if(o.isMesh && o.geometry && !o.userData.assetShared && !Object.values(this.geos).includes(o.geometry)) o.geometry.dispose(); if(o.isMesh && o.material && !o.userData.assetShared && !Object.values(this.materials).includes(o.material)){ if(Array.isArray(o.material))o.material.forEach(m=>{m.map?.dispose();m.dispose();}); else {o.material.map?.dispose();o.material.dispose();} } });
+  }
+
+  dispose() {
+    this.disposed = true;
+    for (const chunk of this.chunks.values()) this.disposeChunk(chunk);
+    this.chunks.clear();
+    this.pedestrians.dispose();
+    this.scene.remove(this.rain);
+    this.rain.geometry?.dispose();
+    this.rain.material?.dispose();
+    this.softTexture.dispose();
+    Object.values(this.materials).forEach(m=>m.dispose());
+    this.pbrMaps?.forEach(m=>m.dispose());
+    this.externalPbrTextures?.forEach(texture => texture.dispose());
+    if (this.constructionTemplate) this.disposeAssetScene(this.constructionTemplate);
+    for (const template of this.detailTemplates.values()) this.disposeAssetScene(template);
+    this.detailTemplates.clear();
+    Object.values(this.geos).forEach(g=>g.dispose());
+  }
+}
+

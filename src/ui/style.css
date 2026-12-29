@@ -164,3 +164,24 @@ button:disabled{cursor:not-allowed}
   .world-preview-main p{font-size:9px;max-width:70vw}
   .menu-section-label{margin-top:14px}
 }
+
+
+/* Peripheral speed streaks: restrained at cruising speed, stronger above 165 km/h. */
+.speed-lines{
+  position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;
+  transition:opacity .16s ease;mix-blend-mode:screen;
+  background:repeating-conic-gradient(from 2deg at 50% 50%,
+    transparent 0deg 5.2deg,rgba(205,239,250,.10) 5.25deg 5.42deg,transparent 5.5deg 9deg);
+  -webkit-mask-image:radial-gradient(ellipse at center,transparent 0 25%,#000 82%);
+  mask-image:radial-gradient(ellipse at center,transparent 0 25%,#000 82%);
+}
+.speed-lines.high-speed{
+  animation:speed-surge .46s ease-in-out infinite alternate;
+  background:repeating-conic-gradient(from 2deg at 50% 50%,
+    transparent 0deg 4.7deg,rgba(220,247,255,.15) 4.76deg 4.98deg,transparent 5.04deg 8.7deg);
+}
+@keyframes speed-surge{
+  from{transform:scale(1);filter:blur(0)}
+  to{transform:scale(1.035);filter:blur(.35px)}
+}
+@media(prefers-reduced-motion:reduce){.speed-lines.high-speed{animation:none}}

@@ -173,3 +173,33 @@ test('les animations GLB pilotent le volant et les ouvrants depuis le garage', a
   assert.match(html, /id="garage-bonnet-toggle"/);
   assert.match(html, /id="garage-boot-toggle"/);
 });
+
+
+test('Shinjuku ne bloque plus le démarrage si les tuiles officielles répondent lentement', () => {
+  assert.ok(shinjukuWorld.includes('createFallbackStartStreet'));
+  assert.ok(shinjukuWorld.includes('timeoutMs = 6500'));
+  assert.ok(shinjukuWorld.includes('activateRealWorldIfReady'));
+  assert.ok(shinjukuWorld.includes('disposeFallbackStreet'));
+  assert.ok(game.includes('setInterval(()=>{'));
+  assert.ok(game.includes('Nouvelle tentative de préparation de la zone'));
+  assert.ok(game.includes('this.world.usingFallback'));
+});
+
+test('une erreur isolée de mise à jour des tuiles 3D ne peut plus interrompre la boucle de rendu', () => {
+  assert.ok(shinjukuWorld.includes('layer.tiles.setResolutionFromRenderer'));
+  assert.ok(shinjukuWorld.includes('this.failedLayers.set(layer.id, message)'));
+  assert.ok(shinjukuWorld.includes('this.updateOrthophotos()'));
+});
+
+test('le projet possède un vrai smoke test Chromium sans navigateur TinyFish', async () => {
+  const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  const workflow = await readFile(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
+  const browserTest = await readFile(new URL('../scripts/browser-smoke.mjs', import.meta.url), 'utf8');
+  assert.equal(packageJson.devDependencies.playwright, '1.66.1');
+  assert.equal(packageJson.scripts['test:browser'], 'node scripts/browser-smoke.mjs');
+  assert.ok(workflow.includes('playwright install --with-deps chromium'));
+  assert.ok(workflow.includes('npm run test:browser'));
+  assert.ok(workflow.includes('actions/upload-artifact@v4'));
+  assert.ok(browserTest.includes('chromium.launch'));
+  assert.ok(browserTest.includes('BROWSER_QA_IMAGE_GAMEPLAY='));
+});

@@ -62,6 +62,8 @@ const requiredChecks = [
   [shinjukuWorld.includes('PLAYABLE_HALF_EXTENT') && shinjukuWorld.includes('resolveCollision'), 'zone de jeu finie et collisions du monde réel'],
   [shinjukuWorld.includes('Project PLATEAU') && shinjukuWorld.includes('MLIT'), 'attribution du modèle urbain officiel'],
   [shinjukuWorld.includes('plateau-ortho-2023') && shinjukuWorld.includes('ORTHO_ZOOM = 18') && shinjukuWorld.includes('ORTHO_RADIUS = 2'), 'orthophotos aériennes officielles PLATEAU 2023 en tuiles mobiles'],
+  [shinjukuWorld.includes('createFallbackStartStreet') && shinjukuWorld.includes('timeoutMs = 6500') && game.includes('setInterval(()=>{'), 'démarrage non bloquant avec progression visible et rue locale de secours'],
+  [packageData.devDependencies?.playwright === '1.66.1' && packageData.scripts?.['test:browser'] === 'node scripts/browser-smoke.mjs', 'smoke test Chromium intégré au projet'],
   [game.includes('new ShinjukuWorld') && !game.includes('new WorldStreamer'), 'bascule sur le quartier réel'],
   [!game.includes('this.traffic') && !game.includes('new TrafficSystem') && game.includes('new ShinjukuWorld'), 'aucun trafic fictif et monde Shinjuku actif'],
   [assets.buildings?.some((item) => item.id === 'japanese-school-street') && assets.street_props?.some((item) => item.id === 'izakaya-alley'), 'scènes urbaines Tokyo CC0'],

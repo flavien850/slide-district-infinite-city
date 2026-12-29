@@ -63,14 +63,19 @@ export class Game {
       // Generate a small playable city area behind the main menu instead of
       // leaving the car floating against an empty sky while the player selects.
       this.menuPreviewWorld=this.world;
-      this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z,(done,total)=>{
-        this.diagnostics.progress('city-model','Ville réelle · Shinjuku 2025',`${done}/${total} couches 3D actives.`,total?done/total*100:0);
+      this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z,(done,total,elapsed=0,phase='loading',detail='')=>{
+        const progress=phase==='ready'?100:phase==='fallback'?98:Math.min(92,Math.max(done/Math.max(1,total)*50,elapsed/6.5*42));
+        this.diagnostics.progress('city-model','Ville réelle · Shinjuku 2025',detail||done+'/'+total+' couches 3D · '+elapsed.toFixed(1)+' s',progress);
       }).then(()=>{
         const spawn=this.world.spawnPoint??{x:0,z:0,yaw:0};
         this.state.x=spawn.x;this.state.z=spawn.z;this.state.yaw=spawn.yaw??0;
         this.car.group.position.set(this.state.x,0,this.state.z);
         this.renderer.camera.position.set(this.state.x,4,this.state.z-10);
-        this.diagnostics.done('city-model','Ville réelle · Shinjuku 2025','Bâtiments et voirie du modèle officiel chargés.');
+        if(this.world.usingFallback){
+          this.diagnostics.fallback('city-model','Ville réelle · Shinjuku 2025','La partie est prête sur une rue locale temporaire. Les couches officielles PLATEAU continuent de charger.');
+        }else{
+          this.diagnostics.done('city-model','Ville réelle · Shinjuku 2025','Bâtiments et voirie du modèle officiel chargés.');
+        }
         return true;
       }).catch((error)=>{
         if(!this.world?.disposed)this.diagnostics.error('city-model','Ville réelle · Shinjuku 2025',error?.stack||error?.message||String(error));
@@ -160,8 +165,17 @@ export class Game {
   async startFromMenu() {
     if(this.loadingStart)return;
     this.loadingStart=true;
-    this.diagnostics.start('initial-city','Shinjuku 2025','Validation du chargement des bâtiments et de la voirie réels.');
+    this.diagnostics.start('initial-city','Shinjuku 2025','Connexion aux bâtiments et aux routes réels.');
     this.diagnostics.setLoadingVisible(true,'Chargement de Shinjuku');
+    const loadingStarted=performance.now();
+    const progressTimer=setInterval(()=>{
+      const elapsed=(performance.now()-loadingStarted)/1000;
+      const models=this.world?.loadedModels??{};
+      const ready=(models.buildings>0?1:0)+(models.roads>0?1:0);
+      const phase=this.world?.realDataReady?'ville réelle':this.world?.usingFallback?'rue de secours · tuiles en arrière-plan':'connexion au serveur PLATEAU';
+      const progress=Math.min(96,Math.max(ready/2*55,elapsed/6.5*38));
+      this.diagnostics.progress('initial-city','Shinjuku 2025','Bâtiments '+(models.buildings??0)+' · routes '+(models.roads??0)+' · '+phase+' · '+elapsed.toFixed(1)+' s',progress);
+    },500);
     try {
       const mode = $('mode-select').value;
       const carId = $('car-select').value;
@@ -198,17 +212,29 @@ export class Game {
       else if (timeMode === 'sunset') this.time = 19.0;
       else if (timeMode === 'night') this.time = 22.3;
 
-      const ready = this.menuPreviewPromise ? await this.menuPreviewPromise
-        : await this.world.prepareInitialArea(this.state.x,this.state.z);
-      if (!ready || !this.world.ready) throw new Error('Les données 3D de Shinjuku ne sont pas prêtes. Ouvre le diagnostic pour consulter la source qui a échoué.');
+      let ready = this.menuPreviewPromise ? await this.menuPreviewPromise : Boolean(this.world.ready);
+      if (!ready && !this.world.ready) {
+        this.diagnostics.progress('initial-city','Shinjuku 2025','Nouvelle tentative de préparation de la zone…',12);
+        this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z,(done,total,elapsed=0,phase='loading',detail='')=>{
+          const progress=phase==='ready'?100:phase==='fallback'?98:Math.min(92,Math.max(done/Math.max(1,total)*50,elapsed/6.5*42));
+          this.diagnostics.progress('initial-city','Shinjuku 2025',detail||done+'/'+total+' couches · '+elapsed.toFixed(1)+' s',progress);
+        });
+        ready=await this.menuPreviewPromise;
+      }
+      ready=Boolean(ready||this.world.ready);
+      if (!ready || !this.world.ready) throw new Error('La zone de conduite n’a pas pu être préparée. Ouvre les diagnostics pour consulter les erreurs.');
       this.resetCar();
-      this.diagnostics.done('initial-city','Shinjuku 2025',`${this.world.loadedModels.buildings} modèles de bâtiments et ${this.world.loadedModels.roads} modèles de voirie chargés.`);
+      if(this.world.usingFallback){
+        this.diagnostics.fallback('initial-city','Shinjuku 2025','La partie démarre sur une rue de secours temporaire ; les bâtiments et routes officiels continuent de charger.');
+      }else{
+        this.diagnostics.done('initial-city','Shinjuku 2025',this.world.loadedModels.buildings+' modèles de bâtiments et '+this.world.loadedModels.roads+' modèles de voirie chargés.');
+      }
       this.renderer.updateLighting({time:this.time,wetness:this.weather==='rain'?.72:0,city:this.city});
       this.autoHeadlights=this.time>19||this.time<6;this.car.setHeadlights(this.autoHeadlights);this.headlights=this.autoHeadlights;
       this.started=true;this.paused=false;
       $('main-menu').classList.add('hidden');$('loading').classList.add('hidden');$('hud').classList.remove('hidden');
-      $('location-label').textContent='TOKYO · SHINJUKU 2025';
-      this.toast('Bienvenue dans Shinjuku · zone réelle');
+      $('location-label').textContent=this.world.usingFallback?'TOKYO · ZONE DE DÉMARRAGE':'TOKYO · SHINJUKU 2025';
+      this.toast(this.world.usingFallback?'Rue de démarrage ouverte · Shinjuku continue de charger':'Bienvenue dans Shinjuku · zone réelle');
     } catch (error) {
       const message=error?.message||String(error);
       this.diagnostics.error('start-sequence','Démarrage de la partie',message);
@@ -216,6 +242,7 @@ export class Game {
       $('main-menu').classList.remove('hidden');
       this.toast(`Chargement interrompu · ${message.slice(0,90)}`);
     } finally {
+      clearInterval(progressTimer);
       this.loadingStart=false;
       this.diagnostics.setLoadingVisible(false);
     }

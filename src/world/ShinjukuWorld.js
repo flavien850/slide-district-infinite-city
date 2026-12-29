@@ -49,6 +49,10 @@ export class ShinjukuWorld {
     this.diagnostics = diagnostics;
     this.disposed = false;
     this.ready = false;
+    this.realDataReady = false;
+    this.usingFallback = false;
+    this.fallbackGroup = null;
+    this.fallbackRoadMaterial = null;
     this.layers = new Map();
     this.loadedModels = { buildings: 0, roads: 0, vegetation: 0, streetFurniture: 0 };
     this.failedLayers = new Map();
@@ -119,28 +123,39 @@ export class ShinjukuWorld {
     };
     for (const [id, url] of Object.entries(SHINJUKU_TILESETS)) {
       const required = REQUIRED_LAYERS.includes(id);
-      this.diagnostics.start(`shinjuku-${id}`, layerLabel(id), `Connexion au catalogue officiel PLATEAU · ${required ? 'couche indispensable' : 'détail complémentaire'}.`);
-      const tiles = new TilesRenderer(url);
-      tiles.registerPlugin(new ReorientationPlugin(origin));
-      tiles.setCamera(this.camera);
-      tiles.setResolutionFromRenderer(this.camera, this.renderer);
-      tiles.group.name = `plateau-shinjuku-2025-${id}`;
-      this.scene.add(tiles.group);
-      const layer = { id, url, tiles, required, models: 0, rootLoaded: false, lastError: null };
-      tiles.addEventListener('load-root-tileset', () => {
-        layer.rootLoaded = true;
-      });
-      tiles.addEventListener('load-model', () => {
-        layer.models++;
-        this.loadedModels[id] = layer.models;
-        if (id === 'roads' && this.roadWetness > 0) this.applyRoadWetness(tiles.group);
-      });
-      tiles.addEventListener('load-error', (event) => {
-        const message = event?.error?.message || event?.message || 'Échec de chargement d’une tuile 3D.';
-        layer.lastError = message;
+      const label = layerLabel(id);
+      this.diagnostics.start('shinjuku-' + id, label, 'Connexion au catalogue officiel PLATEAU · ' + (required ? 'couche indispensable' : 'détail complémentaire') + '.');
+      try {
+        const tiles = new TilesRenderer(url);
+        tiles.registerPlugin(new ReorientationPlugin(origin));
+        tiles.setCamera(this.camera);
+        tiles.setResolutionFromRenderer(this.camera, this.renderer);
+        tiles.group.name = 'plateau-shinjuku-2025-' + id;
+        this.scene.add(tiles.group);
+        const layer = { id, url, tiles, required, models: 0, rootLoaded: false, lastError: null };
+        tiles.addEventListener('load-root-tileset', () => {
+          layer.rootLoaded = true;
+          this.diagnostics.progress('shinjuku-' + id, label, 'Catalogue 3D reçu · chargement des géométries visibles…', 18);
+        });
+        tiles.addEventListener('load-model', () => {
+          layer.models++;
+          this.loadedModels[id] = layer.models;
+          if (id === 'roads' && this.roadWetness > 0) this.applyRoadWetness(tiles.group);
+          this.diagnostics.progress('shinjuku-' + id, label, layer.models + ' modèle(s) 3D reçus.', Math.min(96, 24 + layer.models * 9));
+          this.activateRealWorldIfReady();
+        });
+        tiles.addEventListener('load-error', (event) => {
+          const message = event?.error?.message || event?.message || 'Échec de chargement d’une tuile 3D.';
+          layer.lastError = message;
+          this.failedLayers.set(id, message);
+          this.diagnostics.fallback('shinjuku-' + id, label, message);
+        });
+        this.layers.set(id, layer);
+      } catch (error) {
+        const message = error?.message || String(error);
         this.failedLayers.set(id, message);
-      });
-      this.layers.set(id, layer);
+        this.diagnostics.fallback('shinjuku-' + id, label, message);
+      }
     }
   }
 
@@ -148,10 +163,31 @@ export class ShinjukuWorld {
     if (this.disposed) return;
     this.camera.updateMatrixWorld(true);
     for (const layer of this.layers.values()) {
-      layer.tiles.setResolutionFromRenderer(this.camera, this.renderer);
-      layer.tiles.update();
+      try {
+        layer.tiles.setResolutionFromRenderer(this.camera, this.renderer);
+        layer.tiles.update();
+      } catch (error) {
+        const message = error?.message || String(error);
+        layer.lastError = message;
+        this.failedLayers.set(layer.id, message);
+        this.diagnostics.fallback('shinjuku-' + layer.id, layerLabel(layer.id), message);
+      }
     }
+    this.activateRealWorldIfReady();
     this.updateOrthophotos();
+  }
+
+  activateRealWorldIfReady() {
+    if (this.realDataReady || REQUIRED_LAYERS.some((id) => this.loadedModels[id] < 1)) return false;
+    this.realDataReady = true;
+    this.usingFallback = false;
+    this.ready = true;
+    this.chunks.set('shinjuku-2025-real-tiles', true);
+    this.disposeFallbackStreet();
+    this.diagnostics.done('shinjuku-startup', 'Ville réelle · Shinjuku', 'Bâtiments et voirie officiels chargés ; la rue temporaire a été retirée.');
+    this.diagnostics.done('shinjuku-buildings', layerLabel('buildings'), this.loadedModels.buildings + ' modèles 3D chargés.');
+    this.diagnostics.done('shinjuku-roads', layerLabel('roads'), this.loadedModels.roads + ' modèles 3D chargés.');
+    return true;
   }
 
   updateOrthophotos() {
@@ -243,12 +279,135 @@ export class ShinjukuWorld {
     });
   }
 
+  createFallbackStartStreet() {
+    if (this.fallbackGroup || this.disposed) return;
+    const group = new THREE.Group();
+    group.name = 'temporary-local-start-street';
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#303438';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 2600; i++) {
+      const x = (i * 73 + 19) % 512;
+      const y = (i * 197 + 41) % 512;
+      const shade = 34 + ((i * 29) % 34);
+      const alpha = 0.08 + ((i * 11) % 10) / 100;
+      ctx.fillStyle = 'rgba(' + shade + ',' + shade + ',' + shade + ',' + alpha + ')';
+      ctx.fillRect(x, y, 1 + (i % 3), 1 + (i % 2));
+    }
+    const asphaltTexture = new THREE.CanvasTexture(canvas);
+    asphaltTexture.colorSpace = THREE.SRGBColorSpace;
+    asphaltTexture.wrapS = THREE.RepeatWrapping;
+    asphaltTexture.wrapT = THREE.RepeatWrapping;
+    asphaltTexture.repeat.set(2, 18);
+    asphaltTexture.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    this.fallbackRoadMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: asphaltTexture,
+      roughness: 0.94,
+      metalness: 0.015,
+    });
+    const concrete = new THREE.MeshStandardMaterial({ color: 0x777a78, roughness: 0.96 });
+    const curb = new THREE.MeshStandardMaterial({ color: 0xb9b8ae, roughness: 0.88 });
+    const whiteLine = new THREE.MeshStandardMaterial({ color: 0xe9e9df, roughness: 0.82 });
+    const yellowLine = new THREE.MeshStandardMaterial({ color: 0xd7b84f, roughness: 0.8 });
+    const lampMetal = new THREE.MeshStandardMaterial({ color: 0x202b31, metalness: 0.72, roughness: 0.34 });
+    const lampGlass = new THREE.MeshStandardMaterial({ color: 0xc5d5d8, emissive: 0x9ebfc8, emissiveIntensity: 0.7, roughness: 0.28 });
+    const addPlane = (width, length, material, x, y, z, name) => {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, length), material);
+      mesh.name = name;
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(x, y, z);
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    };
+    const addBox = (width, height, length, material, x, y, z, name) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, length), material);
+      mesh.name = name;
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    };
+    addPlane(180, 320, concrete, 0, -0.18, 0, 'temporary-concrete-ground');
+    addPlane(18, 280, this.fallbackRoadMaterial, 0, 0, 0, 'temporary-asphalt-road');
+    addPlane(6.5, 280, concrete, -13.1, -0.06, 0, 'temporary-left-sidewalk');
+    addPlane(6.5, 280, concrete, 13.1, -0.06, 0, 'temporary-right-sidewalk');
+    addBox(0.25, 0.34, 280, curb, -9.15, 0.02, 0, 'temporary-left-curb');
+    addBox(0.25, 0.34, 280, curb, 9.15, 0.02, 0, 'temporary-right-curb');
+    addBox(0.13, 0.018, 280, yellowLine, -0.24, 0.012, 0, 'temporary-centre-yellow-line-left');
+    addBox(0.13, 0.018, 280, yellowLine, 0.24, 0.012, 0, 'temporary-centre-yellow-line-right');
+    addBox(0.11, 0.02, 280, whiteLine, -8.45, 0.012, 0, 'temporary-left-edge-line');
+    addBox(0.11, 0.02, 280, whiteLine, 8.45, 0.012, 0, 'temporary-right-edge-line');
+    for (let z = -126; z <= 126; z += 13) {
+      addBox(0.11, 0.02, 5.2, whiteLine, -4.25, 0.012, z, 'temporary-lane-dash-left-' + z);
+      addBox(0.11, 0.02, 5.2, whiteLine, 4.25, 0.012, z, 'temporary-lane-dash-right-' + z);
+    }
+    for (let i = 0; i < 13; i++) {
+      addBox(15.8, 0.025, 0.48, whiteLine, 0, 0.014, 15 + i * 0.86, 'temporary-crosswalk-' + i);
+    }
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 7; i++) {
+        const z = -108 + i * 36;
+        const x = side * 12.1;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.11, 5.2, 10), lampMetal);
+        pole.name = 'temporary-streetlight-pole-' + side + '-' + i;
+        pole.position.set(x, 2.6, z);
+        pole.castShadow = true;
+        group.add(pole);
+        addBox(0.95, 0.075, 0.075, lampMetal, x - side * 0.42, 4.9, z, 'temporary-streetlight-arm-' + side + '-' + i);
+        addBox(0.42, 0.13, 0.24, lampGlass, x - side * 0.82, 4.8, z, 'temporary-streetlight-head-' + side + '-' + i);
+      }
+    }
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 13; i++) {
+        const z = -120 + i * 20;
+        const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.82, 10), lampMetal);
+        bollard.name = 'temporary-sidewalk-bollard-' + side + '-' + i;
+        bollard.position.set(side * 10.1, 0.41, z);
+        group.add(bollard);
+      }
+    }
+    this.fallbackGroup = group;
+    this.scene.add(group);
+  }
+
+  disposeFallbackStreet() {
+    if (!this.fallbackGroup) return;
+    const geometries = new Set();
+    const materials = new Set();
+    const textures = new Set();
+    this.fallbackGroup.traverse((object) => {
+      if (object.geometry) geometries.add(object.geometry);
+      const list = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of list) {
+        if (!material) continue;
+        materials.add(material);
+        for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
+          if (material[key]) textures.add(material[key]);
+        }
+      }
+    });
+    this.scene.remove(this.fallbackGroup);
+    geometries.forEach((geometry) => geometry.dispose());
+    textures.forEach((texture) => texture.dispose());
+    materials.forEach((material) => material.dispose());
+    this.fallbackGroup = null;
+    this.fallbackRoadMaterial = null;
+  }
+
   setWeather(wetness = 0) {
     const next = Math.max(0, Math.min(1, Number(wetness) || 0));
     if (Math.abs(next - this.roadWetness) < 0.025) return;
     this.roadWetness = next;
     const roads = this.layers.get('roads')?.tiles?.group;
     if (roads) this.applyRoadWetness(roads);
+    if (this.fallbackRoadMaterial) {
+      this.fallbackRoadMaterial.roughness = 0.94 + (0.42 - 0.94) * next;
+      this.fallbackRoadMaterial.metalness = 0.015 + 0.08 * next;
+    }
   }
 
   applyRoadWetness(root) {
@@ -287,47 +446,72 @@ export class ShinjukuWorld {
 
   async prepareInitialArea(_x = 0, _z = 0, onProgress = () => {}) {
     if (this.disposed) throw new Error('Le monde réel a été détruit avant le chargement.');
+    if (this.ready) return true;
     const started = performance.now();
-    const timeoutMs = 35000;
+    const timeoutMs = 6500;
     this.camera.position.set(0, 170, 260);
     this.camera.lookAt(0, 0, 0);
     this.camera.updateMatrixWorld(true);
     const requiredCount = REQUIRED_LAYERS.length;
-    let lastProgress = -1;
+    let lastReport = -1000;
     while (!this.disposed && performance.now() - started < timeoutMs) {
       this.updateTiles();
       const readyCount = REQUIRED_LAYERS.filter((id) => this.loadedModels[id] > 0).length;
-      if (readyCount !== lastProgress) {
-        onProgress(readyCount, requiredCount);
-        lastProgress = readyCount;
-      }
+      const elapsed = performance.now() - started;
       if (readyCount === requiredCount) break;
+      if (elapsed - lastReport >= 700) {
+        const details = REQUIRED_LAYERS.map((id) => {
+          if (this.loadedModels[id] > 0) return id + ': OK';
+          if (this.layers.get(id)?.rootLoaded) return id + ': métadonnées reçues';
+          if (this.failedLayers.has(id)) return id + ': erreur';
+          return id + ': connexion';
+        }).join(' · ');
+        onProgress(readyCount, requiredCount, elapsed / 1000, 'loading', details);
+        lastReport = elapsed;
+      }
+      if (REQUIRED_LAYERS.every((id) => this.loadedModels[id] < 1 && this.failedLayers.has(id))) break;
       await waitFrame();
     }
     if (this.disposed) throw new Error('Chargement de Shinjuku annulé.');
-    const missing = REQUIRED_LAYERS.filter((id) => this.loadedModels[id] === 0);
-    if (missing.length) {
+    const elapsedSeconds = (performance.now() - started) / 1000;
+    const missing = REQUIRED_LAYERS.filter((id) => this.loadedModels[id] < 1);
+    if (missing.length === 0) {
+      this.spawnPoint = this.findNearestRoad() ?? { x: 0, z: 0, yaw: 0 };
+      this.realDataReady = true;
+      this.usingFallback = false;
+      this.ready = true;
+      this.chunks.set('shinjuku-2025-real-tiles', true);
+      this.diagnostics.done('shinjuku-startup', 'Ville réelle · Shinjuku', elapsedSeconds.toFixed(1) + ' s · bâtiments et voirie officiels prêts.');
+      this.diagnostics.done('shinjuku-buildings', layerLabel('buildings'), this.loadedModels.buildings + ' modèles 3D chargés.');
+      this.diagnostics.done('shinjuku-roads', layerLabel('roads'), this.loadedModels.roads + ' modèles 3D chargés.');
+    } else {
+      this.createFallbackStartStreet();
+      this.spawnPoint = { x: 0, z: 0, yaw: 0 };
+      this.ready = true;
+      this.usingFallback = true;
       const details = missing.map((id) => {
         const issue = this.failedLayers.get(id);
-        return issue ? `${layerLabel(id)} : ${issue}` : layerLabel(id);
+        return issue ? layerLabel(id) + ' : ' + issue : layerLabel(id);
       });
-      throw new Error(`Données officielles Shinjuku indisponibles : ${details.join(' · ')}. Vérifie la connexion et les diagnostics.`);
+      for (const id of missing) {
+        const issue = this.failedLayers.get(id);
+        this.diagnostics.fallback('shinjuku-' + id, layerLabel(id), issue || 'Le serveur PLATEAU n’a pas livré de géométrie dans le délai de démarrage.');
+      }
+      this.diagnostics.fallback(
+        'shinjuku-startup',
+        'Rue de secours · démarrage non bloqué',
+        'Après ' + elapsedSeconds.toFixed(1) + ' s, les couches suivantes ne sont pas prêtes : ' + details.join(' · ') + '. La rue locale est temporaire ; le chargement PLATEAU continue en arrière-plan.'
+      );
     }
-
-    this.spawnPoint = this.findNearestRoad() ?? { x: 0, z: 0, yaw: 0 };
-    this.ready = true;
-    this.chunks.set('shinjuku-2025-real-tiles', true);
     for (const id of OPTIONAL_LAYERS) {
       if (this.loadedModels[id] > 0) {
-        this.diagnostics.done(`shinjuku-${id}`, layerLabel(id), `${this.loadedModels[id]} modèles 3D chargés.`);
+        this.diagnostics.done('shinjuku-' + id, layerLabel(id), this.loadedModels[id] + ' modèles 3D chargés.');
       } else {
         const issue = this.failedLayers.get(id);
-        this.diagnostics.fallback(`shinjuku-${id}`, layerLabel(id), issue || 'Cette couche facultative n’a pas encore livré de modèle.');
+        this.diagnostics.fallback('shinjuku-' + id, layerLabel(id), issue || 'Cette couche facultative continue de se charger en arrière-plan.');
       }
     }
-    this.diagnostics.done('shinjuku-buildings', layerLabel('buildings'), `${this.loadedModels.buildings} modèles 3D chargés.`);
-    this.diagnostics.done('shinjuku-roads', layerLabel('roads'), `${this.loadedModels.roads} modèles 3D chargés.`);
-    onProgress(requiredCount, requiredCount);
+    onProgress(REQUIRED_LAYERS.filter((id) => this.loadedModels[id] > 0).length, requiredCount, elapsedSeconds, this.usingFallback ? 'fallback' : 'ready', this.usingFallback ? 'La rue locale est ouverte ; les vraies tuiles continuent de charger.' : 'Bâtiments et routes officiels prêts.');
     return true;
   }
 
@@ -474,6 +658,7 @@ export class ShinjukuWorld {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.disposeFallbackStreet();
     for (const layer of this.layers.values()) {
       this.scene.remove(layer.tiles.group);
       layer.tiles.dispose();

@@ -71,6 +71,21 @@ jobs:
       - name: Build optimized website
         run: npm run build
 
+      - name: Install Chromium for no-credit browser QA
+        run: npx playwright install --with-deps chromium
+
+      - name: Run real Chromium gameplay smoke test
+        run: npm run test:browser
+
+      - name: Upload browser screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slide-district-browser-qa
+          path: artifacts/browser-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Publish compiled website to gh-pages
         uses: peaceiris/actions-gh-pages@v4
         with:

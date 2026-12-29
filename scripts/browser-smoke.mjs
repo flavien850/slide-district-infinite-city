@@ -1,0 +1,273 @@
+import { chromium } from 'playwright';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const baseURL = process.env.BROWSER_QA_URL || 'http://127.0.0.1:4173/';
+const artifactDir = 'artifacts/browser-qa';
+await mkdir(artifactDir, { recursive: true });
+
+let server;
+let browser;
+let page;
+const pageErrors = [];
+const consoleErrors = [];
+const failedRequests = [];
+const report = {
+  test: 'SLIDE DISTRICT · Chromium gameplay smoke test',
+  testedAt: new Date().toISOString(),
+  testedUrl: baseURL,
+  browser: null,
+  journeys: [],
+  pageErrors,
+  consoleErrors,
+  failedRequests,
+  world: null,
+  vehicle: null,
+  controls: null,
+  screenshots: [],
+};
+
+async function waitForServer(url, timeoutMs = 30000) {
+  const started = Date.now();
+  let lastError = null;
+  while (Date.now() - started < timeoutMs) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) return;
+      lastError = new Error('HTTP ' + response.status);
+    } catch (error) {
+      lastError = error;
+    }
+    await delay(350);
+  }
+  throw new Error('Vite preview did not become ready: ' + (lastError?.message || 'timeout'));
+}
+
+async function screenshot(name, quality = 32) {
+  const path = artifactDir + '/' + name + '.jpg';
+  const buffer = await page.screenshot({ path, type: 'jpeg', quality, animations: 'disabled' });
+  report.screenshots.push(path);
+  if (name === 'gameplay') {
+    console.log('BROWSER_QA_IMAGE_GAMEPLAY=' + buffer.toString('base64'));
+  }
+  return path;
+}
+
+function safeJSON(value) {
+  return JSON.parse(JSON.stringify(value, (key, entry) => {
+    if (typeof entry === 'number' && !Number.isFinite(entry)) return null;
+    return entry;
+  }));
+}
+
+try {
+  server = spawn(process.execPath, [
+    'node_modules/vite/bin/vite.js',
+    'preview',
+    '--host', '127.0.0.1',
+    '--port', '4173',
+    '--strictPort',
+  ], { stdio: 'ignore' });
+  await waitForServer(baseURL);
+
+  browser = await chromium.launch({
+    headless: true,
+    args: [
+      '--enable-webgl',
+      '--ignore-gpu-blocklist',
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--disable-dev-shm-usage',
+      '--no-sandbox',
+    ],
+  });
+  report.browser = { version: browser.version(), engine: 'Chromium / Playwright' };
+  page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
+  page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 600));
+  });
+  page.on('requestfailed', (request) => {
+    failedRequests.push({
+      url: request.url(),
+      error: request.failure()?.errorText || 'request failed',
+    });
+  });
+
+  await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForFunction(() => Boolean(window.slideDistrict?.world && window.slideDistrict?.renderer), { timeout: 30000 });
+  await page.waitForSelector('#start-game', { state: 'visible', timeout: 15000 });
+  await screenshot('menu', 28);
+  report.journeys.push({ name: 'Initialisation du moteur', status: 'passed', observed: 'WebGL, moteur de jeu et menu principal présents.' });
+
+  await page.locator('#start-game').click();
+  await page.waitForFunction(() => Boolean(window.slideDistrict?.started), { timeout: 25000 });
+  await page.waitForTimeout(800);
+  const scene = await page.evaluate(() => {
+    const game = window.slideDistrict;
+    const canvas = document.querySelector('#game');
+    const gl = canvas?.getContext('webgl2');
+    return {
+      started: game.started,
+      worldReady: game.world.ready,
+      realDataReady: game.world.realDataReady,
+      usingFallback: game.world.usingFallback,
+      loadedModels: game.world.loadedModels,
+      failedLayers: [...game.world.failedLayers.entries()],
+      canvas: {
+        width: canvas?.width ?? 0,
+        height: canvas?.height ?? 0,
+        clientWidth: canvas?.clientWidth ?? 0,
+        clientHeight: canvas?.clientHeight ?? 0,
+      },
+      webgl2: Boolean(gl),
+      rendererCalls: game.renderer.renderer.info.render.calls,
+      triangles: game.renderer.renderer.info.render.triangles,
+      fps: game.renderer.fps,
+      quality: game.renderer.profile.name,
+    };
+  });
+  report.world = safeJSON(scene);
+  if (!scene.started || !scene.worldReady || scene.canvas.clientWidth === 0 || scene.canvas.clientHeight === 0 || !scene.webgl2) {
+    throw new Error('La scène jouable ne s’est pas initialisée correctement : ' + JSON.stringify(scene));
+  }
+  report.journeys.push({
+    name: 'Démarrage de partie',
+    status: 'passed',
+    observed: scene.realDataReady
+      ? 'Les bâtiments et routes PLATEAU sont chargés.'
+      : 'La rue locale temporaire est jouable ; les couches PLATEAU continuent de charger.',
+  });
+
+  await page.keyboard.down('z');
+  await page.waitForTimeout(1100);
+  await page.keyboard.up('z');
+  await page.waitForTimeout(250);
+  const afterThrottle = await page.evaluate(() => ({
+    speed: window.slideDistrict.state.speed,
+    forwardSpeed: window.slideDistrict.state.forwardSpeed,
+    yaw: window.slideDistrict.state.yaw,
+  }));
+  if (afterThrottle.speed <= 0.2) {
+    throw new Error('L’accélérateur n’a pas déplacé la voiture : ' + JSON.stringify(afterThrottle));
+  }
+  report.journeys.push({
+    name: 'Accélérateur clavier',
+    status: 'passed',
+    observed: 'Vitesse atteinte : ' + (afterThrottle.speed * 3.6).toFixed(1) + ' km/h.',
+  });
+
+  await page.keyboard.down('q');
+  await page.waitForTimeout(700);
+  await page.keyboard.up('q');
+  await page.waitForTimeout(250);
+  const afterSteering = await page.evaluate(() => ({
+    speed: window.slideDistrict.state.speed,
+    yaw: window.slideDistrict.state.yaw,
+    yawRate: window.slideDistrict.state.yawRate,
+  }));
+  report.controls = {
+    throttleSpeed: afterThrottle.speed,
+    steeringYawBefore: afterThrottle.yaw,
+    steeringYawAfter: afterSteering.yaw,
+    steeringYawRate: afterSteering.yawRate,
+  };
+  report.journeys.push({
+    name: 'Direction clavier',
+    status: Math.abs(afterSteering.yaw - afterThrottle.yaw) > 0.001 ? 'passed' : 'warning',
+    observed: 'Variation de cap : ' + (afterSteering.yaw - afterThrottle.yaw).toFixed(3) + ' rad.',
+  });
+
+  await page.keyboard.press('r');
+  await page.keyboard.down('s');
+  await page.waitForTimeout(1100);
+  await page.keyboard.up('s');
+  await page.waitForTimeout(200);
+  const reverse = await page.evaluate(() => ({
+    active: window.slideDistrict.state.reverseActive,
+    forwardSpeed: window.slideDistrict.state.forwardSpeed,
+    gear: window.slideDistrict.state.gear,
+  }));
+  report.controls.reverse = reverse;
+  report.journeys.push({
+    name: 'Marche arrière',
+    status: reverse.active && reverse.forwardSpeed < -0.15 ? 'passed' : 'warning',
+    observed: 'Marche arrière active : ' + reverse.active + ' · vitesse longitudinale : ' + reverse.forwardSpeed.toFixed(2) + ' m/s.',
+  });
+
+  await page.locator('#garage-open').click();
+  await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), { timeout: 5000 });
+  await page.locator('#garage-car').selectOption('hatch');
+  await page.waitForFunction(() => window.slideDistrict?.car?.id === 'hatch', { timeout: 5000 });
+  await page.waitForTimeout(350);
+  await page.waitForFunction(() => window.slideDistrict?.car?.imported === true, { timeout: 10000 }).catch(() => {});
+  const vehicle = await page.evaluate(() => ({
+    id: window.slideDistrict.car.id,
+    imported: window.slideDistrict.car.imported,
+    wheelNodes: window.slideDistrict.car.wheelNodes.length,
+    wheelLayout: window.slideDistrict.car.getWheelLayout?.().length ?? 0,
+    animations: [...(window.slideDistrict.car.animationClips?.keys?.() ?? [])],
+  }));
+  report.vehicle = safeJSON(vehicle);
+  if (vehicle.wheelNodes !== 4 || vehicle.wheelLayout !== 4) {
+    throw new Error('Le garage ne fournit pas quatre roues : ' + JSON.stringify(vehicle));
+  }
+  report.journeys.push({
+    name: 'Garage et changement de voiture',
+    status: 'passed',
+    observed: vehicle.id + ' · quatre roues reliées à la physique · modèle GLB importé : ' + vehicle.imported + '.',
+  });
+
+  const doorsButton = page.locator('#garage-doors-toggle');
+  if (await doorsButton.isEnabled()) {
+    await doorsButton.click();
+    const doorsOpen = await page.evaluate(() => Boolean(window.slideDistrict.car.panelState.doors));
+    report.journeys.push({
+      name: 'Animation native des portes',
+      status: doorsOpen ? 'passed' : 'failed',
+      observed: 'État portes ouvertes : ' + doorsOpen,
+    });
+    if (!doorsOpen) throw new Error('Le bouton du garage n’a pas déclenché l’animation des portes.');
+  } else {
+    report.journeys.push({ name: 'Animation native des portes', status: 'not_tested', observed: 'Le modèle de secours ou une ressource sans animation est actif.' });
+  }
+
+  await screenshot('garage', 36);
+  await page.locator('#garage button[data-close="garage"]').click();
+  await page.waitForTimeout(500);
+  await screenshot('gameplay', 28);
+
+  if (pageErrors.length) throw new Error('Erreurs JavaScript non gérées : ' + pageErrors.join(' | '));
+  await writeFile(artifactDir + '/browser-report.json', JSON.stringify(safeJSON(report), null, 2));
+  console.log('BROWSER_QA_REPORT=' + JSON.stringify(safeJSON(report)));
+  console.log('BROWSER_QA_STATUS=PASS');
+} catch (error) {
+  report.failure = error?.stack || error?.message || String(error);
+  try {
+    if (page) {
+      await screenshot('failure', 25);
+      report.failureState = await page.evaluate(() => {
+        const game = window.slideDistrict;
+        return game ? {
+          started: game.started,
+          loadingStart: game.loadingStart,
+          worldReady: game.world?.ready ?? false,
+          usingFallback: game.world?.usingFallback ?? false,
+          loadedModels: game.world?.loadedModels ?? null,
+          failedLayers: [...(game.world?.failedLayers?.entries?.() ?? [])],
+          diagnostics: game.diagnostics?.summary ?? null,
+          stages: [...(game.diagnostics?.entries?.values?.() ?? [])],
+        } : null;
+      }).catch(() => null);
+    }
+  } catch {}
+  await writeFile(artifactDir + '/browser-report.json', JSON.stringify(safeJSON(report), null, 2));
+  console.error('BROWSER_QA_REPORT=' + JSON.stringify(safeJSON(report)));
+  console.error(report.failure);
+  process.exitCode = 1;
+} finally {
+  await browser?.close().catch(() => {});
+  if (server && !server.killed) server.kill('SIGTERM');
+}

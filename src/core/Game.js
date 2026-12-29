@@ -78,6 +78,21 @@ export class Game {
 
   bindUI() {
     const on=(id,event,fn)=>{const el=$(id);if(!el)return;el.addEventListener(event,fn);this.eventHandlers.push(()=>el.removeEventListener(event,fn));};
+    const districtShowcase = {
+      tokyo: { code:'JPN / 01', kicker:'NEON NIGHT DISTRICT', name:'TOKYO · SHINJUKU', detail:'Ruelles serrées, câbles aériens, distributeurs lumineux et façades commerciales.' },
+      paris: { code:'FRA / 02', kicker:'HAUSSMANN BOULEVARD', name:'PARIS · RIVE DROITE', detail:'Boulevards de pierre, balcons en fer forgé, corniches et vitrines parisiennes.' },
+      la: { code:'USA / 03', kicker:'PACIFIC CITY BOULEVARD', name:'LOS ANGELES · DOWNTOWN', detail:'Boulevards larges, palmiers, stationnements et panneaux urbains.' },
+      alps: { code:'ALP / 04', kicker:'MOUNTAIN TOUGE', name:'ALPINE PASS · VALLÉE', detail:'Route sinueuse, glissières courbes, conifères, rochers et chalets en bois.' },
+    };
+    const updateDistrictPreview = () => {
+      const district = districtShowcase[$('city-select')?.value] ?? districtShowcase.tokyo;
+      $('world-preview-code').textContent = district.code;
+      $('world-preview-kicker').textContent = district.kicker;
+      $('world-preview-name').textContent = district.name;
+      $('world-preview-detail').textContent = district.detail;
+    };
+    on('city-select','change',updateDistrictPreview);
+    updateDistrictPreview();
     on('start-game','click',()=>this.startFromMenu().catch((error)=>{this.diagnostics.error('start-game','Démarrage de partie',error?.stack||error?.message||String(error));this.diagnostics.setLoadingVisible(false);this.diagnostics.showPanel(true);}));
     on('garage-open','click',()=>this.showDialog('garage'));
     on('map-open','click',()=>{this.showDialog('map-dialog');this.drawMaps();});

@@ -9,11 +9,40 @@ export class DriftEffects {
   constructor(scene, quality) {
     this.scene=scene;this.maxSmoke=quality.name==='ÉLEVÉ'?150:quality.name==='ÉQUILIBRÉ'?95:45;
     this.smoke=[];this.spawnClock=0;this.markCount=420;this.markCursor=0;this.lastMarks=[null,null];
-    this.positions=new Float32Array(this.maxSmoke*3);this.sizes=new Float32Array(this.maxSmoke);this.alphas=new Float32Array(this.maxSmoke);this.life=new Float32Array(this.maxSmoke);
+    this.positions=new Float32Array(this.maxSmoke*3);
+    this.sizes=new Float32Array(this.maxSmoke);
+    this.alphas=new Float32Array(this.maxSmoke);
+    this.life=new Float32Array(this.maxSmoke);
+    this.lifeMax=new Float32Array(this.maxSmoke);
     this.velocities=Array.from({length:this.maxSmoke},()=>new THREE.Vector3());
-    this.geo=new THREE.BufferGeometry();this.geo.setAttribute('position',new THREE.BufferAttribute(this.positions,3));this.geo.setAttribute('aSize',new THREE.BufferAttribute(this.sizes,1));
+    this.geo=new THREE.BufferGeometry();
+    this.geo.setAttribute('position',new THREE.BufferAttribute(this.positions,3));
+    this.geo.setAttribute('aSize',new THREE.BufferAttribute(this.sizes,1));
+    this.geo.setAttribute('aAlpha',new THREE.BufferAttribute(this.alphas,1));
     this.texture=smokeTexture();
-    this.smokeMaterial = new THREE.PointsMaterial({map:this.texture,color:0xd9e1e9,size:2.8,transparent:true,opacity:.5,depthWrite:false,blending:THREE.NormalBlending,sizeAttenuation:true});
+    this.smokeMaterial = new THREE.ShaderMaterial({
+      uniforms:{uSmokeMap:{value:this.texture}},
+      vertexShader:`attribute float aSize;
+        attribute float aAlpha;
+        varying float vAlpha;
+        void main(){
+          vec4 mvPosition=modelViewMatrix*vec4(position,1.0);
+          gl_Position=projectionMatrix*mvPosition;
+          gl_PointSize=clamp(aSize*(100.0/max(1.0,-mvPosition.z)),3.0,72.0);
+          vAlpha=aAlpha;
+        }`,
+      fragmentShader:`uniform sampler2D uSmokeMap;
+        varying float vAlpha;
+        void main(){
+          vec4 texel=texture2D(uSmokeMap,gl_PointCoord);
+          float alpha=texel.a*vAlpha;
+          if(alpha<0.012) discard;
+          gl_FragColor=vec4(vec3(0.82,0.87,0.92)*texel.rgb,alpha);
+        }`,
+      transparent:true,
+      depthWrite:false,
+      blending:THREE.NormalBlending,
+    });
     this.points=new THREE.Points(this.geo,this.smokeMaterial);
     this.points.frustumCulled=false;scene.add(this.points);
     this.maxSparks=96;this.sparkPositions=new Float32Array(this.maxSparks*3);this.sparkLife=new Float32Array(this.maxSparks);this.sparkVelocities=Array.from({length:this.maxSparks},()=>new THREE.Vector3());
@@ -33,7 +62,7 @@ export class DriftEffects {
     for(let n=0;n<amount;n++){
       const idx=this.findDead();const life=.65+Math.random()*.85;
       this.positions[idx*3]=x+(Math.random()-.5)*.24;this.positions[idx*3+1]=y+Math.random()*.18;this.positions[idx*3+2]=z+(Math.random()-.5)*.24;
-      this.life[idx]=life;this.sizes[idx]=1.4+Math.random()*1.8;
+      this.life[idx]=life;this.lifeMax[idx]=life;this.sizes[idx]=1.35+Math.random()*1.35;this.alphas[idx]=0;
       this.velocities[idx].set(-dirX*(1.0+Math.random()*2)+(Math.random()-.5)*.7,.45+Math.random()*1.3,-dirZ*(1.0+Math.random()*2)+(Math.random()-.5)*.7);
     }
   }
@@ -68,11 +97,21 @@ export class DriftEffects {
       }}
     } else this.spawnClock=Math.min(this.spawnClock,.06);
     for(let i=0;i<this.maxSmoke;i++){
-      if(this.life[i]<=0)continue;this.life[i]-=dt;
-      const v=this.velocities[i];this.positions[i*3]+=v.x*dt;this.positions[i*3+1]+=v.y*dt;this.positions[i*3+2]+=v.z*dt;
-      v.multiplyScalar(Math.max(0,1-dt*.72));this.sizes[i]+=.65*dt;
+      if(this.life[i]<=0){this.alphas[i]=0;continue;}
+      this.life[i]=Math.max(0,this.life[i]-dt);
+      const age=1-this.life[i]/Math.max(this.lifeMax[i],.001);
+      const envelope=Math.sin(Math.PI*age);
+      this.alphas[i]=envelope*.58;
+      const v=this.velocities[i];
+      this.positions[i*3]+=v.x*dt;
+      this.positions[i*3+1]+=v.y*dt;
+      this.positions[i*3+2]+=v.z*dt;
+      v.multiplyScalar(Math.max(0,1-dt*.72));
+      this.sizes[i]+=.9*dt;
     }
-    this.geo.attributes.position.needsUpdate=true;this.geo.attributes.aSize.needsUpdate=true;
+    this.geo.attributes.position.needsUpdate=true;
+    this.geo.attributes.aSize.needsUpdate=true;
+    this.geo.attributes.aAlpha.needsUpdate=true;
     this.points.position.set(0,0,0);
     for(let i=0;i<this.maxSparks;i++){if(this.sparkLife[i]<=0)continue;this.sparkLife[i]-=dt;if(this.sparkLife[i]<=0){this.sparkPositions[i*3+1]=-1000;continue;}const v=this.sparkVelocities[i];this.sparkPositions[i*3]+=v.x*dt;this.sparkPositions[i*3+1]+=v.y*dt;this.sparkPositions[i*3+2]+=v.z*dt;v.y-=8.5*dt;v.multiplyScalar(Math.max(0,1-dt*1.8));}
     this.sparkGeo.attributes.position.needsUpdate=true;

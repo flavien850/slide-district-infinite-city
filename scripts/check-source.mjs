@@ -62,7 +62,7 @@ const requiredChecks = [
   [shinjukuWorld.includes('PLAYABLE_HALF_EXTENT') && shinjukuWorld.includes('resolveCollision'), 'zone de jeu finie et collisions du monde réel'],
   [shinjukuWorld.includes('Project PLATEAU') && shinjukuWorld.includes('MLIT'), 'attribution du modèle urbain officiel'],
   [game.includes('new ShinjukuWorld') && !game.includes('new WorldStreamer'), 'bascule sur le quartier réel'],
-  [game.includes('traffic?.update') && !game.includes('new TrafficSystem'), 'pas de trafic généré sur une grille fictive'],
+  [!game.includes('this.traffic') && !game.includes('new TrafficSystem') && game.includes('new ShinjukuWorld'), 'aucun trafic fictif et monde Shinjuku actif'],
   [assets.buildings?.some((item) => item.id === 'japanese-school-street') && assets.street_props?.some((item) => item.id === 'izakaya-alley'), 'scènes urbaines Tokyo CC0'],
 ];
 for (const [ok, label] of requiredChecks) {

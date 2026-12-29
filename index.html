@@ -66,6 +66,12 @@
       <p class="eyebrow">TON ASPHALTE. TES RÈGLES.</p>
       <h1>La ville<br><em>t'appartient.</em></h1>
       <p class="intro">Une ville 3D en grille ouverte, des voitures détaillées, des pneus simulés séparément et un monde chargé autour de toi.</p>
+      <div class="world-preview" id="world-preview" aria-live="polite">
+        <div class="world-preview-top"><span>WORLD SERIES · DISTRICT SELECT</span><strong id="world-preview-code">JPN / 01</strong></div>
+        <div class="world-preview-main"><div><small id="world-preview-kicker">NEON NIGHT DISTRICT</small><b id="world-preview-name">TOKYO · SHINJUKU</b><p id="world-preview-detail">Ruelles serrées, câbles aériens, vitrines lumineuses et virages urbains.</p></div><span class="world-preview-stamp">SD<br/>01</span></div>
+        <div class="world-preview-meter"><i></i><span>OPEN WORLD / 24H</span></div>
+      </div>
+      <div class="menu-section-label"><span>CONFIGURATION DE SESSION</span><i>01 — 04</i></div>
       <div class="menu-grid">
         <label>Ville<select id="city-select"><option value="tokyo">Tokyo — Shinjuku</option><option value="paris">Paris — Rive droite</option><option value="la">Los Angeles — Downtown</option><option value="alps">Alpine Pass — vallée</option></select></label>
         <label>Mode<select id="mode-select"><option value="free">Monde ouvert</option><option value="drift">Zone de drift</option><option value="circuit">Circuit urbain</option></select></label>
@@ -87,7 +93,7 @@
     <div class="hud-top"><span id="clock-label">14:30</span><span id="weather-label">SEC</span><span id="quality-label">AUTO</span></div>
     <div class="drift-card"><small>SCORE DE DRIFT</small><strong id="score-label">000 000</strong><b id="combo-label">COMBO ×1.0</b><div class="statline">ANGLE <span id="angle-label">0°</span></div><div class="statline">PNEUS <span id="tyre-label">FROIDS</span></div><div class="statline">ÉTAT VOITURE <span id="damage-label">100%</span></div><div class="condition-track"><i id="damage-fill"></i></div></div>
     <div class="speed-card"><small>VITESSE</small><div class="speed-number"><span id="speed-label">000</span><i>KM/H</i></div><div class="rpm-bar"><span id="rpm-label">950 RPM</span><span id="gear-label">N</span></div><div class="rpm-track"><i id="rpm-fill"></i></div></div>
-    <div class="hud-bottom-left">Z / ↑ ACCÉLÉRER · S / ↓ FREINER<br>Q / ← GAUCHE · D / → DROITE<br>ESPACE FREIN À MAIN · R REPLACER<br>F PHARES · ÉCHAP PAUSE</div>
+    <div class="hud-bottom-left">Z / ↑ ACCÉLÉRER · S / ↓ FREIN / MARCHE ARRIÈRE<br>Q / ← GAUCHE · D / → DROITE<br>ESPACE FREIN À MAIN · R REPLACER<br>F PHARES · ÉCHAP PAUSE</div>
     <div class="hud-actions"><button id="garage-open">GARAGE</button><button id="map-open">CARTE</button><button id="lights-toggle">PHARES ON</button><button id="diagnostics-open-hud">DIAGNOSTIC</button><button id="pause-open">PAUSE</button></div>
     <div id="touch-controls" class="touch-controls" aria-label="Commandes tactiles">
       <div class="touch-steering"><button data-control="left" aria-label="Tourner à gauche">◀</button><button data-control="right" aria-label="Tourner à droite">▶</button></div>

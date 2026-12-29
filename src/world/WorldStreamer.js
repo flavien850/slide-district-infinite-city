@@ -1124,7 +1124,7 @@ export class WorldStreamer {
         masses = [
           { cx: bx, cz: bz, w, d, y: 0, h: podiumHeight },
           { cx: bx - w * 0.255, cz: bz, w: w * 0.31, d: d * 0.72, y: podiumHeight, h: h - podiumHeight },
-          { cx: bx + w * 0.255, cz: bz, w: w * 0.31, d: d * 0.72, y: podiumHeight, h: h * 0.82 },
+          { cx: bx + w * 0.255, cz: bz, w: w * 0.31, d: d * 0.72, y: podiumHeight, h: h * 0.53 },
         ];
       } else if (profileName === 'stepped') {
         const fractions = [1, 0.87, 0.73, 0.58];

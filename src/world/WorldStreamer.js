@@ -79,6 +79,7 @@ export class WorldStreamer {
       manholeInset: new THREE.MeshStandardMaterial({ color: 0x23292d, metalness: 0.35, roughness: 0.86 }),
       roadCrack: new THREE.LineBasicMaterial({ color: 0x202426, transparent: true, opacity: 0.62 }),
       volumetric: new THREE.MeshBasicMaterial({ color: 0xffd7a1, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
+      volumetricSoft: new THREE.MeshBasicMaterial({ color: 0xb9d7ff, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
     };
   }
 
@@ -379,6 +380,10 @@ export class WorldStreamer {
       { id: 'japanese-external-staircase', file: 'japanese-external-staircase.glb', url: 'https://cdn.3dassets.dev/assets/36413/v1/model.glb', label: 'Escalier extérieur japonais CC0' },
       { id: 'modern-led-street-light', file: 'modern-led-street-light.glb', url: 'https://cdn.3dassets.dev/assets/28261/v1/model.glb', label: 'Lampadaire urbain détaillé CC0' },
       { id: 'realistic-black-car', file: 'realistic-black-car.glb', url: 'https://cdn.3dassets.dev/assets/32514/v1/model.glb', label: 'Berline sportive stationnée CC0' },
+      { id: 'neon-transit-bench', file: 'neon-transit-bench.glb', url: 'https://cdn.3dassets.dev/assets/178/v1/model.glb', label: 'Banc urbain métallique lumineux CC0' },
+      { id: 'slatted-park-bench', file: 'slatted-park-bench.glb', url: 'https://cdn.3dassets.dev/assets/33673/v1/model.glb', label: 'Banc de parc à lattes bois et acier CC0' },
+      { id: 'platform-shelter', file: 'platform-shelter.glb', url: 'https://cdn.3dassets.dev/assets/34206/v1/model.glb', label: 'Abribus vitré urbain CC0' },
+      { id: 'recycling-station', file: 'recycling-station.glb', url: 'https://cdn.3dassets.dev/assets/183/v1/model.glb', label: 'Station de tri et recyclage urbaine CC0' },
       { id: 'japanese-school-street', file: 'japanese-school-street.glb', url: 'https://cdn.3dassets.dev/assets/30098/v1/model.glb', label: 'École et rue commerçante japonaise CC0 · 56k triangles' },
       { id: 'izakaya-alley', file: 'izakaya-alley.glb', url: 'https://cdn.3dassets.dev/assets/36462/v1/model.glb', label: 'Ruelle japonaise izakaya et ramen CC0 · 71k triangles' },
     ];
@@ -582,6 +587,76 @@ export class WorldStreamer {
         chunk.detailedParkedCarAdded = true;
       }
     }
+    // Street furniture uses real CC0 GLB models where the quality budget permits it.
+    // The simple meshes remain as immediate fallbacks until each model has loaded.
+    const addFittedStreetProp = (template, slot, maxSize, name) => {
+      if (!template || !slot || slot.detailed || !slot.fallback) return false;
+      const model = template.clone(true);
+      const sourceBounds = new THREE.Box3().setFromObject(model);
+      const sourceSize = sourceBounds.getSize(new THREE.Vector3());
+      const scale = Math.min(
+        maxSize[0] / Math.max(sourceSize.x, 0.01),
+        maxSize[1] / Math.max(sourceSize.y, 0.01),
+        maxSize[2] / Math.max(sourceSize.z, 0.01),
+      );
+      model.scale.multiplyScalar(scale);
+      const fitted = new THREE.Box3().setFromObject(model);
+      const center = fitted.getCenter(new THREE.Vector3());
+      model.position.x -= center.x;
+      model.position.y -= fitted.min.y;
+      model.position.z -= center.z;
+      model.name = name;
+      model.traverse((object) => {
+        if (!object.isMesh) return;
+        object.userData.assetShared = true;
+        object.castShadow = !economy;
+        object.receiveShadow = true;
+        object.frustumCulled = true;
+      });
+      const wrapper = new THREE.Group();
+      wrapper.name = `${name}-instance-${chunk.gx}-${chunk.gz}`;
+      wrapper.position.set(slot.fallback.position.x, 0, slot.fallback.position.z);
+      wrapper.rotation.y = slot.fallback.rotation.y;
+      wrapper.add(model);
+      chunk.group.add(wrapper);
+      slot.fallback.visible = false;
+      slot.detailed = true;
+      slot.wrapper = wrapper;
+      chunk.group.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(wrapper);
+      if (slot.collider) {
+        slot.collider.minX = bounds.min.x - 0.18;
+        slot.collider.maxX = bounds.max.x + 0.18;
+        slot.collider.minZ = bounds.min.z - 0.18;
+        slot.collider.maxZ = bounds.max.z + 0.18;
+      }
+      colliderChanged = true;
+      return true;
+    };
+
+    // A shelter appears occasionally, not on every block, to keep the skyline and sidewalks varied.
+    const shelterTemplate = this.detailTemplates.get('platform-shelter');
+    const shelterCadence = economy ? 17 : 9;
+    if (shelterTemplate && this.city !== 'alps' && Math.abs(chunk.gx * 11 + chunk.gz * 7) % shelterCadence === 0) {
+      const shelterSlot = chunk.benchSlots?.[0];
+      addFittedStreetProp(shelterTemplate, shelterSlot, [4.2, 2.75, 2.55], 'platform-shelter');
+    }
+
+    const benchTemplate = this.detailTemplates.get(
+      this.city === 'tokyo' || this.city === 'la' ? 'neon-transit-bench' : 'slatted-park-bench',
+    ) || this.detailTemplates.get('neon-transit-bench') || this.detailTemplates.get('slatted-park-bench');
+    const detailedBenchCount = economy ? 0 : this.profile.name === 'ULTRA' || this.profile.name === 'ÉLEVÉ' ? 2 : 1;
+    let detailedBenches = 0;
+    for (let i = 0; i < (chunk.benchSlots?.length || 0) && detailedBenches < detailedBenchCount; i++) {
+      if (addFittedStreetProp(benchTemplate, chunk.benchSlots[i], [2.28, 1.12, 0.86], 'detailed-street-bench')) detailedBenches++;
+    }
+
+    const recyclingTemplate = this.detailTemplates.get('recycling-station');
+    if (recyclingTemplate && !economy && chunk.binSlots?.length) {
+      const binIndex = Math.abs(chunk.gx * 5 + chunk.gz * 3) % chunk.binSlots.length;
+      addFittedStreetProp(recyclingTemplate, chunk.binSlots[binIndex], [1.42, 1.18, 0.86], 'recycling-station');
+    }
+
     if (colliderChanged && this.chunks.get(this.chunkKey(chunk.gx, chunk.gz)) === chunk) this.rebuildColliders();
   }
 
@@ -748,16 +823,22 @@ export class WorldStreamer {
     const emissive = new THREE.MeshBasicMaterial({ color: 0xffdb9c });
     const glows = new THREE.InstancedMesh(this.geos.lampGlow, emissive, lampPositions.length);
     const beams = new THREE.InstancedMesh(this.geos.lampBeam, this.materials.volumetric, lampPositions.length);
+    const softBeams = new THREE.InstancedMesh(this.geos.lampBeam, this.materials.volumetricSoft, lampPositions.length);
     beams.name = 'volumetric-street-light-beams';
+    softBeams.name = 'volumetric-street-light-soft-scatter';
+    softBeams.visible = this.profile.name !== 'ÉCONOMIE';
     lampPositions.forEach((v, i) => {
       dummy.position.set(v[0], 3.65, v[2]); dummy.updateMatrix(); poles.setMatrixAt(i, dummy.matrix);
       dummy.position.set(v[0] + 0.28, 7.25, v[2]); dummy.rotation.z = -0.08; dummy.updateMatrix(); heads.setMatrixAt(i, dummy.matrix);
       dummy.position.set(v[0] + .28, 7.12, v[2]); dummy.scale.set(1, .6, 1); dummy.updateMatrix(); glows.setMatrixAt(i, dummy.matrix); dummy.scale.set(1,1,1);
-      dummy.position.set(v[0] + .28, 3.45, v[2]); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); beams.setMatrixAt(i, dummy.matrix); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1);
+      dummy.position.set(v[0] + .28, 3.45, v[2]); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); beams.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(v[0] + .28, 3.65, v[2]); dummy.scale.set(1.58, 1.08, 1.58); dummy.updateMatrix(); softBeams.setMatrixAt(i, dummy.matrix); dummy.scale.set(1, 1, 1);
     });
     beams.instanceMatrix.needsUpdate = true;
-    group.add(poles, heads, glows, beams);
+    softBeams.instanceMatrix.needsUpdate = true;
+    group.add(poles, heads, glows, beams, softBeams);
     chunk.streetLightBeams = beams;
+    chunk.streetLightSoftBeams = softBeams;
     // Thin steel poles are collision solids; the glow cone itself is not.
     lampPositions.forEach(([x, , z]) => colliders.push({
       minX: gx * CHUNK + x - 0.14, maxX: gx * CHUNK + x + 0.14,
@@ -786,13 +867,18 @@ export class WorldStreamer {
       colliders.push({ minX: gx * CHUNK + side * 11.6 - .16, maxX: gx * CHUNK + side * 11.6 + .16, minZ: gz * CHUNK + p - .16, maxZ: gz * CHUNK + p + .16, type: 'bollard' });
       colliders.push({ minX: gx * CHUNK + p - .16, maxX: gx * CHUNK + p + .16, minZ: gz * CHUNK + side * 11.6 - .16, maxZ: gz * CHUNK + side * 11.6 + .16, type: 'bollard' });
     }
-    // Park seating and bins at the street corners.
+    // Park seating and bins at the street corners; imported CC0 props can replace these lightweight fallbacks.
+    chunk.benchSlots = [];
+    chunk.binSlots = [];
     for (let i = 0; i < 4; i++) {
       const sx = (i % 2 ? 1 : -1) * (22 + rnd() * 4), sz = (i < 2 ? 1 : -1) * (22 + rnd() * 4);
       const bench = new THREE.Mesh(new THREE.BoxGeometry(2.1, .15, .55), this.materials.trunk); bench.position.set(sx, .62, sz); bench.rotation.y = rnd() * Math.PI; group.add(bench);
       const bin = new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.8,10), this.materials.metal); bin.position.set(sx + 1.7, .55, sz); group.add(bin);
-      colliders.push({ minX: gx * CHUNK + sx - 1.05, maxX: gx * CHUNK + sx + 1.05, minZ: gz * CHUNK + sz - .32, maxZ: gz * CHUNK + sz + .32, type: 'bench' });
-      colliders.push({ minX: gx * CHUNK + sx + 1.42, maxX: gx * CHUNK + sx + 1.98, minZ: gz * CHUNK + sz - .28, maxZ: gz * CHUNK + sz + .28, type: 'street-bin' });
+      const benchCollider = { minX: gx * CHUNK + sx - 1.05, maxX: gx * CHUNK + sx + 1.05, minZ: gz * CHUNK + sz - .32, maxZ: gz * CHUNK + sz + .32, type: 'bench' };
+      const binCollider = { minX: gx * CHUNK + sx + 1.42, maxX: gx * CHUNK + sx + 1.98, minZ: gz * CHUNK + sz - .28, maxZ: gz * CHUNK + sz + .28, type: 'street-bin' };
+      colliders.push(benchCollider, binCollider);
+      chunk.benchSlots.push({ fallback: bench, collider: benchCollider, detailed: false });
+      chunk.binSlots.push({ fallback: bin, collider: binCollider, detailed: false });
     }
     // Add colliders to tree trunks and street bollards, not to foliage.
     treePositions.forEach((p) => colliders.push({ minX: gx * CHUNK + p[0] - .35, maxX: gx * CHUNK + p[0] + .35, minZ: gz * CHUNK + p[2] - .35, maxZ: gz * CHUNK + p[2] + .35, type: 'tree' }));
@@ -873,7 +959,8 @@ export class WorldStreamer {
     this.pedestrians.update(dt, state.x, state.z);
     this.rain.visible = weather === 'rain';
     const nightFactor = 1 - Math.max(0, Math.sin((time - 6) / 24 * Math.PI * 2));
-    this.materials.volumetric.opacity = this.profile.name === 'ÉCONOMIE' ? 0 : 0.026 + nightFactor * 0.055;
+    this.materials.volumetric.opacity = this.profile.name === 'ÉCONOMIE' ? 0 : 0.018 + nightFactor * 0.048;
+    this.materials.volumetricSoft.opacity = this.profile.name === 'ÉCONOMIE' ? 0 : 0.006 + nightFactor * 0.018;
     this.materials.puddle.opacity = weather === 'rain' ? 0.68 : 0.0;
     if (this.rain.visible) {
       const p = this.rain.geometry.attributes.position;

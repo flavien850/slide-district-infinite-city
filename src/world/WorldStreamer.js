@@ -25,9 +25,9 @@ function makeSoftTexture() {
 }
 
 export class WorldStreamer {
-  constructor(scene, { city = 'tokyo', quality, weather = 'dry', diagnostics = loadDiagnostics } = {}) {
+  constructor(scene, { city = 'tokyo', mode = 'free', quality, weather = 'dry', diagnostics = loadDiagnostics } = {}) {
     this.scene = scene;
-    this.diagnostics = diagnostics; this.city = city; this.profile = quality; this.weather = weather;
+    this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.profile = quality; this.weather = weather;
     this.chunks = new Map(); this.colliders = []; this.lastCenter = null; this.disposed = false;
     this.makeMaterials();
     this.buildSharedGeometries();
@@ -65,6 +65,10 @@ export class WorldStreamer {
       glass: new THREE.MeshPhysicalMaterial({ color: 0x182b39, metalness: 0.55, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.5 }),
       windowLit: new THREE.MeshStandardMaterial({ color: 0xffdfaa, emissive: 0xffb95b, emissiveIntensity: 0.35, roughness: 0.48 }),
       windowDark: new THREE.MeshStandardMaterial({ color: 0x263e50, metalness: 0.58, roughness: 0.18 }),
+      shopGlass: new THREE.MeshPhysicalMaterial({ color: 0x274653, metalness: 0.32, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.055, envMapIntensity: 1.85, transparent: true, opacity: 0.88, depthWrite: false }),
+      shopAwning: new THREE.MeshStandardMaterial({ color: cityStyle.neon, emissive: cityStyle.neon, emissiveIntensity: 0.045, metalness: 0.16, roughness: 0.58 }),
+      trackKerb: new THREE.MeshStandardMaterial({ color: 0xf0f0ea, roughness: 0.76 }),
+      trackGrid: new THREE.MeshStandardMaterial({ color: 0xf1f1ed, roughness: 0.86 }),
       cityNeon: new THREE.MeshStandardMaterial({ color: cityStyle.neon, emissive: cityStyle.neon, emissiveIntensity: 0.08, metalness: 0.22, roughness: 0.28 }),
       whiteLine: new THREE.MeshStandardMaterial({ color: 0xe9e5d7, roughness: 0.9 }),
       yellowLine: new THREE.MeshStandardMaterial({ color: 0xe5b74d, roughness: 0.9 }),
@@ -187,7 +191,7 @@ export class WorldStreamer {
       crosswalk: box(1.4, 0.022, 5.3), drain: box(1.3, 0.025, 0.28),
       barrier: box(2.4, 1.15, 0.65), cone: new THREE.ConeGeometry(0.22, 0.65, 12),
       puddle: new THREE.CircleGeometry(1, 24), manhole: new THREE.CircleGeometry(0.48, 24), manholeRing: new THREE.TorusGeometry(0.46, 0.045, 6, 28), patch: new THREE.CircleGeometry(1, 18), lampBeam: new THREE.ConeGeometry(1.05, 7.6, 12, 1, true),
-      neonTrim: box(0.095, 1, 0.055),
+      neonTrim: box(0.095, 1, 0.055), shopGlass: box(1, 1, 0.08), shopFrame: box(0.09, 1, 0.13), shopAwning: box(1, 0.15, 0.72), trackKerb: box(1.7, 0.14, 0.55),
       trafficPole: new THREE.CylinderGeometry(0.07, 0.09, 4.7, 8), trafficBox: box(0.46, 1.05, 0.38),
       carBody: box(1.75, 0.62, 3.8), carCabin: box(1.48, 0.72, 1.75), tire: new THREE.CylinderGeometry(0.38, 0.38, 0.28, 20),
     };
@@ -312,6 +316,8 @@ export class WorldStreamer {
     // Four substantial building footprints per sector. Architecture is procedural but uses real PBR maps.
     this.addRoadSurfaceDetails(props, rnd);
     this.addBuildings(props, rnd);
+    this.addDistrictArchitecture(props);
+    this.addTrackDetails(props);
     this.addStreetFurniture(props, rnd);
     this.addConstruction(props, rnd);
     this.addParkedCars(props, rnd);
@@ -839,6 +845,166 @@ export class WorldStreamer {
     neonTrims.count = neonIndex;
     neonTrims.instanceMatrix.needsUpdate = true;
     if (neonIndex > 0) group.add(neonTrims);
+  }
+
+  addDistrictArchitecture(chunk) {
+    const slots = chunk.buildingSlots || [];
+    if (!slots.length) return;
+    const glass = new THREE.InstancedMesh(this.geos.shopGlass, this.materials.shopGlass, slots.length * 3);
+    const frames = new THREE.InstancedMesh(this.geos.shopFrame, this.materials.metal, slots.length * 4);
+    const awnings = new THREE.InstancedMesh(this.geos.shopAwning, this.materials.shopAwning, slots.length);
+    const cornices = this.city === 'paris'
+      ? new THREE.InstancedMesh(this.geos.building, this.materials.concrete, slots.length)
+      : null;
+    const rooftop = this.city === 'tokyo'
+      ? new THREE.InstancedMesh(this.geos.ac, this.materials.metal, slots.length * 2)
+      : null;
+    const dummy = new THREE.Object3D();
+    let glassIndex = 0, frameIndex = 0, awningIndex = 0, corniceIndex = 0, roofIndex = 0;
+
+    for (const slot of slots) {
+      // Ground-floor glazing and metal mullions turn blank procedural boxes into street-level storefronts.
+      const paneWidth = Math.min(5.4, slot.w * 0.245);
+      const gap = paneWidth * 1.07;
+      for (let column = -1; column <= 1; column++) {
+        const x = slot.bx + column * gap;
+        dummy.position.set(x, 1.32, slot.bz + slot.d * 0.5 + 0.085);
+        dummy.scale.set(paneWidth, 1.95, 1);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        glass.setMatrixAt(glassIndex++, dummy.matrix);
+      }
+      for (let post = -2; post <= 1; post++) {
+        dummy.position.set(slot.bx + post * gap + gap * 0.5, 1.32, slot.bz + slot.d * 0.5 + 0.14);
+        dummy.scale.set(1, 2.12, 1);
+        dummy.updateMatrix();
+        frames.setMatrixAt(frameIndex++, dummy.matrix);
+      }
+      dummy.position.set(slot.bx, 2.47, slot.bz + slot.d * 0.5 + 0.42);
+      dummy.scale.set(slot.w * 0.78, 1, 1);
+      dummy.updateMatrix();
+      awnings.setMatrixAt(awningIndex++, dummy.matrix);
+
+      if (cornices) {
+        dummy.position.set(slot.bx, slot.h - 0.34, slot.bz + slot.d * 0.5 + 0.22);
+        dummy.scale.set(slot.w + 1.1, 0.27, 0.5);
+        dummy.updateMatrix();
+        cornices.setMatrixAt(corniceIndex++, dummy.matrix);
+      }
+
+      if (rooftop) {
+        for (const side of [-1, 1]) {
+          dummy.position.set(slot.bx + side * slot.w * 0.27, slot.h + 0.75, slot.bz);
+          dummy.scale.set(1.05, 1.12, 1.05);
+          dummy.updateMatrix();
+          rooftop.setMatrixAt(roofIndex++, dummy.matrix);
+        }
+      }
+    }
+
+    glass.count = glassIndex;
+    frames.count = frameIndex;
+    awnings.count = awningIndex;
+    glass.instanceMatrix.needsUpdate = true;
+    frames.instanceMatrix.needsUpdate = true;
+    awnings.instanceMatrix.needsUpdate = true;
+    chunk.group.add(glass, frames, awnings);
+    if (cornices && corniceIndex) {
+      cornices.count = corniceIndex;
+      cornices.instanceMatrix.needsUpdate = true;
+      chunk.group.add(cornices);
+    }
+    if (rooftop && roofIndex) {
+      rooftop.count = roofIndex;
+      rooftop.instanceMatrix.needsUpdate = true;
+      chunk.group.add(rooftop);
+    }
+  }
+
+  addTrackDetails(chunk) {
+    if (this.mode !== 'circuit' && this.mode !== 'drift') return;
+    const { group, gx, gz } = chunk;
+    // Alternating red/white apex kerbs make every streamed junction legible as a race corner.
+    const kerbCount = 24;
+    const kerbs = new THREE.InstancedMesh(this.geos.trackKerb, this.materials.trackKerb, kerbCount);
+    kerbs.name = 'real-circuit-inspired-apex-kerbs';
+    const dummy = new THREE.Object3D();
+    let index = 0;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      for (let segment = 0; segment < 6; segment++) {
+        const t = segment / 5;
+        const x = sx * (5.6 + t * 3.8);
+        const z = sz * (10.4 - t * 3.8);
+        dummy.position.set(x, 0.105, z);
+        dummy.rotation.y = sx === sz ? Math.PI * 0.25 : -Math.PI * 0.25;
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        kerbs.setMatrixAt(index, dummy.matrix);
+        kerbs.setColorAt(index, segment % 2 === 0 ? new THREE.Color(0xe9e5df) : new THREE.Color(0xd94a3f));
+        index++;
+      }
+    }
+    kerbs.instanceMatrix.needsUpdate = true;
+    if (kerbs.instanceColor) kerbs.instanceColor.needsUpdate = true;
+    group.add(kerbs);
+
+    // Alpine sections borrow the visual language of real mountain-road circuits: guardrails and reflector posts.
+    if (this.city === 'alps') {
+      const railCount = 18;
+      const rails = new THREE.InstancedMesh(this.geos.building, this.materials.trackBarrier, railCount);
+      rails.name = 'alpine-touge-safety-rails';
+      for (let i = 0; i < railCount; i++) {
+        const side = i < 9 ? -1 : 1;
+        const step = i % 9;
+        dummy.position.set(side * 10.55, 0.62, -48 + step * 12);
+        dummy.scale.set(2.4, 0.17, 0.28);
+        dummy.updateMatrix();
+        rails.setMatrixAt(i, dummy.matrix);
+      }
+      rails.instanceMatrix.needsUpdate = true;
+      group.add(rails);
+    }
+
+    // Only the central sector gets the start/finish furniture; the rest of the streamed route keeps repeating kerbs.
+    if (this.mode === 'circuit' && gx === 0 && gz === 0) {
+      const grid = new THREE.InstancedMesh(this.geos.trackKerb, this.materials.trackGrid, 14);
+      grid.name = 'circuit-start-finish-grid';
+      for (let i = 0; i < 14; i++) {
+        dummy.position.set(-8.2 + i * 1.26, 0.035, -27);
+        dummy.scale.set(0.72, 0.018, 0.92);
+        dummy.updateMatrix();
+        grid.setMatrixAt(i, dummy.matrix);
+      }
+      grid.instanceMatrix.needsUpdate = true;
+      group.add(grid);
+
+      const gantry = new THREE.Group();
+      gantry.name = 'circuit-start-finish-gantry';
+      const poleMaterial = this.materials.metal;
+      const poleGeometry = new THREE.BoxGeometry(0.28, 5.2, 0.32);
+      const beamGeometry = new THREE.BoxGeometry(18.5, 0.42, 0.42);
+      for (const side of [-1, 1]) {
+        const pole = new THREE.Mesh(poleGeometry, poleMaterial);
+        pole.position.set(side * 8.6, 2.6, -27);
+        pole.castShadow = true;
+        gantry.add(pole);
+      }
+      const beam = new THREE.Mesh(beamGeometry, this.materials.black);
+      beam.position.set(0, 5.18, -27);
+      gantry.add(beam);
+      const banner = document.createElement('canvas');
+      banner.width = 512; banner.height = 96;
+      const ctx = banner.getContext('2d');
+      ctx.fillStyle = '#09141c'; ctx.fillRect(0, 0, 512, 96);
+      ctx.fillStyle = '#f2f5f4'; ctx.font = 'bold 42px Arial'; ctx.textAlign = 'center';
+      ctx.fillText('SLIDE DISTRICT  ·  START / FINISH', 256, 63);
+      const texture = new THREE.CanvasTexture(banner);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 1.1), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
+      panel.position.set(0, 4.65, -26.74);
+      gantry.add(panel);
+      group.add(gantry);
+    }
   }
 
   addStreetFurniture(chunk, rnd) {

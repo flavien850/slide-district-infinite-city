@@ -143,11 +143,13 @@ test('la peinture des voitures renforce le vernis et les reflets HDR', async () 
 });
 
 
-test('les silhouettes de bâtiments varient par secteur au lieu de répéter quatre blocs identiques', async () => {
+test('les secteurs urbains génèrent 8 à 12 immeubles indépendants avec huit silhouettes architecturales', async () => {
   const source = await read('src/world/WorldStreamer.js');
-  assert.ok(source.includes("const profileNames = ['slab', 'setback', 'twin-tower', 'terraced']"));
-  assert.ok(source.includes("w: w * 0.68"));
-  assert.ok(source.includes("w: w * 0.34"));
-  assert.ok(source.includes("w: w * 0.62"));
+  assert.ok(source.includes("const lotsPerBlock = this.city === 'tokyo' ? 3 : 2"));
+  assert.ok(source.includes("const profileNames = ['slab', 'setback', 'twin-tower', 'terraced', 'podium-tower', 'offset-stack', 'courtyard', 'stepped']"));
+  for (const profile of ['podium-tower', 'offset-stack', 'courtyard', 'stepped']) assert.ok(source.includes(`profileName === '${profile}'`), profile);
+  assert.ok(source.includes("type: 'building'"));
+  assert.ok(source.includes("roofParapets.name = 'procedural-roof-parapets'"));
+  assert.ok(source.includes('roofParapets.count = roofParapetIndex'));
   assert.ok(source.includes('roofMass'));
 });

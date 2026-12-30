@@ -2246,6 +2246,8 @@ export class WorldStreamer {
   }
 
   addCircuitNightDetails(points,halfWidth){
+    const group=this.trackGroup;
+    if(!group)return;
     if(['alps','forest','desert'].includes(this.city)){
       const count=points.length*2;
       const posts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.075,.105,1.18,7),this.materials.metal,count);
@@ -2309,6 +2311,8 @@ export class WorldStreamer {
   }
 
   addCircuitPitBuilding(curve,halfWidth){
+    const group=this.trackGroup;
+    if(!group)return;
     const pitTracks=new Set(['tsukuba-circuit','fuji-speedway','monaco-street-circuit','spa-francorchamps','tokyo-expressway','paris-ring','la-grand-prix','miami-bayside-gp','harbor-grand-prix']);
     if(!pitTracks.has(this.track))return;
     const point=curve.getPointAt(.035);

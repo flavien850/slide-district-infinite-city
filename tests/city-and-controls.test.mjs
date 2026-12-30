@@ -84,6 +84,19 @@ test('les circuits ont des vibreurs, une grille de départ et des glissières al
   assert.ok(world.includes('addAlpineRoadside(chunk, rnd)'));
 });
 
+
+test('le décor nocturne et le bâtiment des stands utilisent bien le groupe global du circuit', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const nightDetails = world.split('  addCircuitNightDetails(points,halfWidth){')[1]?.split('\n  addCircuitPitBuilding')[0] ?? '';
+  const pitBuilding = world.split('  addCircuitPitBuilding(curve,halfWidth){')[1]?.split('\n  addTrackDetails')[0] ?? '';
+  assert.ok(nightDetails.includes('const group=this.trackGroup;'));
+  assert.ok(nightDetails.includes('if(!group)return;'));
+  assert.ok(pitBuilding.includes('const group=this.trackGroup;'));
+  assert.ok(pitBuilding.includes('if(!group)return;'));
+  assert.ok(nightDetails.includes('group.add(posts,reflectors)'));
+  assert.ok(pitBuilding.includes('group.add(building)'));
+});
+
 test('le streaming libère les lignes et câbles des secteurs retirés', async () => {
   const world = await read('src/world/WorldStreamer.js');
   assert.ok(world.includes('o.isMesh||o.isLine||o.isLineSegments'));

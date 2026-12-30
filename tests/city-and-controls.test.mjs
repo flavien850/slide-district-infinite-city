@@ -258,7 +258,7 @@ test('les quatre nouveaux circuits offrent des parcours longs et distincts', asy
   for (const label of ['PACIFIC COAST · CLIFFSIDE RING','TOKYO PORT · CONTAINER YARD','AIRPORT LOOP · NIGHT RUNWAY','MOUNTAIN PASS · HAIRPIN DESCENT']) {
     assert.ok(world.includes(label),label);
   }
-  assert.ok(html.includes('17 CIRCUITS · 4 MODES'));
+  assert.ok(html.includes('20 CIRCUITS · 4 MODES'));
 });
 
 test('les circuits de drift atteignent dix-sept entrées réelles et sont tous sélectionnables', async () => {
@@ -271,5 +271,12 @@ test('les circuits de drift atteignent dix-sept entrées réelles et sont tous s
     assert.ok(html.includes('value="' + id + '"'),id);
     assert.ok(game.includes("'" + id + "':TRACKS['" + id + "'].label"),id);
   }
-  assert.ok(html.includes('17 CIRCUITS · 4 MODES'));
+  assert.ok(html.includes('20 CIRCUITS · 4 MODES'));
+});
+
+test('un circuit alpin utilise uniquement sa piste sélectionnée sans ajouter la route sinueuse générique ni une grille urbaine', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes("if (alpine) {\n      if (this.mode !== 'circuit') this.addAlpineRoad(props);\n    } else if (!circuitCore)"));
+  assert.ok(world.includes('const route=track.points.map(([x,z])=>new THREE.Vector3(x*layoutScale,0.035,z*layoutScale))'));
+  assert.ok(world.includes('const layoutScale=track.layoutScale??1'));
 });

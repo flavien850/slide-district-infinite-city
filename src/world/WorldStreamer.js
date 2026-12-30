@@ -337,8 +337,8 @@ export class WorldStreamer {
     // The central 120 m sector is the actual racing surface for every circuit.
     // Keep an ordinary city intersection and its street clutter off that surface.
     const circuitCore = this.mode === 'circuit' && gx === 0 && gz === 0;
-    if (alpine && this.mode !== 'circuit') {
-      this.addAlpineRoad(props);
+    if (alpine) {
+      if (this.mode !== 'circuit') this.addAlpineRoad(props);
     } else if (!circuitCore) {
       const roadScale = this.city === 'la' ? 1.5 : this.city === 'paris' ? 1.16 : 1.0;
       const roadHalfWidth = 11 * roadScale;
@@ -1751,7 +1751,8 @@ export class WorldStreamer {
     const startNormal = new THREE.Vector3(-startTangent.z, 0, startTangent.x);
     const startYaw = Math.atan2(startTangent.x, startTangent.z);
     const gantry = new THREE.Group();
-    gantry.name = 'slide-district-start-finish-gantry';
+    gantry.name = 'circuit-start-finish-gantry';
+    gantry.userData.role = 'slide-district-start-finish-gantry';
     for (const side of [-1, 1]) {
       const column = new THREE.Mesh(new THREE.BoxGeometry(.48, 5.25, .58), this.materials.metal);
       column.position.set(startPoint.x + startNormal.x * side * 7.25, 2.62, startPoint.z + startNormal.z * side * 7.25);
@@ -1815,7 +1816,8 @@ export class WorldStreamer {
       new THREE.PlaneGeometry(13.1, 1.12),
       new THREE.MeshBasicMaterial({ map: checkerTexture, toneMapped: false, side: THREE.DoubleSide })
     );
-    checkerLine.name = 'start-finish-checkerboard';
+    checkerLine.name = 'circuit-start-finish-grid';
+    checkerLine.userData.role = 'start-finish-checkerboard';
     checkerLine.rotation.x = -Math.PI / 2;
     checkerLine.rotation.z = startYaw;
     checkerLine.position.set(startPoint.x, .09, startPoint.z);
@@ -2130,7 +2132,8 @@ export class WorldStreamer {
 
     if (this.mode === 'circuit') {
       const track=TRACKS[this.track]??TRACKS['tokyo-expressway'];
-      const route=track.points;
+      const layoutScale=track.layoutScale??1;
+      const route=track.points.map(([x,z])=>[x*layoutScale,z*layoutScale]);
       ctx.strokeStyle='#65747a';ctx.lineWidth=large?15:6;ctx.lineCap='round';
       ctx.beginPath();
       route.forEach(([x,z],i)=>{const px=cx+(x-state.x)*scale,py=cy+(z-state.z)*scale;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});

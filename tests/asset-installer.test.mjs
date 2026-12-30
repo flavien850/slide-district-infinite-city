@@ -70,7 +70,9 @@ test('un ZIP ne contenant pas toutes les cartes requises est refusé avec les no
 
 test('le manifeste utilise des sources contrôlées et comprend les ressources PBR photogrammétriques', () => {
   assert.equal(MANIFEST.some((asset) => asset.type === 'ambientcg-zip' && asset.id === 'asphalt030-photogrammetry'), true);
-  assert.equal(MANIFEST.some((asset) => asset.url.includes('mint.gg')), false);
+  const mintTraffic=MANIFEST.filter((asset)=>asset.category==='traffic-vehicles'&&asset.url.includes('mint.gg'));
+  assert.ok(mintTraffic.length>=4);
+  assert.ok(mintTraffic.every((asset)=>asset.license==='CC0-1.0'));
   for (const id of ['city-bus', 'licensed-taxi', 'delivery-van', 'road-motorcycle', 'japanese-bookshop', 'japanese-external-staircase', 'realistic-street-lamp']) {
     assert.equal(MANIFEST.some((asset) => asset.id === id), true, `${id} absent du manifeste`);
   }

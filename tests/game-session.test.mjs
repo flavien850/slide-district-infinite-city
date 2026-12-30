@@ -29,7 +29,7 @@ test('la carrière récompense les sessions et plafonne le portefeuille', async 
   const career = await read('src/career/CareerProfile.js');
   const game = await read('src/core/Game.js');
   assert.ok(career.includes('export function calculateSessionReward'));
-  assert.ok(game.includes('calculateSessionReward({'));
+  assert.ok(game.includes('calculateSessionRewardBreakdown({'));
   assert.ok(game.includes('Math.min(999999999'));
   assert.ok(game.includes('this.sessionPaid = true'));
 });

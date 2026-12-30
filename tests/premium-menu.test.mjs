@@ -94,7 +94,8 @@ test('le showroom principal affiche la voiture 3D sélectionnée et suit les cha
   assert.ok(game.includes('this.ensureMenuCarPreview()'));
   assert.ok(game.includes('new GarageCarPreview(canvas)'));
   assert.ok(game.includes('this.menuCarPreview?.setVehicle(vehicle)'));
-  assert.ok(game.includes('this.menuCarPreview?.render(dt)'));
+  assert.ok(game.includes('this.menuCarPreview?.render(this.menuPreviewClock)'));
+  assert.ok(game.includes('this.menuPreviewClock>=1/12'));
   assert.ok(game.includes('this.menuCarPreview?.dispose()'));
   assert.ok(css.includes('.menu-car-preview'));
 });

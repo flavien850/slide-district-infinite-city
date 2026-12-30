@@ -35,6 +35,15 @@ export const TRACKS = {
   'fuji-touge-xl': { label: 'FUJI TOUGE XL · MOUNTAIN DESCENT', code: 'JPN / FJX', city: 'alps', closed: false, start: [-236,-214], startYaw: 0.68, points: [[-236,-214],[-192,-158],[-214,-112],[-162,-76],[-121,-104],[-82,-56],[-35,-21],[24,4],[76,19],[126,58],[175,104],[214,162],[174,202],[120,172],[66,187],[18,151],[-24,177],[-78,151],[-134,126],[-184,78],[-220,28]] },
   'harbor-grand-prix': { label: 'YOKOHAMA HARBOR · GRAND PRIX', code: 'JPN / YHG', city: 'port', closed: true, start: [-222,-138], startYaw: 2.42, points: [[-222,-138],[-154,-214],[-42,-226],[92,-210],[194,-154],[224,-48],[181,54],[212,157],[112,222],[-28,205],[-164,174],[-224,82],[-172,2],[-98,-28],[-67,48],[12,75],[85,27],[154,73],[129,136],[42,151],[-49,124],[-101,63],[-155,29],[-222,-20]] },
   'forest-endurance': { label: 'FOREST RIDGE · ENDURANCE LOOP', code: 'FRA / FRX', city: 'forest', closed: true, start: [-230,-184], startYaw: 1.12, points: [[-230,-184],[-142,-228],[-28,-220],[94,-206],[205,-142],[226,-38],[182,74],[216,180],[116,228],[-8,218],[-126,188],[-222,108],[-208,-8],[-142,-76],[-54,-52],[24,-87],[106,-36],[168,36],[118,112],[21,147],[-88,124],[-172,52],[-184,-66],[-230,-184]] },
+  // Real-world-inspired layouts: adapted for the game's scale, not survey-accurate replicas.
+  'tsukuba-circuit': { label: 'TSUKUBA CIRCUIT · TECHNICAL DRIFT', code: 'JPN / TSK', city: 'tokyo', closed: true, start: [-48,-32], startYaw: 1.38, halfWidth: 6.4, points: [[-48,-32],[-22,-46],[14,-46],[38,-32],[46,-8],[28,4],[8,4],[4,24],[32,36],[16,49],[-16,44],[-44,26],[-48,1],[-28,-12],[-2,-4],[8,15],[-14,12],[-34,-4]] },
+  'fuji-speedway': { label: 'FUJI SPEEDWAY · GRAND PRIX', code: 'JPN / FSW', city: 'tokyo', closed: true, start: [-236,-130], startYaw: 1.05, layoutScale: 1.1, halfWidth: 7.8, points: [[-236,-130],[-152,-194],[-30,-205],[84,-182],[180,-120],[214,-34],[186,58],[112,122],[22,136],[-64,112],[-144,76],[-202,24],[-216,-54],[-152,-92],[-72,-70],[8,-82],[84,-42],[104,22],[48,70],[-30,68],[-100,28],[-152,-12]] },
+  'monaco-street-circuit': { label: 'MONACO · STREET GRAND PRIX', code: 'MCO / MNC', city: 'paris', closed: true, start: [-116,-82], startYaw: 1.12, halfWidth: 6.0, points: [[-116,-82],[-58,-114],[18,-108],[78,-68],[104,-8],[82,46],[40,78],[-22,92],[-84,60],[-110,16],[-84,-24],[-28,-28],[12,2],[44,34],[12,46],[-42,30],[-72,-8]] },
+  'spa-francorchamps': { label: 'SPA-FRANCORCHAMPS · FOREST GP', code: 'BEL / SPA', city: 'forest', closed: true, start: [-176,-126], startYaw: 1.0, layoutScale: 1.05, halfWidth: 7.2, points: [[-176,-126],[-102,-188],[-6,-194],[98,-154],[182,-82],[206,8],[170,100],[88,162],[-8,176],[-108,140],[-190,74],[-206,-20],[-144,-82],[-60,-72],[20,-28],[64,32],[8,78],[-74,54],[-124,-4]] },
+  // Fictional destinations built specifically for SLIDE DISTRICT.
+  'neo-tokyo-flyover': { label: 'NEO TOKYO · SKYLINE FLYOVER', code: 'SD / NEO', city: 'neo', closed: true, start: [-160,-110], startYaw: 1.0, layoutScale: 1.05, halfWidth: 7.4, points: [[-160,-110],[-84,-174],[14,-172],[112,-132],[172,-48],[152,44],[88,116],[-12,160],[-112,132],[-180,52],[-156,-28],[-86,-50],[-18,-14],[50,-22],[86,42],[28,92],[-50,70],[-110,18]] },
+  'dragon-coast': { label: 'DRAGON COAST · CLIFFSIDE RUN', code: 'SD / DGC', city: 'la', closed: true, start: [-160,-70], startYaw: .82, layoutScale: 1.1, halfWidth: 7.0, points: [[-160,-70],[-108,-142],[-18,-174],[82,-146],[150,-88],[170,-8],[136,74],[62,130],[-26,144],[-116,102],[-174,34],[-138,-18],[-66,-28],[8,8],[64,54],[18,82],[-62,46],[-112,0]] },
+  'volcano-ridge': { label: 'VOLCANO RIDGE · LAVA LOOP', code: 'SD / VOL', city: 'desert', closed: true, start: [-140,-140], startYaw: .72, layoutScale: 1.12, halfWidth: 7.8, points: [[-140,-140],[-62,-192],[34,-176],[126,-126],[174,-42],[142,48],[76,126],[-8,170],[-104,126],[-166,52],[-144,-22],[-86,-60],[-22,-28],[28,24],[0,78],[-70,58],[-122,0]] },
 };
 const CITY = {
   tokyo: { label: 'TOKYO · SHINJUKU', height: [24, 76], mats: [0x273440, 0x3e4a55, 0x5b4b42, 0x344653], neon: 0x20d8ef, style: 'glass', tree: 0x315e4d },
@@ -44,6 +53,10 @@ const CITY = {
   forest: { label: 'FOREST PARK · PINE RIDGE', height: [7, 18], mats: [0x536d5b, 0x70826b, 0x405a4d, 0x8c8a73], neon: 0xa2d77a, style: 'stone', tree: 0x244d37 },
   desert: { label: 'DESERT PARK · RED ROCK', height: [4, 15], mats: [0x9a8065, 0xb18f68, 0x7d6953, 0xc3a17a], neon: 0xffbd66, style: 'concrete', tree: 0x7b7f4e },
   port: { label: 'YOKOHAMA · CONTAINER TERMINAL', height: [9, 28], mats: [0x39464d, 0x56636a, 0x7a5a45, 0x29343b], neon: 0xffb64d, style: 'industrial', tree: 0x415447 },
+  london: { label: 'LONDON · WEST END', height: [12, 38], mats: [0x6a5145, 0x8c7668, 0xb5a18e, 0x3e3532], neon: 0xe7bd70, style: 'stone', tree: 0x496b48 },
+  seoul: { label: 'SEOUL · GANGNAM', height: [20, 62], mats: [0x273b4d, 0x40576b, 0x647d8e, 0x172b3b], neon: 0x55aaff, style: 'glass', tree: 0x44694f },
+  dubai: { label: 'DUBAI · MARINA', height: [20, 74], mats: [0x8a806f, 0xb2a58f, 0xd4c5ab, 0x46525c], neon: 0xffc36b, style: 'glass', tree: 0x53744d },
+  neo: { label: 'NEO TOKYO · FUTURE DISTRICT', height: [24, 82], mats: [0x211d3c, 0x36315a, 0x4c4874, 0x111a31], neon: 0xff4de1, style: 'glass', tree: 0x355d64 },
 };
 
 function makeSoftTexture() {
@@ -1340,6 +1353,10 @@ export class WorldStreamer {
         tokyo: ['新宿', 'ラーメン', '居酒屋', '24H PARKING', 'DRIFT GARAGE'],
         paris: ['CAFÉ DE PARIS', 'BOULANGERIE', 'HÔTEL', 'GARAGE', 'PARKING'],
         la: ['AUTO SERVICE', 'MOTEL', 'DINER', 'GAS & GO', 'BODY SHOP'],
+        london: ['MOTOR WORKS', 'FISH & CHIPS', 'WEST END', 'PARKING', 'MOTORS'],
+        seoul: ['강남 DRIFT', '24H CONVENIENCE', 'SEOUL MOTOR', 'TUNING LAB', 'PARKING'],
+        dubai: ['MARINA MOTORS', 'AUTO DETAIL', 'NIGHT DRIVE', 'SERVICE BAY', 'PARKING'],
+        neo: ['NEO DISTRICT', 'HYPER GARAGE', 'NIGHT RUN', 'NEON MOTORS', 'LEVEL 08'],
       };
       ctx.font = this.city === 'tokyo' ? 'bold 28px sans-serif' : 'bold 22px Arial';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1702,6 +1719,79 @@ export class WorldStreamer {
       station.add(pumps,screens,posts);
       group.add(station);
       colliders.push({minX:gx*CHUNK-37.0,maxX:gx*CHUNK-21.0,minZ:gz*CHUNK-6.5,maxZ:gz*CHUNK+6.5,type:'service-station'});
+    }
+
+    // London: a clock tower and a red street telephone kiosk.
+    if(this.city==='london' && Math.abs(gx*13+gz*7)%5===0){
+      const tower=new THREE.Group();tower.name='london-westminster-clock-tower';
+      const body=new THREE.Mesh(new THREE.BoxGeometry(8,28,8),this.materials.cityFacade);
+      body.position.set(34,14,-34);body.castShadow=true;tower.add(body);
+      const roof=new THREE.Mesh(new THREE.ConeGeometry(6.2,7,4),this.materials.chaletRoof);
+      roof.position.set(34,31.5,-34);roof.rotation.y=Math.PI/4;tower.add(roof);
+      const face=new THREE.Mesh(new THREE.CircleGeometry(1.9,32),this.materials.windowLit);
+      face.position.set(34,23,-29.88);tower.add(face);
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(2.02,.12,8,32),this.materials.metal);
+      rim.position.set(34,23,-29.78);tower.add(rim);
+      const hand=new THREE.Mesh(new THREE.BoxGeometry(.09,1.25,.06),this.materials.black);
+      hand.position.set(34,23.12,-29.72);hand.rotation.z=-.42;tower.add(hand);
+      const booth=new THREE.Mesh(new THREE.BoxGeometry(1.45,2.35,1.25),this.materials.red);
+      booth.position.set(-34,1.18,34);tower.add(booth);
+      for(const side of [-1,1]){
+        const glass=new THREE.Mesh(new THREE.BoxGeometry(.06,1.72,.92),this.materials.shopGlass);
+        glass.position.set(-34+side*.73,1.28,34);tower.add(glass);
+      }
+      group.add(tower);
+      colliders.push({minX:gx*CHUNK+29.5,maxX:gx*CHUNK+38.5,minZ:gz*CHUNK-38.5,maxZ:gz*CHUNK-29.5,type:'london-clock-tower'});
+      colliders.push({minX:gx*CHUNK-34.9,maxX:gx*CHUNK-33.1,minZ:gz*CHUNK+33.1,maxZ:gz*CHUNK+34.9,type:'london-telephone-kiosk'});
+    }
+
+    // Seoul: a raised metro crossing with a readable station sign and supports.
+    if(this.city==='seoul' && Math.abs(gx*11+gz*5)%4===0){
+      const metro=new THREE.Group();metro.name='seoul-gangnam-elevated-metro';
+      const deck=new THREE.Mesh(new THREE.BoxGeometry(62,.72,4.8),this.materials.concrete);
+      deck.position.set(0,7.25,0);deck.castShadow=true;metro.add(deck);
+      const rail=new THREE.Mesh(new THREE.BoxGeometry(62,.42,.18),this.materials.metal);
+      rail.position.set(0,7.82,2.25);metro.add(rail);
+      const sign=new THREE.Mesh(new THREE.BoxGeometry(8,1.1,.22),this.materials.cityNeon);
+      sign.position.set(0,8.1,2.54);metro.add(sign);
+      for(const side of [-1,1]){
+        const pillar=new THREE.Mesh(new THREE.BoxGeometry(.8,7.0,.9),this.materials.metal);
+        pillar.position.set(side*25,3.5,0);pillar.castShadow=true;metro.add(pillar);
+        colliders.push({minX:gx*CHUNK+side*25-.5,maxX:gx*CHUNK+side*25+.5,minZ:gz*CHUNK-.5,maxZ:gz*CHUNK+.5,type:'seoul-metro-pillar'});
+      }
+      group.add(metro);
+    }
+
+    // Dubai: a tapered marina tower with illuminated setbacks and a clear base collider.
+    if(this.city==='dubai' && Math.abs(gx*7+gz*13)%5===0){
+      const tower=new THREE.Group();tower.name='dubai-marina-signature-spire';
+      const shaft=new THREE.Mesh(new THREE.CylinderGeometry(1.05,5.8,66,10,5,false),this.materials.cityFacade);
+      shaft.position.set(34,33,-34);shaft.castShadow=true;tower.add(shaft);
+      for(const level of [18,31,43,53]){
+        const ring=new THREE.Mesh(new THREE.CylinderGeometry(3.9-(level*.045),4.3-(level*.045),.42,10),this.materials.cityNeon);
+        ring.position.set(34,level,-34);tower.add(ring);
+      }
+      const spire=new THREE.Mesh(new THREE.ConeGeometry(.68,13,8),this.materials.metal);
+      spire.position.set(34,72.5,-34);tower.add(spire);
+      group.add(tower);
+      colliders.push({minX:gx*CHUNK+27,maxX:gx*CHUNK+41,minZ:gz*CHUNK-41,maxZ:gz*CHUNK-27,type:'dubai-marina-tower'});
+    }
+
+    // Neo Tokyo: a luminous elevated gate marks the entrance to the imaginary district.
+    if(this.city==='neo' && Math.abs(gx*7+gz*11)%4===0){
+      const gate=new THREE.Group();gate.name='neo-tokyo-neon-portal';
+      for(const side of [-1,1]){
+        const pillar=new THREE.Mesh(new THREE.BoxGeometry(1.1,12,.9),this.materials.cityNeon);
+        pillar.position.set(side*19,6,0);pillar.castShadow=true;gate.add(pillar);
+        colliders.push({minX:gx*CHUNK+side*19-.7,maxX:gx*CHUNK+side*19+.7,minZ:gz*CHUNK-.6,maxZ:gz*CHUNK+.6,type:'neo-tokyo-gate-pillar'});
+      }
+      const beam=new THREE.Mesh(new THREE.BoxGeometry(39,.92,1.05),this.materials.metal);
+      beam.position.set(0,12,0);gate.add(beam);
+      const light=new THREE.Mesh(new THREE.BoxGeometry(35,.22,1.12),this.materials.cityNeon);
+      light.position.set(0,11.38,.08);gate.add(light);
+      const billboard=new THREE.Mesh(new THREE.BoxGeometry(7,1.2,.22),this.materials.black);
+      billboard.position.set(0,9.85,.62);gate.add(billboard);
+      group.add(gate);
     }
 
     // Alpine scenery receives extra rock faces and reflector chevrons around the pass.
@@ -2198,7 +2288,7 @@ export class WorldStreamer {
         treePositions.push([p + (rnd() - .5) * 4, 0, side * 20.5]);
       }
     }
-    if (this.city === 'la') {
+    if (this.city === 'la' || this.city === 'dubai') {
       const trunks = new THREE.InstancedMesh(this.geos.palmTrunk, this.materials.trunk, treePositions.length);
       const leaves = new THREE.InstancedMesh(this.geos.palmLeaf, this.materials.foliage, treePositions.length * 7);
       let leafIndex = 0;

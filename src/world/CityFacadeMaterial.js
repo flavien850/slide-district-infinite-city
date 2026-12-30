@@ -13,6 +13,10 @@ function makeFacadeCanvas(city, kind) {
     la: { base:'#88857e', mid:'#a19b91', light:'#b7afa2', dark:'#65635f', rough:205 },
     alps: { base:'#59483a', mid:'#795b42', light:'#9b7856', dark:'#382d25', rough:220 },
     port: { base:'#35444c', mid:'#53646d', light:'#73858d', dark:'#1e2b31', rough:164 },
+    london: { base:'#675449', mid:'#8a7466', light:'#b49f89', dark:'#3f3430', rough:188 },
+    seoul: { base:'#263b4e', mid:'#3e566b', light:'#6f899b', dark:'#142636', rough:92 },
+    dubai: { base:'#857866', mid:'#ac9a7f', light:'#d4c3a5', dark:'#554d45', rough:142 },
+    neo: { base:'#211d3c', mid:'#3c3562', light:'#665c96', dark:'#0e1329', rough:72 },
   };
   const p = palettes[city] || palettes.tokyo;
 
@@ -78,6 +82,37 @@ function makeFacadeCanvas(city, kind) {
         ctx.globalAlpha = 0.12;
         ctx.fillRect(x, y, 1 + (i % 3), 18 + (i % 42));
       }
+    } else if (city === 'london') {
+      // London brick and pale stone courses.
+      for (let y = 0; y < 1024; y += 52) {
+        const offset = (Math.floor(y / 52) % 2) * 54;
+        ctx.fillStyle = 'rgba(25,18,16,.22)'; ctx.fillRect(0,y,1024,2);
+        for (let x = -54; x < 1080; x += 108) {
+          ctx.fillStyle = (Math.floor((x + offset) / 108) % 3) ? p.mid : p.light;
+          ctx.globalAlpha = .22; ctx.fillRect(x+2,y+3,104,46); ctx.globalAlpha = 1;
+        }
+      }
+    } else if (city === 'seoul') {
+      // Contemporary blue-grey curtain wall with vertical mullions.
+      const gradient=ctx.createLinearGradient(0,0,1024,0);
+      gradient.addColorStop(0,p.dark);gradient.addColorStop(.28,p.mid);gradient.addColorStop(.58,p.light);gradient.addColorStop(1,p.base);
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,1024);
+      for(let x=0;x<1024;x+=96){ctx.fillStyle='rgba(6,17,28,.52)';ctx.fillRect(x,0,5,1024);ctx.fillStyle='rgba(190,225,245,.18)';ctx.fillRect(x+7,0,2,1024);}
+      for(let y=0;y<1024;y+=112){ctx.fillStyle='rgba(8,18,28,.35)';ctx.fillRect(0,y,1024,3);}
+    } else if (city === 'dubai') {
+      // Warm limestone panels with narrow metallic sunshades.
+      ctx.fillStyle=p.base;ctx.fillRect(0,0,1024,1024);
+      for(let y=0;y<1024;y+=76){ctx.fillStyle='rgba(255,244,218,.18)';ctx.fillRect(0,y,1024,3);}
+      for(let x=0;x<1024;x+=72){ctx.fillStyle=p.mid;ctx.globalAlpha=.35;ctx.fillRect(x,0,5,1024);ctx.globalAlpha=1;}
+      for(let i=0;i<120;i++){const x=(i*131)%1024,y=(i*277)%1024;ctx.fillStyle=i%2?p.dark:p.light;ctx.globalAlpha=.08;ctx.fillRect(x,y,3,14+(i%32));}
+      ctx.globalAlpha=1;
+    } else if (city === 'neo') {
+      // Fictional neon cladding, dark composite panels and luminous seams.
+      const gradient=ctx.createLinearGradient(0,0,1024,1024);
+      gradient.addColorStop(0,p.dark);gradient.addColorStop(.48,p.base);gradient.addColorStop(1,p.mid);
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,1024);
+      for(let x=0;x<1024;x+=80){ctx.fillStyle='rgba(255,77,225,.28)';ctx.fillRect(x,0,2,1024);ctx.fillStyle='rgba(75,216,255,.16)';ctx.fillRect(x+5,0,1,1024);}
+      for(let y=0;y<1024;y+=128){ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(0,y,1024,4);}
     } else if (city === 'la') {
       // Sun-faded stucco, expansion joints and rain/dust streaking.
       const gradient = ctx.createLinearGradient(0, 0, 1024, 0);
@@ -161,16 +196,17 @@ export function createCityFacadeMaterial(city = 'tokyo') {
 
   const isTokyo = city === 'tokyo';
   const isPort = city === 'port';
+  const isGlassCity = ['seoul','dubai','neo'].includes(city);
   const material = new THREE.MeshPhysicalMaterial({
     map,
     normalMap,
     roughnessMap,
     color: 0xffffff,
-    metalness: isTokyo ? 0.38 : isPort ? 0.52 : city === 'la' ? 0.12 : 0.035,
-    roughness: isTokyo ? 0.42 : isPort ? 0.62 : city === 'paris' ? 0.86 : 0.82,
-    clearcoat: isTokyo ? 0.42 : isPort ? 0.2 : 0.08,
-    clearcoatRoughness: isTokyo ? 0.28 : isPort ? 0.46 : 0.72,
-    envMapIntensity: isTokyo ? 1.45 : isPort ? 0.96 : 0.78,
+    metalness: isTokyo ? 0.38 : isPort ? 0.52 : isGlassCity ? 0.3 : city === 'la' ? 0.12 : 0.035,
+    roughness: isTokyo ? 0.42 : isPort ? 0.62 : isGlassCity ? 0.48 : city === 'paris' || city === 'london' ? 0.86 : 0.82,
+    clearcoat: isTokyo ? 0.42 : isPort ? 0.2 : isGlassCity ? 0.34 : 0.08,
+    clearcoatRoughness: isTokyo ? 0.28 : isPort ? 0.46 : isGlassCity ? 0.24 : 0.72,
+    envMapIntensity: isTokyo ? 1.45 : isPort ? 0.96 : isGlassCity ? 1.25 : 0.78,
   });
   material.name = `city-facade-pbr-${city}`;
   return { material, textures: [map, normalMap, roughnessMap] };

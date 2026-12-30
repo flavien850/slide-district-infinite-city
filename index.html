@@ -136,12 +136,22 @@
         </select></label>
         <div class="menu-grid menu-track-grid">
           <label>Circuit / zone<select id="track-select">
-            <option value="shinjuku-real">Shinjuku — Tokyo · données réelles</option><option value="tokyo-expressway">Tokyo Expressway · Wangan</option><option value="paris-ring">Paris Ring · Rive droite</option><option value="la-grand-prix">Los Angeles · Grand Prix</option><option value="miami-bayside-gp">Miami Bayside · Night Grand Prix</option><option value="yokohama-night-dock">Yokohama Night Dock · Sprint</option><option value="alpine-touge">Alpine Touge · Col de montagne</option><option value="forest-park">Forest Park · Mountain Sprint</option><option value="desert-park">Desert Park · Sunset Loop</option><option value="coastal-ring">Pacific Coast · Cliffside Ring</option><option value="port-drift">Tokyo Port · Container Yard</option><option value="airport-loop">Airport Loop · Night Runway</option><option value="mountain-pass">Mountain Pass · Hairpin Descent</option><option value="ebisu-east">Ebisu East · Technical Drift Park</option><option value="hakone-touge">Hakone Touge · Mountain Drift</option><option value="akina-pass">Akina Pass · Five Hairpins</option><option value="osaka-docklands">Osaka Docklands · Container Circuit</option><option value="nevada-desert">Nevada Desert · High Speed Loop</option><option value="red-rock-canyon">Red Rock Canyon · Desert Run</option><option value="alpine-sprint">Alpine Sprint · Valley Circuit</option><option value="fuji-touge-xl">Fuji Touge XL · Mountain Descent</option><option value="harbor-grand-prix">Yokohama Harbor · Grand Prix</option><option value="forest-endurance">Forest Ridge · Endurance Loop</option>
+            <option value="shinjuku-real">Shinjuku — Tokyo · données réelles</option><option value="tokyo-expressway">Tokyo Expressway · Wangan</option><option value="paris-ring">Paris Ring · Rive droite</option><option value="la-grand-prix">Los Angeles · Grand Prix</option><option value="miami-bayside-gp">Miami Bayside · Night Grand Prix</option><option value="yokohama-night-dock">Yokohama Night Dock · Sprint</option><option value="alpine-touge">Alpine Touge · Col de montagne</option><option value="forest-park">Forest Park · Mountain Sprint</option><option value="desert-park">Desert Park · Sunset Loop</option><option value="coastal-ring">Pacific Coast · Cliffside Ring</option><option value="port-drift">Tokyo Port · Container Yard</option><option value="airport-loop">Airport Loop · Night Runway</option><option value="mountain-pass">Mountain Pass · Hairpin Descent</option><option value="ebisu-east">Ebisu East · Technical Drift Park</option><option value="hakone-touge">Hakone Touge · Mountain Drift</option><option value="akina-pass">Akina Pass · Five Hairpins</option><option value="osaka-docklands">Osaka Docklands · Container Circuit</option><option value="nevada-desert">Nevada Desert · High Speed Loop</option><option value="red-rock-canyon">Red Rock Canyon · Desert Run</option><option value="alpine-sprint">Alpine Sprint · Valley Circuit</option><option value="fuji-touge-xl">Fuji Touge XL · Mountain Descent</option><option value="harbor-grand-prix">Yokohama Harbor · Grand Prix</option><option value="forest-endurance">Forest Ridge · Endurance Loop</option><option value="tsukuba-circuit">Tsukuba Circuit · Japon · tracé réel inspiré</option><option value="fuji-speedway">Fuji Speedway · Japon · tracé réel inspiré</option><option value="monaco-street-circuit">Monaco · Circuit urbain · tracé réel inspiré</option><option value="spa-francorchamps">Spa-Francorchamps · Belgique · tracé réel inspiré</option><option value="neo-tokyo-flyover">Neo Tokyo · Skyline Flyover · imaginaire</option><option value="dragon-coast">Dragon Coast · Cliffside Run · imaginaire</option><option value="volcano-ridge">Volcano Ridge · Lava Loop · imaginaire</option>
+          </select></label>
+          <label>Ville à explorer<select id="city-select" disabled>
+            <option value="tokyo">Tokyo · Shinjuku inspiré</option>
+            <option value="paris">Paris · Rive droite</option>
+            <option value="la">Los Angeles · Downtown</option>
+            <option value="port">Yokohama · Harbor</option>
+            <option value="london">Londres · West End</option>
+            <option value="seoul">Séoul · Gangnam</option>
+            <option value="dubai">Dubaï · Marina</option>
+            <option value="neo">Neo Tokyo · ville imaginaire</option>
           </select></label>
         </div>
-        <div class="menu-track-info"><span class="track-signal"></span><div><b id="track-description">SHINJUKU · TOKYO — VILLE RÉELLE</b><small>Trajectoires, vibreurs et secteurs de drift.</small></div></div>
+        <div class="menu-track-info"><span class="track-signal"></span><div><b id="track-description">SHINJUKU · TOKYO — DONNÉES URBAINES RÉELLES</b><small id="track-subdescription">Trajectoires, vibreurs et secteurs de drift.</small></div></div>
         <button id="start-game" class="primary">DÉMARRER LA SESSION <span>→</span></button>
-        <div class="menu-foot"><span>PC · MANETTE · TACTILE</span><span>22 CIRCUITS · 5 MODES</span><span id="gpu-label">Détection graphique…</span></div>
+        <div class="menu-foot"><span>PC · MANETTE · TACTILE</span><span>30 CIRCUITS · 5 MODES · 8 VILLES</span><span id="gpu-label">Détection graphique…</span></div>
         <button id="diagnostics-open-menu" class="diagnostics-link">VOIR LE CHARGEMENT ET LES ERREURS ↗</button>
       </section>
 
@@ -153,7 +163,6 @@
           <label>Moment<select id="time-select"><option value="night" selected>Nuit · éclairage urbain</option><option value="cycle">Cycle jour / nuit</option><option value="day">Jour</option><option value="sunset">Coucher de soleil</option></select></label>
           <label>Météo<select id="weather-select"><option value="auto">Dynamique</option><option value="dry">Sec</option><option value="rain">Pluie</option></select></label>
           <label>Qualité graphique<select id="quality-select"><option value="auto">Auto selon le matériel</option><option value="low">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevée</option><option value="ultra">Ultra — PC gamer</option></select></label>
-          <label>Ville réelle<select id="city-select" disabled><option value="tokyo">Shinjuku — Tokyo · données réelles</option></select></label>
         </div>
         <div class="menu-card-note">ALT : rapport supérieur · CTRL : rapport inférieur (boîte manuelle). C : changer de caméra. R : replacer la voiture.</div>
         <div class="menu-foot"><span>CONTRÔLES RÉGLABLES</span><span>WEBGL 2</span></div>
@@ -241,7 +250,7 @@
       <button id="garage-save" class="primary">APPLIQUER LA CONFIGURATION</button>
     </div></div></div></section>
 
-  <section id="map-dialog" class="dialog hidden"><div class="dialog-card"><header><div><small>SLIDE DISTRICT · EXPLORATION</small><h2>Carte de la ville</h2></div><button class="close" data-close="map-dialog">✕</button></header><p>Explore une zone réelle de Tokyo de 5,4 × 5,4 km. Les limites de la carte marquent la fin du quartier jouable.</p><div class="map-large"><canvas id="map-large-canvas" width="720" height="480"></canvas></div></div></section>
+  <section id="map-dialog" class="dialog hidden"><div class="dialog-card"><header><div><small>SLIDE DISTRICT · EXPLORATION</small><h2>Carte du quartier</h2></div><button class="close" data-close="map-dialog">✕</button></header><p>Vue du secteur généré autour du véhicule. Les quartiers stylisés changent selon la ville choisie en Free Zone.</p><div class="map-large"><canvas id="map-large-canvas" width="720" height="480"></canvas></div></div></section>
 
   <section id="pause" class="dialog hidden"><div class="dialog-card pause-card"><small>SLIDE DISTRICT</small><h2>Pause</h2><p>La simulation de conduite et les effets sont suspendus.</p><button id="resume-game" class="primary">REPRENDRE</button><button id="back-menu" class="secondary">RETOUR AU MENU</button></div></section>
   <div id="crosshair" class="crosshair hidden"></div>

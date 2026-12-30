@@ -31,10 +31,24 @@ test('le menu expose des modes et des circuits réellement reliés au moteur', a
   const html = await read('index.html');
   const world = await read('src/world/WorldStreamer.js');
   for (const mode of ['freestyle','campaign','race','openworld','highway']) assert.ok(html.includes('value="'+mode+'"'),mode);
-  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','miami-bayside-gp','yokohama-night-dock','alpine-touge','forest-park','desert-park','coastal-ring','port-drift','airport-loop','mountain-pass','ebisu-east','hakone-touge','akina-pass','osaka-docklands','nevada-desert','red-rock-canyon','alpine-sprint','fuji-touge-xl','harbor-grand-prix','forest-endurance']) assert.ok(html.includes('value="'+track+'"'),track);
-  assert.ok(game.includes('prepareSessionWorld'));
+  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','miami-bayside-gp','yokohama-night-dock','alpine-touge','forest-park','desert-park','coastal-ring','port-drift','airport-loop','mountain-pass','ebisu-east','hakone-touge','akina-pass','osaka-docklands','nevada-desert','red-rock-canyon','alpine-sprint','fuji-touge-xl','harbor-grand-prix','forest-endurance','tsukuba-circuit','fuji-speedway','monaco-street-circuit','spa-francorchamps','neo-tokyo-flyover','dragon-coast','volcano-ridge']) assert.ok(html.includes('value="'+track+'"'),track);
+  for (const city of ['tokyo','paris','la','port','london','seoul','dubai','neo']) assert.ok(html.includes('<option value="'+city+'">'),city);
+  assert.ok(game.includes('prepareSessionWorld(mode,selectedTrack,selectedCity)'));
+  assert.ok(game.includes('FREE_CITIES.has(selectedCity)'));
   assert.ok(game.includes('new WorldStreamer'));
   assert.ok(world.includes('this.trackCheckpoints=checkpointParameters.map'));
+});
+
+test('la Free Zone possède huit environnements sélectionnables et des monuments propres à chaque destination', async () => {
+  const html = await read('index.html');
+  const world = await read('src/world/WorldStreamer.js');
+  const facades = await read('src/world/CityFacadeMaterial.js');
+  for (const token of ['london-westminster-clock-tower','seoul-gangnam-elevated-metro','dubai-marina-signature-spire','neo-tokyo-neon-portal']) assert.ok(world.includes(token),token);
+  for (const city of ['london','seoul','dubai','neo']) assert.ok(facades.includes(city),city);
+  assert.ok(html.includes('30 CIRCUITS · 5 MODES · 8 VILLES'));
+  assert.ok(world.includes("'tsukuba-circuit'"));
+  assert.ok(world.includes("'volcano-ridge'"));
+});
 });
 
 test('les façades instancient vitrines, cadres, auvents et corniches', async () => {

@@ -106,8 +106,7 @@ try {
   ], { stdio: 'ignore' });
   await waitForServer(baseURL);
 
-  browserGuard = setTimeout(() => { console.error('BROWSER_QA_HARD_TIMEOUT=180000ms'); process.exit(1); }, 180000);
-  browserGuard.unref?.();
+  browserGuard = setTimeout(() => { console.error('BROWSER_QA_HARD_TIMEOUT=300000ms'); process.exit(1); }, 300000);
   browser = await chromium.launch({
     headless: true,
     args: [

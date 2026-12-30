@@ -22,3 +22,11 @@ test('le retour au menu nettoie la session et réactive Race', async () => {
   assert.ok(game.includes("$('campaign-progress')?.classList.add('hidden')"));
   assert.ok(game.includes("this.setMenuTab('race')"));
 });
+
+test('le job de publication possède un timeout borné et le navigateur QA ne peut pas bloquer le workflow', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
+  const smoke = await readFile(new URL('../scripts/browser-smoke.mjs', import.meta.url), 'utf8');
+  assert.ok(workflow.includes('timeout-minutes: 12'));
+  assert.ok(smoke.includes('BROWSER_QA_HARD_TIMEOUT=300000ms'));
+  assert.ok(smoke.includes('}, 300000);'));
+});

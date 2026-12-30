@@ -553,13 +553,14 @@ try {
       pitBuilding:objects.includes('le-mans-pit-complex'),grandstand:objects.includes('le-mans-grandstand'),
       bridge:objects.includes('le-mans-dunlop-footbridge'),kerbs:objects.includes('le-mans-red-kerb-slabs'),
       fence:objects.includes('le-mans-high-safety-fence-mesh'),runoff:objects.includes('le-mans-gravel-runoff'),
+      shoulders:objects.includes('circuit-track-shoulders'),rubber:objects.includes('circuit-rubber-deposits'),
       marshalPosts:objects.filter(name=>name==='le-mans-marshal-post').length};
   });
   report.leMans=safeJSON(leMans);
   if(!leMans.started||leMans.mode!=='race'||leMans.track!=='le-mans-24h'||leMans.city!=='lemans'
     ||leMans.worldMode!=='circuit'||leMans.curveLength<13620||leMans.curveLength>13632
     ||leMans.nearestTrackDistance>2||leMans.checkpoints!==9||leMans.urbanChunkNames!==0||leMans.urbanBuildings!==0
-    ||leMans.terrainChunks===0||!leMans.pitBuilding||!leMans.grandstand||!leMans.bridge||!leMans.kerbs||!leMans.fence||!leMans.runoff||leMans.marshalPosts<8){
+    ||leMans.terrainChunks===0||!leMans.pitBuilding||!leMans.grandstand||!leMans.bridge||!leMans.kerbs||!leMans.fence||!leMans.runoff||!leMans.shoulders||!leMans.rubber||leMans.marshalPosts<8){
     throw new Error('Circuit du Mans incomplet : '+JSON.stringify(leMans));
   }
   report.journeys.push({name:'Le Mans · Circuit des 24 Heures',status:'passed',

@@ -49,7 +49,7 @@ async function screenshot(name, quality = 32) {
   const path = artifactDir + '/' + name + '.jpg';
   const buffer = await page.screenshot({ path, type: 'jpeg', quality, animations: 'disabled', timeout: 15000 });
   report.screenshots.push(path);
-  if (name === 'gameplay' || name === 'failure') {
+  if (name === 'gameplay' || name === 'campaign-track' || name === 'drift-arena' || name === 'le-mans-24h' || name === 'failure') {
     console.log('BROWSER_QA_IMAGE_' + name.toUpperCase() + '=' + buffer.toString('base64'));
   }
   return path;
@@ -476,14 +476,19 @@ try {
       && spawn.x >= collider.minX && spawn.x <= collider.maxX
       && spawn.z >= collider.minZ && spawn.z <= collider.maxZ
     ).length;
+    const trackObjects=[];
+    game.world.trackGroup?.traverse(object=>{if(object.name)trackObjects.push(object.name);});
     return {
       mode: game.mode, track: game.track, city: game.city,
       checkpoints: game.world.trackCheckpoints.length, worldReady: game.world.ready,
       spawn, blockingBuildings, cameraMode: game.cameraMode,
+      cityBuildings:trackObjects.includes('night-city-trackside-building-facades'),
+      illuminatedWindows:trackObjects.includes('night-city-illuminated-windows'),
+      trackRubber:trackObjects.includes('circuit-rubber-deposits'),
     };
   });
   report.track = safeJSON(circuit);
-  if (circuit.mode !== 'campaign' || circuit.track !== 'paris-ring' || circuit.checkpoints < 5 || !circuit.worldReady || circuit.blockingBuildings > 0 || circuit.cameraMode !== 0) {
+  if (circuit.mode !== 'campaign' || circuit.track !== 'paris-ring' || circuit.checkpoints < 5 || !circuit.worldReady || circuit.blockingBuildings > 0 || circuit.cameraMode !== 0 || !circuit.cityBuildings || !circuit.illuminatedWindows || !circuit.trackRubber) {
     throw new Error('Le circuit sélectionné ne s’est pas initialisé : ' + JSON.stringify(circuit));
   }
   report.journeys.push({ name: 'Campagne · Paris Ring', status: 'passed', observed: 'Circuit procédural chargé avec '+circuit.checkpoints+' portiques de secteur.' });
@@ -511,13 +516,15 @@ try {
     return {started:game.started,mode:game.mode,track:game.track,city:world.city,worldMode:world.mode,
       checkpoints:world.trackCheckpoints.length,trackLength:curve.getLength(),spawn,nearestTrackDistance:nearest,
       reservedStartChunk:world.trackCorridorChunks.has(chunkKey),tracksideReflectors:names.includes('mountain-road-red-white-reflectors'),
-      pitBuilding:names.includes('night-race-pit-garage-building')};
+      pitBuilding:names.includes('night-race-pit-garage-building'),shoulders:names.includes('circuit-track-shoulders'),
+      rubber:names.includes('circuit-rubber-deposits'),gravelRunoff:names.includes('circuit-gravel-runoff'),
+      armcoPosts:names.includes('circuit-guardrail-support-posts')};
   });
   report.driftArena=safeJSON(driftArena);
-  if(!driftArena.started||driftArena.mode!=='drift'||driftArena.track!=='ebisu-east'||driftArena.city!=='forest'||driftArena.worldMode!=='circuit'||driftArena.checkpoints<5||driftArena.trackLength<2020||driftArena.trackLength>2100||driftArena.nearestTrackDistance>3||!driftArena.reservedStartChunk||!driftArena.tracksideReflectors||!driftArena.pitBuilding){
+  if(!driftArena.started||driftArena.mode!=='drift'||driftArena.track!=='ebisu-east'||driftArena.city!=='forest'||driftArena.worldMode!=='circuit'||driftArena.checkpoints<5||driftArena.trackLength<2020||driftArena.trackLength>2100||driftArena.nearestTrackDistance>3||!driftArena.reservedStartChunk||!driftArena.tracksideReflectors||!driftArena.pitBuilding||!driftArena.shoulders||!driftArena.rubber||!driftArena.gravelRunoff||!driftArena.armcoPosts){
     throw new Error('Drift Arena incomplet : '+JSON.stringify(driftArena));
   }
-  report.journeys.push({name:'Drift Arena · Ebisu East',status:'passed',observed:'Piste forestière de '+Math.round(driftArena.trackLength)+' m, largeur 11,6 m, départ à '+driftArena.nearestTrackDistance.toFixed(2)+' m de la spline, '+driftArena.checkpoints+' portiques et paddock.'});
+  report.journeys.push({name:'Drift Arena · Ebisu East',status:'passed',observed:'Épaules asphaltées, traces de gomme, pièges à graviers et glissières Armco à trois lisses.'});
   await screenshot('drift-arena',42);
 
 

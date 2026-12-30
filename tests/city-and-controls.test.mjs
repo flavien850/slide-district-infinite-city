@@ -385,7 +385,7 @@ test('Le Mans possède un circuit d’endurance fermé de 13 625,7 m avec chican
   assert.ok(world.includes('INDIANAPOLIS'));
   assert.ok(world.includes('ARNAGE'));
   assert.ok(world.includes('PORSCHE CURVES'));
-  assert.ok(world.includes('FORD CHICANES'));
+  assert.ok(world.includes('FORD CHICANE'));
   assert.ok(html.includes('value="le-mans-24h"'));
   assert.ok(game.includes('getTrackWorldScale(trackSpec)'));
 });

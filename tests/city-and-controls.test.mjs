@@ -494,7 +494,7 @@ test('la ligne mesurée du Mans sépare chaque point par une virgule JavaScript'
   }
   assert.ok(close > open);
   const points = world.slice(open, close + 1);
-  assert.doesNotMatch(points, /\\]\\s*\\n\\s*\\[/, 'les lignes de points ne doivent pas être concaténées sans virgule');
-  const pairs = [...points.matchAll(/\\[\\s*-?[\\d.]+\\s*,\\s*-?[\\d.]+\\s*\\]/g)];
+  assert.doesNotMatch(points, /\]\s*\n\s*\[/, 'les lignes de points ne doivent pas être concaténées sans virgule');
+  const pairs = [...points.matchAll(/\[\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\]/g)];
   assert.ok(pairs.length > 2000, 'la géométrie complète du Mans est présente');
 });

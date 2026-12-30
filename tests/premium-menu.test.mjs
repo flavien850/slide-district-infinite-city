@@ -16,6 +16,9 @@ test('le menu premium conserve les commandes du jeu et expose une navigation act
   for (const tab of ['cars','race','options','career']) assert.ok(html.includes(`data-menu-tab="${tab}"`),tab);
   assert.ok(html.includes('id="menu-wallet"'));
   assert.ok(game.includes('updateCareerUI'));
+  for (const tab of ['cars','race','options','career']) assert.ok(html.includes(`data-menu-tab="${tab}"`),tab);
+  assert.ok(html.includes('id="menu-wallet"'));
+  assert.ok(game.includes('updateCareerUI'));
   for (const id of ['menu-car-name', 'menu-car-power', 'menu-car-drive', 'menu-car-power-fill', 'menu-paint-dot']) assert.ok(html.includes(`id="${id}"`), id);
 
   assert.ok(game.includes('updateMenuCarSummary'));

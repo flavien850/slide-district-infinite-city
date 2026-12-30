@@ -264,10 +264,11 @@ export class ShinjukuWorld {
       texture.minFilter = THREE.LinearMipmapLinearFilter;
       texture.magFilter = THREE.LinearFilter;
       const material = new THREE.MeshBasicMaterial({
+        color: 0xc9d0d2,
         map: texture,
         side: THREE.DoubleSide,
         depthWrite: true,
-        toneMapped: false,
+        toneMapped: true,
       });
       const mesh = new THREE.Mesh(this.orthoGeometry, material);
       mesh.name = `plateau-ortho-2023-${tileX}-${tileY}`;

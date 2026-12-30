@@ -78,7 +78,7 @@ export class GameRenderer {
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 0.76;
     this.renderer.shadowMap.enabled = this.profile.shadows;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.info.autoReset = true;
@@ -121,9 +121,9 @@ export class GameRenderer {
   }
 
   setupLights() {
-    this.hemi = new THREE.HemisphereLight(0xc3e0ff, 0x303038, 1.2);
+    this.hemi = new THREE.HemisphereLight(0xc3e0ff, 0x303038, 0.82);
     this.scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(0xffdfb1, 3.2);
+    this.sun = new THREE.DirectionalLight(0xffdfb1, 1.7);
     this.sun.position.set(-75, 110, 30);
     this.sun.castShadow = this.profile.shadows;
     this.sun.shadow.mapSize.set(this.profile.shadowSize, this.profile.shadowSize);
@@ -135,7 +135,7 @@ export class GameRenderer {
     this.sun.shadow.radius = this.profile.name === 'ULTRA' ? 5 : this.profile.name === 'ÉLEVÉ' ? 3 : 2;
     this.scene.add(this.sun);
     this.sunTarget = new THREE.Object3D(); this.scene.add(this.sunTarget); this.sun.target = this.sunTarget;
-    this.fill = new THREE.DirectionalLight(0x78a9e3, 0.55); this.fill.position.set(60, 35, -80); this.scene.add(this.fill);
+    this.fill = new THREE.DirectionalLight(0x78a9e3, 0.32); this.fill.position.set(60, 35, -80); this.scene.add(this.fill);
   }
 
   setupEnvironment() {
@@ -144,7 +144,7 @@ export class GameRenderer {
     const room = new RoomEnvironment();
     const env = pmrem.fromScene(room, 0.04).texture;
     this.scene.environment = env;
-    this.scene.environmentIntensity = 0.9;
+    this.scene.environmentIntensity = 0.62;
     room.dispose(); pmrem.dispose();
     this.environmentTexture = env;
     // Prefer the locally installed HDRI so the published game does not wait on a third-party host.
@@ -201,9 +201,9 @@ export class GameRenderer {
     if (!this.profile.bloom) return;
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), this.profile.bloomStrength, 0.45, 0.78);
-    this.bloomPass.threshold = 0.78;
-    this.bloomPass.radius = 0.55;
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), this.profile.bloomStrength, 0.42, 0.86);
+    this.bloomPass.threshold = 0.86;
+    this.bloomPass.radius = 0.42;
     this.composer.addPass(this.bloomPass);
     this.gradePass = new ShaderPass(GRADE_SHADER);
     this.composer.addPass(this.gradePass);
@@ -225,8 +225,8 @@ export class GameRenderer {
     if (this.profile.bloom && !this.composer) this.setupPostProcessing();
     if (this.profile.bloom && this.bloomPass) {
       this.bloomPass.strength = this.profile.bloomStrength;
-      this.bloomPass.radius = this.profile.name === 'ÉLEVÉ' ? 0.62 : 0.48;
-      this.bloomPass.threshold = this.profile.name === 'ÉLEVÉ' ? 0.72 : 0.82;
+      this.bloomPass.radius = this.profile.name === 'ÉLEVÉ' ? 0.44 : 0.38;
+      this.bloomPass.threshold = this.profile.name === 'ÉLEVÉ' ? 0.86 : 0.90;
     }
     if (!this.profile.bloom && this.composer) { this.composer.dispose(); this.composer = null; this.bloomPass = null; this.gradePass = null; }
     this.resize();
@@ -244,11 +244,11 @@ export class GameRenderer {
       la: new THREE.Vector3(0.075, 0.030, 0.012),
       alps: new THREE.Vector3(0.020, 0.055, 0.070),
     };
-    const sky = new THREE.Color().setRGB(0.025 + day * 0.33 + dusk * 0.28, 0.045 + day * 0.49 + dusk * 0.12, 0.09 + day * 0.58 - dusk * 0.03);
+    const sky = new THREE.Color().setRGB(0.018 + day * 0.25 + dusk * 0.18, 0.030 + day * 0.38 + dusk * 0.08, 0.065 + day * 0.46 - dusk * 0.02);
     this.scene.background.copy(sky);
     this.scene.fog.color.copy(sky);
     // Keep architectural silhouettes readable beyond the next intersection.
-    this.scene.fog.density = 0.00032 + night * 0.00024 + wet * 0.00018;
+    this.scene.fog.density = 0.00011 + night * 0.00010 + wet * 0.00006;
     const solarPhase = ((time - 6) / 12) * Math.PI;
     const sunElevation = Math.sin(solarPhase);
     const sunPhi = Math.acos(THREE.MathUtils.clamp(sunElevation, -0.98, 0.98));
@@ -256,19 +256,19 @@ export class GameRenderer {
     this.skySunPosition.setFromSphericalCoords(1, sunPhi, sunTheta);
     const skyUniforms = this.sky.material.uniforms;
     skyUniforms.sunPosition.value.copy(this.skySunPosition);
-    skyUniforms.turbidity.value = 2.4 + wet * 2.8 + dusk * 1.1;
-    skyUniforms.rayleigh.value = 2.2 + day * 0.9;
-    skyUniforms.mieCoefficient.value = 0.005 + wet * 0.002 + dusk * 0.001;
-    skyUniforms.mieDirectionalG.value = 0.82;
+    skyUniforms.turbidity.value = 1.8 + wet * 1.6 + dusk * 0.8;
+    skyUniforms.rayleigh.value = 1.7 + day * 0.7;
+    skyUniforms.mieCoefficient.value = 0.0035 + wet * 0.0015 + dusk * 0.0006;
+    skyUniforms.mieDirectionalG.value = 0.78;
     this.sky.position.copy(this.camera.position);
-    this.sun.intensity = 0.06 + day * 3.1 + dusk * 0.85;
-    this.sun.color.setRGB(1, 0.80 + day * 0.16, 0.62 + day * 0.34);
+    this.sun.intensity = 0.04 + day * 1.85 + dusk * 0.48;
+    this.sun.color.setRGB(1, 0.84 + day * 0.10, 0.72 + day * 0.18);
     this.sun.position.copy(this.skySunPosition).multiplyScalar(180);
-    this.hemi.intensity = 0.12 + day * 1.25;
+    this.hemi.intensity = 0.10 + day * 0.82;
     this.hemi.color.set(0x9acfff); this.hemi.groundColor.set(0x282b33);
-    this.fill.intensity = 0.12 + night * 0.24;
-    this.renderer.toneMappingExposure = 0.78 + day * 0.30 + dusk * 0.10 - wet * 0.035;
-    this.scene.environmentIntensity = 0.70 + day * 0.28 + night * 0.34 + wet * 0.22;
+    this.fill.intensity = 0.08 + night * 0.18;
+    this.renderer.toneMappingExposure = 0.62 + day * 0.24 + dusk * 0.07 - wet * 0.025;
+    this.scene.environmentIntensity = 0.48 + day * 0.18 + night * 0.20 + wet * 0.12;
     if (this.gradePass) {
       this.gradePass.uniforms.amount.value = night * 0.58 + dusk * 0.34 + wet * 0.14;
       this.gradePass.uniforms.wetness.value = wet;
@@ -276,10 +276,10 @@ export class GameRenderer {
       this.gradePass.uniforms.cityTint.value.copy(cityTints[city] || cityTints.tokyo);
     }
     if (this.bloomPass) {
-      const glowFactor = 0.34 + night * 0.76 + dusk * 0.34 + wet * 0.24;
+      const glowFactor = 0.20 + night * 0.48 + dusk * 0.20 + wet * 0.14;
       this.bloomPass.strength = this.profile.bloomStrength * glowFactor;
-      this.bloomPass.threshold = Math.max(0.62, 0.88 - night * 0.17 - wet * 0.08);
-      this.bloomPass.radius = 0.42 + night * 0.22 + wet * 0.08;
+      this.bloomPass.threshold = Math.max(0.82, 0.95 - night * 0.12 - wet * 0.05);
+      this.bloomPass.radius = 0.36 + night * 0.18 + wet * 0.06;
     }
     return { day, night, dusk, wetness: wet };
   }

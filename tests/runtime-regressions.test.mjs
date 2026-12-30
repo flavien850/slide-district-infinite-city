@@ -248,3 +248,25 @@ test('le modèle CC0 Spectral GT RS est déclaré avec axe avant +X, quatre pneu
   assert.ok(manifest.includes('JaronKBragg7337/spectral-gt-rs'));
   assert.ok(license.includes('CC0 1.0 Universal'));
 });
+
+test('le reset de la voiture ne met pas la simulation en pause et neutralise les anciennes commandes', () => {
+  const start = game.indexOf('  resetCar(){');
+  const end = game.indexOf('\n  readInput(){', start);
+  const reset = game.slice(start, end);
+  assert.ok(reset.includes('this.keys.clear()'));
+  assert.ok(reset.includes('this.touchControls.clear()'));
+  assert.ok(reset.includes('this.accumulator=0'));
+  assert.ok(reset.includes('this.canvas?.focus?.({preventScroll:true})'));
+  assert.equal(reset.includes('this.pause()'), false);
+});
+
+test('la lumière de jour conserve le contraste des véhicules et réduit le voile atmosphérique', () => {
+  const renderer = require('node:fs').readFileSync(new URL('../src/core/Renderer.js', import.meta.url), 'utf8');
+  const city = require('node:fs').readFileSync(new URL('../src/world/ShinjukuWorld.js', import.meta.url), 'utf8');
+  assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.76'));
+  assert.ok(renderer.includes('0.00011 + night * 0.00010 + wet * 0.00006'));
+  assert.ok(renderer.includes('0.62 + day * 0.24 + dusk * 0.07 - wet * 0.025'));
+  assert.ok(renderer.includes('this.bloomPass.threshold = Math.max(0.82'));
+  assert.ok(city.includes('color: 0xc9d0d2'));
+  assert.ok(city.includes('toneMapped: true'));
+});

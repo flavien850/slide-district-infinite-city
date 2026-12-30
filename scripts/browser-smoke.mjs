@@ -224,6 +224,7 @@ try {
   if (cameraMode !== 1) throw new Error('Le bouton caméra ne change pas de vue : ' + cameraMode);
   report.journeys.push({ name: 'Changement de caméra', status: 'passed', observed: 'La vue Chase passe en vue Close.' });
 
+  await page.locator('#game').evaluate((canvas) => canvas.focus());
   await page.keyboard.down('q');
   await page.waitForTimeout(700);
   await page.keyboard.up('q');
@@ -246,17 +247,25 @@ try {
     observed: 'Variation de cap : ' + (afterSteering.yaw - afterThrottle.yaw).toFixed(3) + ' rad.',
   });
 
+  await page.locator('#game').evaluate((canvas) => canvas.focus());
   await page.keyboard.press('r');
+  const afterReset = await page.evaluate(() => ({paused:window.slideDistrict.paused,speed:window.slideDistrict.state.speed,started:window.slideDistrict.started}));
+  if (!afterReset.started || afterReset.paused || afterReset.speed > 0.05) throw new Error('Le reset a suspendu ou n’a pas repositionné la voiture : ' + JSON.stringify(afterReset));
+  await page.locator('#game').evaluate((canvas) => canvas.focus());
   await page.keyboard.down('s');
+  await page.waitForTimeout(100);
+  const heldReverseInput = await page.evaluate(() => ({keys:[...window.slideDistrict.keys],input:window.slideDistrict.readInput(),paused:window.slideDistrict.paused}));
   await page.waitForTimeout(1100);
   const reverse = await page.evaluate(() => ({
     active: window.slideDistrict.state.reverseActive,
     forwardSpeed: window.slideDistrict.state.forwardSpeed,
     gear: window.slideDistrict.state.gear,
+    heldKeys: [...window.slideDistrict.keys],
+    input: {...window.slideDistrict.input},
   }));
   await page.keyboard.up('s');
   await page.waitForTimeout(200);
-  report.controls.reverse = reverse;
+  report.controls.reverse = {...reverse, heldReverseInput:safeJSON(heldReverseInput),afterReset};
   report.journeys.push({
     name: 'Marche arrière',
     status: reverse.active && reverse.forwardSpeed < -0.15 ? 'passed' : 'failed',

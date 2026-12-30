@@ -206,7 +206,7 @@ test('le menu propose cinq catégories façon garage avec aperçu 3D central', a
   assert.ok(game.includes('button.style.order = String(centeredOrder)'));
   assert.ok(game.includes('button.classList.remove(\'is-out-of-range\')'));
   assert.ok(game.includes('this.menuTabIndex + step + categories.length) % categories.length'));
-  assert.ok(game.includes("active==='cars'?null:active"));
+  assert.ok(game.includes('const visiblePanel=active;'));
   assert.ok(css.includes('#main-menu .menu-nav'));
   assert.ok(css.includes('#main-menu .menu-nav-tabs'));
   assert.ok(css.includes('width:min(100%,1080px)'));

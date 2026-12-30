@@ -45,3 +45,18 @@ test('la QA navigateur continue les contrôles de conduite quand le monde réel 
   assert.ok(browser.includes("status: scene.realDataReady ? 'passed' : 'warning'"));
   assert.ok(browser.includes('la rue locale de secours est active et les tests de conduite continuent'));
 });
+
+test('le garage affiche un vrai canvas 3D interactif et synchronise la voiture sélectionnée', async () => {
+  const html = await read('index.html');
+  const game = await read('src/core/Game.js');
+  const preview = await read('src/ui/GarageCarPreview.js');
+  assert.ok(html.includes('id="garage-preview-canvas"'));
+  assert.ok(html.includes('aria-label="Voiture 3D interactive du garage"'));
+  assert.ok(game.includes('new GarageCarPreview(canvas)'));
+  assert.ok(game.includes('this.garagePreview?.setVehicle(vehicle)'));
+  assert.ok(game.includes("if(id==='garage')this.ensureGaragePreview()"));
+  assert.ok(preview.includes('OrbitControls'));
+  assert.ok(preview.includes('new THREE.WebGLRenderer'));
+  assert.ok(preview.includes('this.controls.autoRotate=true'));
+  assert.ok(preview.includes('syncPanels(vehicle)'));
+});

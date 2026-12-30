@@ -169,7 +169,12 @@
   </section>
 
   <section id="garage" class="dialog hidden"><div class="dialog-card"><header><div><small>SLIDE DISTRICT · CUSTOM SHOP</small><h2>Garage & réglages</h2></div><button class="close" data-close="garage">✕</button></header>
-    <div class="garage-layout"><div class="car-preview"><div class="preview-ring"></div><div class="preview-label">MODÈLE 3D EN DIRECT</div></div><div class="garage-controls">
+    <div class="garage-layout"><div class="car-preview">
+      <canvas id="garage-preview-canvas" aria-label="Voiture 3D interactive du garage"></canvas>
+      <div class="garage-preview-top"><span class="preview-live-dot"></span><span id="garage-preview-status">3D SHOWROOM · LIVE</span><span id="garage-preview-model">SPECTRAL GT RS</span></div>
+      <div class="garage-preview-bottom"><span>GLISSER · ORBITER</span><span>MOLETTE · ZOOM</span><span id="garage-preview-wheel-count">4 ROUES · PHYSIQUE</span></div>
+      <div class="preview-label" aria-hidden="true">SLIDE DISTRICT / CUSTOM SHOP</div>
+    </div><div class="garage-controls">
       <label>Voiture<select id="garage-car"><option value="sports">Sportive — coupé central</option><option value="hatch">Compacte sportive</option><option value="sedan">Berline premium</option><option value="gt">Coupé grand tourisme</option><option value="sportSedan">Berline sportive</option><option value="suv">SUV coupé</option><option value="convertible">Cabriolet sportif</option></select></label>
       <label>Peinture<input id="garage-paint" type="color" value="#16b9c9" /></label>
       <label>Puissance moteur <output id="power-out">100%</output><input id="power-tune" type="range" min="70" max="150" value="100" /></label>

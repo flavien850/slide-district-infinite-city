@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { GameRenderer } from './Renderer.js';
 import { loadDiagnostics } from './LoadDiagnostics.js';
 import { ShinjukuWorld } from '../world/ShinjukuWorld.js';
+import { WorldStreamer, TRACKS } from '../world/WorldStreamer.js';
+import { TrafficSystem } from '../world/TrafficSystem.js';
+import { loadCareerProfile, saveCareerProfile, calculateSessionReward } from '../career/CareerProfile.js';
 import { CarModel, CAR_CATALOG } from '../vehicle/CarModel.js';
 import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, mapSteeringInput, resolveBrakeAndReverse, setVehicleWheelLayout } from '../vehicle/VehiclePhysics.js';
 import { applyImpactDamage, createDamageState, getVehicleCondition, repairVehicleDamage } from '../vehicle/VehicleDamage.js';
@@ -16,10 +19,13 @@ export class Game {
     this.diagnostics = diagnostics;
     this.canvas=$('game');this.renderer=null;this.world=null;this.car=null;this.effects=null;
     this.state=null;this.input={throttle:0,brake:0,steer:0,handbrake:0};this.keys=new Set();this.invertSteering=true;
-    this.city='tokyo';this.mode='free';this.track='shinjuku-real';this.weatherMode='auto';this.weather='dry';this.timeMode='cycle';this.time=15.4;this.headlights=false;
-    this.quality='auto';this.paint='#16b9c9';this.paused=true;this.started=false;this.running=true;
+    this.profile=loadCareerProfile();
+    this.city='tokyo';this.mode='freestyle';this.track=this.profile.selectedTrack||'shinjuku-real';this.weatherMode='auto';this.weather='dry';this.timeMode='cycle';this.time=15.4;this.headlights=false;
+    this.gearboxMode=this.profile.gearbox||'auto';this.cameraMode=0;this.traffic=null;this.sessionStartedAt=0;this.sessionPaid=false;
+    this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.bestCombo=1;
+    this.quality='auto';this.paint=this.profile.paint||'#16b9c9';this.paused=true;this.started=false;this.running=true;
     this.accumulator=0;this.fixedStep=1/120;this.lastFrame=0;this.mapClock=0;this.weatherClock=0;this.autoHeadlights=false;this.score=0;this.combo=1;this.comboTime=0;this.bestCombo=1;
-    this.config={power:1,grip:1,diff:.65,susp:.5};this.toastTimer=0;this.lastCollision=0;
+    this.config={power:1,grip:1,diff:.65,susp:.5,brakes:1,weight:0};this.toastTimer=0;this.lastCollision=0;
     this.damageState=createDamageState();this.lastDamageSequence=0;
     this.cameraTarget=new THREE.Vector3();this.cameraLook=new THREE.Vector3();this.cameraVelocity=new THREE.Vector3();
     this.eventHandlers=[];this.touchControls=new Set();this.loadingStart=false;
@@ -44,11 +50,13 @@ export class Game {
       });
 
       this.diagnostics.start('vehicle-physics','Physique automobile','Initialisation de la simulation à quatre roues.');
-      this.state=createVehicleState({mass:CAR_CATALOG.sports.mass,maxPower:CAR_CATALOG.sports.power,maxTorque:CAR_CATALOG.sports.torque,drive:CAR_CATALOG.sports.drive,wheelbase:CAR_CATALOG.sports.wheelbase,track:CAR_CATALOG.sports.track});this.state.x=0;this.state.z=-8;this.state.yaw=0;
+      const initialCarId=CAR_CATALOG[this.profile.selectedCar]&&this.profile.ownedCars.includes(this.profile.selectedCar)?this.profile.selectedCar:'sports';
+      const initialSpec=CAR_CATALOG[initialCarId];
+      this.state=createVehicleState({mass:initialSpec.mass,maxPower:initialSpec.power,maxTorque:initialSpec.torque,drive:initialSpec.drive,wheelbase:initialSpec.wheelbase,track:initialSpec.track,gearboxMode:this.gearboxMode});this.state.x=0;this.state.z=-8;this.state.yaw=0;
       this.diagnostics.done('vehicle-physics','Physique automobile','Moteur physique et état des quatre roues initialisés.');
 
       this.diagnostics.start('player-vehicle','Voiture du joueur','Création immédiate de la voiture de secours. Le GLB détaillé se charge en parallèle.');
-      this.car=new CarModel(this.renderer.scene,{id:'sports',color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();}}});
+      this.car=new CarModel(this.renderer.scene,{id:initialCarId,color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();}}});
       const firstCar=this.car;
       this.syncCarGeometryToPhysics(firstCar);
       firstCar.loadPromise.then(()=>this.diagnostics.done('player-vehicle','Voiture du joueur',firstCar.imported?'Modèle GLB détaillé prêt.':'Voiture de secours pilotable.')).catch((error)=>this.diagnostics.fallback('player-vehicle','Voiture du joueur',error?.message||String(error)));
@@ -100,50 +108,114 @@ export class Game {
 
   bindUI() {
     const on=(id,event,fn)=>{const el=$(id);if(!el)return;el.addEventListener(event,fn);this.eventHandlers.push(()=>el.removeEventListener(event,fn));};
-    const district = {
-      code:'JPN / 2025',
-      kicker:'NISHI-SHINJUKU → KABUKICHO',
-      name:'SHINJUKU · TOKYO',
-      detail:'Modèle 3D officiel 2025 + orthophotos aériennes 2023 · PLATEAU / MLIT.',
-    };
-    $('world-preview-code').textContent = district.code;
-    $('world-preview-kicker').textContent = district.kicker;
-    $('world-preview-name').textContent = district.name;
-    $('world-preview-detail').textContent = district.detail;
-    this.updateMenuCarSummary();
-    document.querySelectorAll('[data-menu-action]').forEach((button)=>{
-      const action=()=>{
-        document.querySelectorAll('[data-menu-action]').forEach((item)=>item.classList.toggle('is-active',item===button));
-        if(button.dataset.menuAction==='garage') this.showDialog('garage');
-        else if(button.dataset.menuAction==='diagnostics') this.diagnostics.showPanel(true);
-        else $('menu-session-panel')?.scrollIntoView({behavior:'smooth',block:'center'});
-      };
-      button.addEventListener('click',action);
+    const district={code:'JPN / 2025',kicker:'NISHI-SHINJUKU → KABUKICHO',name:'SHINJUKU · TOKYO',detail:'Bâtiments et routes réels · Project PLATEAU / MLIT.'};
+    $('world-preview-code').textContent=district.code;$('world-preview-kicker').textContent=district.kicker;$('world-preview-name').textContent=district.name;$('world-preview-detail').textContent=district.detail;
+    if($('car-select'))$('car-select').value=this.car?.id??'sports';
+    if($('garage-car'))$('garage-car').value=this.car?.id??'sports';
+    if($('paint-select'))$('paint-select').value=this.paint;
+    if($('garage-paint'))$('garage-paint').value=this.paint;
+    if($('gearbox-select'))$('gearbox-select').value=this.gearboxMode;
+    if($('mode-select'))$('mode-select').value=this.profile.selectedMode??'freestyle';
+    if($('track-select'))$('track-select').value=this.profile.selectedTrack??'shinjuku-real';
+    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();
+    document.querySelectorAll('[data-menu-tab]').forEach((button)=>{
+      const action=()=>this.setMenuTab(button.dataset.menuTab);button.addEventListener('click',action);
       this.eventHandlers.push(()=>button.removeEventListener('click',action));
     });
-    on('car-select','change',(e)=>{const next=this.changeCar(e.target.value);next?.loadPromise?.catch(()=>{});});
-    on('paint-select','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);this.updateMenuCarSummary();});
+    document.querySelectorAll('[data-menu-action]').forEach((button)=>{
+      const action=()=>{
+        if(button.dataset.menuAction==='garage')this.showDialog('garage');
+        else if(button.dataset.menuAction==='diagnostics')this.diagnostics.showPanel(true);
+        else if(button.dataset.menuAction==='session')this.setMenuTab('race');
+      };
+      button.addEventListener('click',action);this.eventHandlers.push(()=>button.removeEventListener('click',action));
+    });
+    on('mode-select','change',()=>this.updateModeSummary());
+    on('track-select','change',()=>{this.profile.selectedTrack=$('track-select').value;saveCareerProfile(this.profile);this.updateModeSummary();});
+    on('car-select','change',(e)=>this.selectCar(e.target.value));
+    on('paint-select','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('garage-paint').value=this.paint;this.profile.paint=this.paint;saveCareerProfile(this.profile);this.updateMenuCarSummary();});
     on('start-game','click',()=>this.startFromMenu().catch((error)=>{this.diagnostics.error('start-game','Démarrage de partie',error?.stack||error?.message||String(error));this.diagnostics.setLoadingVisible(false);this.diagnostics.showPanel(true);}));
     on('garage-open','click',()=>this.showDialog('garage'));
     on('map-open','click',()=>{this.showDialog('map-dialog');this.drawMaps();});
-    on('pause-open','click',()=>this.pause());
-    on('resume-game','click',()=>this.resume());
-    on('back-menu','click',()=>{this.hideDialog('pause');$('hud').classList.add('hidden');$('main-menu').classList.remove('hidden');this.paused=true;this.started=false;});
-    on('lights-toggle','click',()=>this.toggleLights());
-    on('garage-save','click',()=>this.saveGarage());
-    on('garage-repair','click',()=>this.repairCar());
-    on('garage-doors-toggle','click',()=>this.toggleGaragePanel('doors'));
-    on('garage-bonnet-toggle','click',()=>this.toggleGaragePanel('bonnet'));
-    on('garage-boot-toggle','click',()=>this.toggleGaragePanel('boot'));
-    on('diagnostics-open-menu','click',()=>this.diagnostics.showPanel(true));
-    on('diagnostics-open-hud','click',()=>this.diagnostics.showPanel(true));
-    on('diagnostics-close','click',()=>this.diagnostics.showPanel(false));
-    on('diagnostics-export','click',()=>this.diagnostics.export());
-    on('diagnostics-retry','click',()=>window.location.reload());
-    on('garage-car','change',async(e)=>{await this.changeCar(e.target.value);});
-    on('garage-paint','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('paint-select').value=this.paint;this.updateMenuCarSummary();});
-    for(const [id,key] of [['power-tune','power'],['grip-tune','grip'],['diff-tune','diff'],['susp-tune','susp']]) on(id,'input',(e)=>{this.config[key]=Number(e.target.value)/100;const out=$(key==='power'?'power-out':key==='grip'?'grip-out':key==='diff'?'diff-out':'susp-out');out.textContent=`${e.target.value}%`;});
+    on('pause-open','click',()=>this.pause());on('resume-game','click',()=>this.resume());
+    on('back-menu','click',()=>{this.finishSession();this.hideDialog('pause');$('hud').classList.add('hidden');$('main-menu').classList.remove('hidden');this.paused=true;this.started=false;});
+    on('lights-toggle','click',()=>this.toggleLights());on('camera-toggle','click',()=>this.cycleCamera());
+    on('garage-save','click',()=>this.saveGarage());on('garage-repair','click',()=>this.repairCar());
+    on('garage-doors-toggle','click',()=>this.toggleGaragePanel('doors'));on('garage-bonnet-toggle','click',()=>this.toggleGaragePanel('bonnet'));on('garage-boot-toggle','click',()=>this.toggleGaragePanel('boot'));
+    on('diagnostics-open-menu','click',()=>this.diagnostics.showPanel(true));on('diagnostics-open-hud','click',()=>this.diagnostics.showPanel(true));
+    on('diagnostics-close','click',()=>this.diagnostics.showPanel(false));on('diagnostics-export','click',()=>this.diagnostics.export());on('diagnostics-retry','click',()=>window.location.reload());
+    on('garage-car','change',(e)=>this.selectCar(e.target.value));
+    on('garage-paint','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('paint-select').value=this.paint;this.profile.paint=this.paint;saveCareerProfile(this.profile);this.updateMenuCarSummary();});
+    for(const [id,key] of [['power-tune','power'],['grip-tune','grip'],['diff-tune','diff'],['susp-tune','susp']])on(id,'input',(e)=>{
+      this.config[key]=Number(e.target.value)/100;
+      const out=$(key==='power'?'power-out':key==='grip'?'grip-out':key==='diff'?'diff-out':'susp-out');if(out)out.textContent=e.target.value+'%';
+    });
+    on('brake-tune','input',(e)=>{this.config.brakes=Number(e.target.value)/100;$('brake-out').textContent=e.target.value+'%';});
+    on('weight-tune','input',(e)=>{this.config.weight=Number(e.target.value)/100;$('weight-out').textContent=e.target.value+'%';});
+    on('gearbox-select','change',(e)=>{this.gearboxMode=e.target.value;this.profile.gearbox=this.gearboxMode;saveCareerProfile(this.profile);if(this.state)this.state.gearboxMode=this.gearboxMode;});
     document.querySelectorAll('[data-close]').forEach((el)=>{const fn=()=>this.hideDialog(el.dataset.close);el.addEventListener('click',fn);this.eventHandlers.push(()=>el.removeEventListener('click',fn));});
+  }
+
+  setMenuTab(name) {
+    const valid=['cars','race','options','career'];const active=valid.includes(name)?name:'race';
+    document.querySelectorAll('[data-menu-panel]').forEach((panel)=>panel.classList.toggle('hidden',panel.dataset.menuPanel!==active));
+    document.querySelectorAll('[data-menu-tab]').forEach((button)=>button.classList.toggle('is-active',button.dataset.menuTab===active));
+  }
+
+  updateModeSummary() {
+    const mode=$('mode-select')?.value??'freestyle', track=$('track-select')?.value??'shinjuku-real', selector=$('track-select');
+    if(selector){
+      selector.disabled=mode==='openworld'||mode==='highway';
+      const real=selector.querySelector('option[value="shinjuku-real"]');if(real)real.disabled=mode==='campaign';
+      if(mode==='campaign'&&track==='shinjuku-real')selector.value='tokyo-expressway';
+    }
+    const desc={
+      freestyle:'Sessions libres : explore Shinjuku réel ou enchaîne les virages sur les circuits.',
+      campaign:'Défi de secteur : franchis les portiques, enchaîne les passages et vise le meilleur score.',
+      openworld:'Ville ouverte : trafic IA, piétons et circulation urbaine sur une carte procédurale.',
+      highway:'Highway : boucle rapide, trafic dense et dépassements à haute vitesse.',
+    };
+    if($('mode-description'))$('mode-description').textContent=desc[mode]??desc.freestyle;
+    const labels={'shinjuku-real':'SHINJUKU · TOKYO — VILLE RÉELLE','tokyo-expressway':TRACKS['tokyo-expressway'].label,'paris-ring':TRACKS['paris-ring'].label,'la-grand-prix':TRACKS['la-grand-prix'].label,'alpine-touge':TRACKS['alpine-touge'].label,'forest-park':TRACKS['forest-park'].label,'desert-park':TRACKS['desert-park'].label};
+    if($('track-description'))$('track-description').textContent=labels[selector?.value??track]??'Circuit de drift';
+    if($('start-game'))$('start-game').innerHTML=(mode==='openworld'?'EXPLORER LA VILLE':mode==='highway'?'PRENDRE L’AUTOROUTE':mode==='campaign'?'LANCER LA CAMPAGNE':'DÉMARRER LA SESSION')+' <span>→</span>';
+    this.profile.selectedMode=mode;this.profile.selectedTrack=selector?.value??track;saveCareerProfile(this.profile);
+  }
+
+  updateCareerUI() {
+    const credits=this.profile?.credits??25000;
+    for(const id of ['menu-wallet','career-credits']){const el=$(id);if(el)el.textContent=credits.toLocaleString('fr-FR')+' CR';}
+    if($('career-sessions'))$('career-sessions').textContent=String(this.profile.sessions??0);
+    if($('career-best'))$('career-best').textContent=Math.floor(this.profile.bestScore??0).toLocaleString('fr-FR');
+    if($('career-reward'))$('career-reward').textContent='+'+Math.floor(this.profile.lastReward??0).toLocaleString('fr-FR')+' CR';
+    if($('career-distance'))$('career-distance').textContent=(Number(this.profile.totalDistance??0)/1000).toFixed(1)+' KM';
+    this.updateCarOptions();
+  }
+
+  updateCarOptions() {
+    document.querySelectorAll('#car-select option,#garage-car option').forEach((option)=>{
+      const spec=CAR_CATALOG[option.value];if(!spec)return;
+      const owned=this.profile.ownedCars.includes(option.value);
+      option.textContent=spec.label+' · '+(owned?'POSSÉDÉ':spec.price.toLocaleString('fr-FR')+' CR');
+    });
+  }
+
+  selectCar(id) {
+    const spec=CAR_CATALOG[id]??CAR_CATALOG.sports;
+    if(!this.profile.ownedCars.includes(id)){
+      const price=spec.price??0;
+      if(this.profile.credits<price){
+        this.toast('Crédits insuffisants · '+price.toLocaleString('fr-FR')+' CR requis');
+        if($('car-select'))$('car-select').value=this.car?.id??'sports';
+        if($('garage-car'))$('garage-car').value=this.car?.id??'sports';
+        return null;
+      }
+      this.profile.credits-=price;this.profile.ownedCars.push(id);this.toast('Véhicule acquis · '+spec.label);
+    }
+    const next=this.car?.id===id?this.car:this.changeCar(id);
+    this.profile.selectedCar=id;saveCareerProfile(this.profile);
+    if($('car-select'))$('car-select').value=id;if($('garage-car'))$('garage-car').value=id;
+    this.updateCareerUI();return next;
   }
 
   bindKeyboard() {
@@ -154,6 +226,9 @@ export class Game {
       if(e.code==='KeyF')this.toggleLights();
       if(e.code==='KeyR'&&this.started)this.resetCar();
       if(e.code==='KeyB'&&this.started)this.showDialog('garage');
+      if(e.code==='AltLeft'&&this.started)this.shiftGear(1);
+      if(e.code==='ControlLeft'&&this.started)this.shiftGear(-1);
+      if(e.code==='KeyC'&&this.started)this.cycleCamera();
     };
     const up=(e)=>this.keys.delete(e.code);
     window.addEventListener('keydown',down,{passive:false});window.addEventListener('keyup',up);

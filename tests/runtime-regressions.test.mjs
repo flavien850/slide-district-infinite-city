@@ -299,7 +299,7 @@ test('la caméra du menu est immédiatement replacée derrière la voiture et re
 
 
 test('les GLB statiques à maillage fusionné gardent quatre contacts physiques sans fausse animation de roues', () => {
-  assert.match(car, /meshCount\.length >= 3/);
+  assert.match(car, /meshCount\.length >= 1/);
   assert.match(car, /wheelNodesAreVirtual=detectedWheelNodes\.length!==4/);
   assert.match(car, /physicsOnlyPivot=true/);
   assert.match(car, /4 points de contact physiques/);

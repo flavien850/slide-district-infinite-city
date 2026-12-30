@@ -297,3 +297,18 @@ test('les circuits urbains possèdent des arbres, jardinières, arbustes, bancs 
   assert.ok(world.includes("type:'urban-trackside-tree'"));
   assert.ok(world.includes("type:'urban-trackside-bench'"));
 });
+
+test('le streaming des quartiers en conduite est cadencé pour éviter de construire un chunk à chaque frame', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const updateStart = world.indexOf('  update(dt, state, time, weather) {');
+  const updateEnd = world.indexOf('  rebuildColliders()', updateStart);
+  const update = world.slice(updateStart, updateEnd);
+  assert.ok(update.includes('this.chunkProcessClock += dt'));
+  assert.ok(update.includes("this.profile.name === 'ÉCONOMIE' ? 0.105"));
+  assert.ok(update.includes("this.profile.name === 'ULTRA' ? 0.045"));
+  assert.ok(update.includes('this.processChunkQueue(1)'));
+  assert.ok(update.indexOf('this.chunkProcessClock += dt') < update.indexOf('this.processChunkQueue(1)'));
+  const initialLoad = world.slice(world.indexOf('  async prepareInitialArea('), world.indexOf('  async ', world.indexOf('  async prepareInitialArea(')+10));
+  assert.ok(initialLoad.includes('this.processChunkQueue(1)'));
+  assert.ok(initialLoad.includes('requestAnimationFrame'));
+});

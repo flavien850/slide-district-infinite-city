@@ -73,7 +73,7 @@ export class WorldStreamer {
     this.scene = scene;
     this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.track = track; this.profile = quality; this.weather = weather;
     this.chunks = new Map(); this.colliders = []; this.trackColliders = []; this.trackGroup = null; this.trackLayoutBuilt = false; this.lastCenter = null; this.lastRadius = null; this.disposed = false; this.ready = false; this.trackCheckpoints = []; this.trackCurve = null;
-    this.lastWeatherApplied = null; this.lastNightFactor = -1; this.environmentClock = 0;
+    this.lastWeatherApplied = null; this.lastNightFactor = -1; this.environmentClock = 0; this.chunkProcessClock = 0;
     this.makeMaterials();
     this.buildSharedGeometries();
     this.externalPbrTextures = [];
@@ -2703,7 +2703,15 @@ export class WorldStreamer {
     // Do not expand the streaming ring while the initial playable sector is
     // still being built. After ready, neighbouring sectors arrive gradually.
     if (this.ready) this.updateAround(state.x, state.z);
-    this.processChunkQueue(1);
+    // Runtime sectors are expensive to build. Spread them across time instead of
+    // building one on every rendered frame, while prepareInitialArea keeps its
+    // progress-yielded initial loading path unchanged.
+    this.chunkProcessClock += dt;
+    const chunkInterval = this.profile.name === 'ÉCONOMIE' ? 0.105 : this.profile.name === 'ULTRA' ? 0.045 : 0.065;
+    if (this.chunkProcessClock >= chunkInterval) {
+      this.chunkProcessClock %= chunkInterval;
+      this.processChunkQueue(1);
+    }
     this.pedestrians.update(dt, state.x, state.z);
     if(this.lastWeatherApplied!==weather){
       const wetRoadFactor=weather==='rain'?1:0;this.rain.visible=wetRoadFactor>0;

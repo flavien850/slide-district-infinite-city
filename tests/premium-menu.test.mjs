@@ -9,10 +9,13 @@ test('le menu premium conserve les commandes du jeu et expose une navigation act
   const game = await read('src/core/Game.js');
   const css = await read('src/ui/style.css');
 
-  for (const id of ['main-menu', 'menu-session-panel', 'world-preview', 'city-select', 'mode-select', 'time-select', 'weather-select', 'car-select', 'steering-invert', 'quality-select', 'paint-select', 'start-game']) {
+  for (const id of ['main-menu', 'menu-session-panel', 'world-preview', 'city-select', 'mode-select', 'track-select', 'time-select', 'weather-select', 'car-select', 'steering-invert', 'gearbox-select', 'quality-select', 'paint-select', 'start-game']) {
     assert.ok(html.includes(`id="${id}"`), id);
   }
   for (const action of ['session', 'garage', 'diagnostics']) assert.ok(html.includes(`data-menu-action="${action}"`), action);
+  for (const tab of ['cars','race','options','career']) assert.ok(html.includes(`data-menu-tab="${tab}"`),tab);
+  assert.ok(html.includes('id="menu-wallet"'));
+  assert.ok(game.includes('updateCareerUI'));
   for (const id of ['menu-car-name', 'menu-car-power', 'menu-car-drive', 'menu-car-power-fill', 'menu-paint-dot']) assert.ok(html.includes(`id="${id}"`), id);
 
   assert.ok(game.includes('updateMenuCarSummary'));
@@ -24,10 +27,12 @@ test('le menu premium conserve les commandes du jeu et expose une navigation act
   assert.ok(css.includes('@media(max-width:820px)'));
 });
 
-test('la sélection de ville reste honnête tant que seule la carte réelle Shinjuku est branchée', async () => {
+test('Shinjuku réel reste disponible à côté des pistes et modes supplémentaires', async () => {
   const html = await read('index.html');
   assert.match(html, /id="city-select" disabled/);
   assert.match(html, /Shinjuku — Tokyo · données réelles/);
+  assert.match(html, /value="shinjuku-real"/);
+  assert.match(html, /value="tokyo-expressway"/);
 });
 
 

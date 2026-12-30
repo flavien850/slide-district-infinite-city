@@ -79,7 +79,13 @@ export class Game {
         const spawn=this.world.spawnPoint??{x:0,z:0,yaw:0};
         this.state.x=spawn.x;this.state.z=spawn.z;this.state.yaw=spawn.yaw??0;
         this.car.group.position.set(this.state.x,0,this.state.z);
-        this.renderer.camera.position.set(this.state.x,4,this.state.z-10);
+        const menuForward=new THREE.Vector3(Math.sin(this.state.yaw),0,Math.cos(this.state.yaw));
+        this.cameraTarget.set(this.state.x,3.6,this.state.z).addScaledVector(menuForward,-8.6);
+        this.cameraLook.set(this.state.x,1.43,this.state.z).addScaledVector(menuForward,5.5);
+        this.renderer.camera.position.copy(this.cameraTarget);
+        this.renderer.camera.lookAt(this.cameraLook);
+        this.renderer.camera.fov=67;
+        this.renderer.camera.updateProjectionMatrix();
         if(this.world.usingFallback){
           this.diagnostics.fallback('city-model','Ville réelle · Shinjuku 2025','La partie est prête sur une rue locale temporaire. Les couches officielles PLATEAU continuent de charger.');
         }else{

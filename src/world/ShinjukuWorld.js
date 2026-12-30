@@ -54,6 +54,7 @@ export class ShinjukuWorld {
     this.usingFallback = false;
     this.fallbackGroup = null;
     this.fallbackRoadMaterial = null;
+    this.fallbackColliders = [];
     this.dracoLoader = new DRACOLoader();
     this.dracoLoader.setDecoderPath(import.meta.env.BASE_URL + 'draco/gltf/');
     this.dracoLoader.preload();
@@ -381,6 +382,291 @@ export class ShinjukuWorld {
         group.add(bollard);
       }
     }
+
+    // Build an entire temporary Shinjuku block, not just an empty road.
+    // The street remains usable when the official PLATEAU endpoints are slow.
+    this.fallbackColliders.length = 0;
+
+    const facadeCanvas=document.createElement('canvas');
+    facadeCanvas.width=512;facadeCanvas.height=512;
+    const facadeCtx=facadeCanvas.getContext('2d');
+    const facadeGradient=facadeCtx.createLinearGradient(0,0,512,512);
+    facadeGradient.addColorStop(0,'#66717a');facadeGradient.addColorStop(.48,'#384650');facadeGradient.addColorStop(1,'#202d38');
+    facadeCtx.fillStyle=facadeGradient;facadeCtx.fillRect(0,0,512,512);
+    for(let i=0;i<2200;i++){
+      const x=(i*83+17)%512,y=(i*191+31)%512;
+      const shade=70+(i*17)%90,alpha=.025+(i%7)*.008;
+      facadeCtx.fillStyle='rgba('+shade+','+shade+','+shade+','+alpha+')';
+      facadeCtx.fillRect(x,y,1+(i%4),1+(i%3));
+    }
+    for(let y=0;y<512;y+=64){
+      facadeCtx.fillStyle='rgba(6,13,19,.32)';facadeCtx.fillRect(0,y,512,4);
+      facadeCtx.fillStyle='rgba(214,226,230,.16)';facadeCtx.fillRect(0,y+4,512,2);
+    }
+    const facadeTexture=new THREE.CanvasTexture(facadeCanvas);
+    facadeTexture.colorSpace=THREE.SRGBColorSpace;
+    facadeTexture.wrapS=THREE.RepeatWrapping;facadeTexture.wrapT=THREE.RepeatWrapping;
+    facadeTexture.repeat.set(1.2,1.7);
+    facadeTexture.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+    const facadeColors=[0x98a0a2,0x69757d,0x7d7770,0x53626b,0x8c8176,0x56646b,0xaba39a,0x485761];
+    const facadeMaterials=facadeColors.map(color=>new THREE.MeshStandardMaterial({color,map:facadeTexture,roughness:.88,metalness:.08}));
+    const shopGlass=new THREE.MeshPhysicalMaterial({color:0x9bb7c1,metalness:.42,roughness:.19,clearcoat:.72,clearcoatRoughness:.16,transparent:true,opacity:.76,depthWrite:false,envMapIntensity:1.05});
+    const frameMaterial=new THREE.MeshStandardMaterial({color:0x27343c,metalness:.78,roughness:.34});
+    const roofMaterial=new THREE.MeshStandardMaterial({color:0x293740,metalness:.52,roughness:.62});
+    const awningMaterials=[
+      new THREE.MeshStandardMaterial({color:0xb83d32,roughness:.72}),
+      new THREE.MeshStandardMaterial({color:0xd9d3c4,roughness:.78}),
+      new THREE.MeshStandardMaterial({color:0x275a70,roughness:.7}),
+      new THREE.MeshStandardMaterial({color:0xb88a46,roughness:.72}),
+    ];
+    const litWindowMaterial=new THREE.MeshPhysicalMaterial({color:0xffffff,emissive:0xffc782,emissiveIntensity:.22,roughness:.24,metalness:.1});
+    const windowGeometry=new THREE.BoxGeometry(.065,1.28,2.12);
+    const frameHorizontalGeometry=new THREE.BoxGeometry(.12,.085,2.42);
+    const frameVerticalGeometry=new THREE.BoxGeometry(.12,1.48,.085);
+    const windowRecords=[],frameHorizontalRecords=[],frameVerticalRecords=[];
+    const storeNames=['NISHI AUTO','ラーメン横丁','DRIFT PARTS','TOKYO MOTOR','NIGHT CAFE','TUNING LAB','SHINJUKU 24H','GARAGE SUPPLY'];
+    const signAccents=['#39d8e8','#e5a450','#f06a50','#d6e5ec','#7ad1a7','#e8c66c','#ed7d89','#70a9d8'];
+
+    const addStoreSign=(side,faceX,y,z,label,accent,index)=>{
+      const signCanvas=document.createElement('canvas');
+      signCanvas.width=768;signCanvas.height=144;
+      const signCtx=signCanvas.getContext('2d');
+      const signBg=signCtx.createLinearGradient(0,0,768,144);
+      signBg.addColorStop(0,'#08151e');signBg.addColorStop(.55,'#1b303a');signBg.addColorStop(1,'#07131c');
+      signCtx.fillStyle=signBg;signCtx.fillRect(0,0,768,144);
+      signCtx.fillStyle=accent;signCtx.fillRect(0,0,14,144);signCtx.fillRect(754,0,14,144);
+      signCtx.fillStyle='rgba(255,255,255,.13)';signCtx.fillRect(24,16,720,3);
+      signCtx.font='900 57px Arial, sans-serif';signCtx.textAlign='center';signCtx.textBaseline='middle';
+      signCtx.fillStyle='#f3f8fa';signCtx.shadowColor=accent;signCtx.shadowBlur=12;
+      signCtx.fillText(label,384,76,700);
+      const texture=new THREE.CanvasTexture(signCanvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
+      const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false});
+      const sign=new THREE.Mesh(new THREE.PlaneGeometry(6.6,.96),material);
+      sign.name='shinjuku-fallback-neon-shop-sign-'+index;
+      sign.position.set(faceX-side*.22,y,z);
+      sign.rotation.y=-side*Math.PI/2;
+      group.add(sign);
+    };
+
+    let buildingIndex=0;
+    for(const side of [-1,1]){
+      for(let index=0;index<8;index++){
+        const width=12.4+(index%3)*1.35;
+        const depth=22+(index%4)*1.7;
+        const height=[15,21,29,18,34,24,17,27][index];
+        const centerX=side*(24.6+(index%2)*1.1);
+        const centerZ=-112+index*32+(side===1?4:-3);
+        const material=facadeMaterials[(index+(side>0?3:0))%facadeMaterials.length];
+        const faceX=centerX-side*width*.5;
+
+        addBox(width,height,depth,material,centerX,height*.5,centerZ,'shinjuku-fallback-architecture-block-'+buildingIndex);
+        addBox(width+.32,.42,depth+.32,roofMaterial,centerX,.22,centerZ,'shinjuku-fallback-building-plinth-'+buildingIndex);
+        addBox(width+.3,.28,depth+.3,roofMaterial,centerX,height-.12,centerZ,'shinjuku-fallback-building-roof-cap-'+buildingIndex);
+        addBox(.16,height,.18,frameMaterial,faceX-side*.09,height*.5,centerZ-depth*.5+.35,'shinjuku-fallback-building-edge-'+buildingIndex+'a');
+        addBox(.16,height,.18,frameMaterial,faceX-side*.09,height*.5,centerZ+depth*.5-.35,'shinjuku-fallback-building-edge-'+buildingIndex+'b');
+
+        this.fallbackColliders.push({
+          minX:centerX-width*.5,maxX:centerX+width*.5,
+          minZ:centerZ-depth*.5,maxZ:centerZ+depth*.5,
+          type:'fallback-building',
+        });
+
+        addBox(.08,2.45,depth*.62,shopGlass,faceX-side*.08,1.38,centerZ,'shinjuku-fallback-shopfront-glass-'+buildingIndex);
+        for(const zOff of [-depth*.31,0,depth*.31]){
+          addBox(.16,2.5,.12,frameMaterial,faceX-side*.15,1.38,centerZ+zOff,'shinjuku-fallback-shopfront-frame-'+buildingIndex);
+        }
+        addBox(.92,.16,depth*.7,awningMaterials[index%awningMaterials.length],faceX-side*.48,2.82,centerZ,'shinjuku-fallback-shopfront-awning-'+buildingIndex);
+        addBox(.18,.92,depth*.67,frameMaterial,faceX-side*.18,3.48,centerZ,'shinjuku-fallback-shop-sign-backing-'+buildingIndex);
+        addStoreSign(side,faceX,3.5,centerZ,storeNames[(index+(side>0?2:0))%storeNames.length],signAccents[(index+buildingIndex)%signAccents.length],buildingIndex);
+
+        const floors=Math.max(2,Math.floor((height-5.2)/3.3));
+        for(let floor=1;floor<=floors;floor++){
+          const y=3.25+floor*3.0;
+          if(y>height-2.0)continue;
+          for(const slot of [-1,0,1]){
+            const z=centerZ+slot*depth*.27;
+            const x=faceX-side*.1;
+            const lit=((index*3+floor+slot*5+buildingIndex)%6)!==0;
+            windowRecords.push({x,y,z,color:lit?0xf9bd79:0x253644});
+            frameHorizontalRecords.push({x:faceX-side*.15,y:y-.72,z});
+            frameHorizontalRecords.push({x:faceX-side*.15,y:y+.72,z});
+            frameVerticalRecords.push({x:faceX-side*.15,y,z:z-1.17});
+            frameVerticalRecords.push({x:faceX-side*.15,y,z:z+1.17});
+          }
+        }
+        if(index%2===0){
+          const balconyY=Math.min(height-3,8.2);
+          addBox(.72,.15,depth*.58,roofMaterial,faceX-side*.34,balconyY,centerZ,'shinjuku-fallback-balcony-slab-'+buildingIndex);
+          for(const zOff of [-depth*.28,0,depth*.28]){
+            addBox(.09,.9,.09,frameMaterial,faceX-side*.62,balconyY+.48,centerZ+zOff,'shinjuku-fallback-balcony-post-'+buildingIndex);
+          }
+          addBox(.09,.09,depth*.58,frameMaterial,faceX-side*.62,balconyY+.9,centerZ,'shinjuku-fallback-balcony-rail-'+buildingIndex);
+        }
+        for(let unit=0;unit<2;unit++){
+          const ac=new THREE.Mesh(new THREE.BoxGeometry(1.35,.72,.95),roofMaterial);
+          ac.name='shinjuku-fallback-rooftop-hvac-'+buildingIndex+'-'+unit;
+          ac.position.set(centerX+(unit?2.8:-2.8),height+.38,centerZ+(unit?3:-3));
+          ac.castShadow=true;ac.receiveShadow=true;group.add(ac);
+          addBox(.95,.12,.08,frameMaterial,ac.position.x,ac.position.y+.1,ac.position.z+.51,'shinjuku-fallback-hvac-grille-'+buildingIndex+'-'+unit);
+        }
+        if(index%3===0){
+          const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,3.3,8),frameMaterial);
+          antenna.name='shinjuku-fallback-rooftop-antenna-'+buildingIndex;
+          antenna.position.set(centerX,height+1.6,centerZ);
+          group.add(antenna);
+          addBox(1.0,.07,.07,frameMaterial,centerX,height+2.35,centerZ,'shinjuku-fallback-antenna-crossbar-'+buildingIndex);
+        }
+        buildingIndex++;
+      }
+    }
+
+    const addInstances=(name,geometry,material,records,withColors=false)=>{
+      if(!records.length)return;
+      const mesh=new THREE.InstancedMesh(geometry,material,records.length);
+      mesh.name=name;mesh.frustumCulled=false;
+      const dummy=new THREE.Object3D();
+      records.forEach((record,index)=>{
+        dummy.position.set(record.x,record.y,record.z);
+        dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+        mesh.setMatrixAt(index,dummy.matrix);
+        if(withColors&&record.color)mesh.setColorAt(index,new THREE.Color(record.color));
+      });
+      mesh.instanceMatrix.needsUpdate=true;
+      if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+      group.add(mesh);
+    };
+    addInstances('shinjuku-fallback-window-glass',windowGeometry,litWindowMaterial,windowRecords,true);
+    addInstances('shinjuku-fallback-window-horizontal-frames',frameHorizontalGeometry,frameMaterial,frameHorizontalRecords);
+    addInstances('shinjuku-fallback-window-vertical-frames',frameVerticalGeometry,frameMaterial,frameVerticalRecords);
+
+    const vendingBody=new THREE.MeshStandardMaterial({color:0x263e50,metalness:.6,roughness:.3});
+    const vendingScreen=new THREE.MeshPhysicalMaterial({color:0x63d5e7,emissive:0x16869c,emissiveIntensity:.65,roughness:.25,metalness:.24});
+    const planterMaterial=new THREE.MeshStandardMaterial({color:0x525e5b,roughness:.95});
+    const trunkMaterial=new THREE.MeshStandardMaterial({color:0x4c382a,roughness:.95});
+    const leafMaterial=new THREE.MeshStandardMaterial({color:0x365f46,roughness:.9});
+    for(const side of [-1,1]){
+      for(const z of [-92,-34,28,90]){
+        const machine=new THREE.Group();
+        machine.name='shinjuku-fallback-vending-machine';
+        const body=new THREE.Mesh(new THREE.BoxGeometry(.82,1.92,.68),vendingBody);
+        body.position.y=.96;body.castShadow=true;machine.add(body);
+        const glass=new THREE.Mesh(new THREE.BoxGeometry(.04,1.22,.53),vendingScreen);
+        glass.position.set(-side*.43,1.14,0);machine.add(glass);
+        const machineBase=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,.74),frameMaterial);
+        machineBase.position.y=.08;machine.add(machineBase);
+        machine.position.set(side*15.05,0,z);
+        group.add(machine);
+      }
+      for(const z of [-120,-64,-8,48,104]){
+        addBox(1.05,.72,1.05,planterMaterial,side*15.65,.36,z,'shinjuku-fallback-tree-planter');
+        const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.14,.22,2.7,8),trunkMaterial);
+        trunk.position.set(side*15.65,2.05,z);trunk.castShadow=true;group.add(trunk);
+        const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.35,2),leafMaterial);
+        crown.position.set(side*15.65,3.8,z);crown.scale.set(1.05,1.32,1.05);crown.castShadow=true;group.add(crown);
+      }
+    }
+
+    for(const side of [-1,1]){
+      for(const z of [-108,-36,36,108]){
+        const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.14,9.3,10),lampMetal);
+        pole.name='shinjuku-fallback-utility-pole';
+        pole.position.set(side*17.35,4.65,z);pole.castShadow=true;group.add(pole);
+        addBox(1.6,.13,.14,lampMetal,side*17.35,8.6,z,'shinjuku-fallback-utility-crossbar');
+      }
+      const points=[new THREE.Vector3(side*16.8,8.95,-112),new THREE.Vector3(side*16.9,8.7,-56),new THREE.Vector3(side*17.1,8.85,0),new THREE.Vector3(side*17.05,8.7,56),new THREE.Vector3(side*16.9,8.95,112)];
+      const wireCurve=new THREE.CatmullRomCurve3(points);
+      const wire=new THREE.Mesh(new THREE.TubeGeometry(wireCurve,48,.018,5,false),lampMetal);
+      wire.name='shinjuku-fallback-overhead-utility-wire';group.add(wire);
+    }
+    for(const z of [-72,0,72]){
+      const span=new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-17.2,9.0,z),new THREE.Vector3(-6,8.35,z+1),new THREE.Vector3(6,8.35,z+1),new THREE.Vector3(17.2,9.0,z)
+      ]);
+      const cable=new THREE.Mesh(new THREE.TubeGeometry(span,24,.015,5,false),lampMetal);
+      cable.name='shinjuku-fallback-cross-street-cable';group.add(cable);
+    }
+
+    const makeParkedCar=(side,z,color,rotation=0)=>{
+      const parked=new THREE.Group();parked.name='shinjuku-fallback-parked-vehicle';
+      const paint=new THREE.MeshPhysicalMaterial({color,metalness:.72,roughness:.24,clearcoat:1,clearcoatRoughness:.16});
+      const glass=new THREE.MeshPhysicalMaterial({color:0x122632,metalness:.35,roughness:.12,clearcoat:1,clearcoatRoughness:.06});
+      const rubber=new THREE.MeshStandardMaterial({color:0x101214,roughness:.96});
+      const rim=new THREE.MeshStandardMaterial({color:0xb5c0c6,metalness:.94,roughness:.22});
+      const body=new THREE.Mesh(new THREE.BoxGeometry(1.9,.64,4.35),paint);
+      body.position.y=.72;body.castShadow=true;body.receiveShadow=true;parked.add(body);
+      const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.62,2.15),glass);
+      cabin.position.set(0,1.29,-.16);cabin.castShadow=true;parked.add(cabin);
+      const hood=new THREE.Mesh(new THREE.BoxGeometry(1.72,.1,1.2),paint);
+      hood.position.set(0,1.03,1.36);parked.add(hood);
+      const grille=new THREE.Mesh(new THREE.BoxGeometry(.94,.18,.07),frameMaterial);
+      grille.position.set(0,.66,2.2);parked.add(grille);
+      const lampMaterial=new THREE.MeshBasicMaterial({color:0xe9f3ff,toneMapped:false});
+      const tailMaterial=new THREE.MeshBasicMaterial({color:0xc52c26,toneMapped:false});
+      for(const wheelX of [-.93,.93])for(const wheelZ of [-1.34,1.34]){
+        const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.22,20),rubber);
+        wheel.rotation.z=Math.PI/2;wheel.position.set(wheelX,.38,wheelZ);parked.add(wheel);
+        const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.24,18),rim);
+        hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);parked.add(hub);
+      }
+      for(const x of [-.62,.62]){
+        const front=new THREE.Mesh(new THREE.BoxGeometry(.42,.12,.06),lampMaterial);front.position.set(x,.85,2.2);parked.add(front);
+        const rear=new THREE.Mesh(new THREE.BoxGeometry(.4,.13,.06),tailMaterial);rear.position.set(x,.85,-2.2);parked.add(rear);
+      }
+      parked.position.set(side*12.35,0,z);parked.rotation.y=rotation;group.add(parked);
+    };
+    makeParkedCar(-1,-82,0x263f55,0);
+    makeParkedCar(1,-12,0x9a3d32,Math.PI);
+    makeParkedCar(-1,66,0xe1e2db,Math.PI);
+
+    const personColors=[0x2d687b,0xb36a43,0x65724d,0x7a4650,0x424d69,0xb79a54];
+    const humanMetal=new THREE.MeshStandardMaterial({color:0x17232c,roughness:.82});
+    for(let i=0;i<8;i++){
+      const side=i%2===0?-1:1;
+      const z=-104+Math.floor(i/2)*58+(i%3)*8;
+      const person=new THREE.Group();person.name='shinjuku-fallback-pedestrian';
+      const outfit=new THREE.MeshStandardMaterial({color:personColors[i%personColors.length],roughness:.88});
+      const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.55,4,8),outfit);
+      torso.position.y=1.18;person.add(torso);
+      const head=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),new THREE.MeshStandardMaterial({color:0xc69c78,roughness:.92}));
+      head.position.y=1.75;person.add(head);
+      for(const legX of [-.1,.1]){
+        const leg=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.56,7),humanMetal);
+        leg.position.set(legX,.43,0);person.add(leg);
+      }
+      for(const armX of [-.23,.23]){
+        const arm=new THREE.Mesh(new THREE.CylinderGeometry(.05,.055,.52,7),outfit);
+        arm.position.set(armX,1.16,0);arm.rotation.z=armX>0?-.2:.2;person.add(arm);
+      }
+      person.position.set(side*14.15,0,z);person.rotation.y=side===1?Math.PI*.82:-Math.PI*.18;group.add(person);
+    }
+
+    const trafficPole=new THREE.Mesh(new THREE.CylinderGeometry(.075,.12,6.6,10),lampMetal);
+    trafficPole.name='shinjuku-fallback-traffic-signal-pole';
+    trafficPole.position.set(9.75,3.3,-4);group.add(trafficPole);
+    addBox(1.35,.14,.14,lampMetal,9.2,6.45,-4,'shinjuku-fallback-signal-arm');
+    const signalBox=new THREE.Mesh(new THREE.BoxGeometry(.46,1.36,.42),frameMaterial);
+    signalBox.position.set(8.65,5.9,-4);group.add(signalBox);
+    const signalColors=[0xe23a32,0xf2bc45,0x43c984];
+    signalColors.forEach((color,index)=>{
+      const lamp=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),new THREE.MeshBasicMaterial({color,emissive:color,emissiveIntensity:.35,toneMapped:false}));
+      lamp.position.set(8.4,6.34-index*.42,-3.76);group.add(lamp);
+    });
+
+    const manholeMaterial=new THREE.MeshStandardMaterial({color:0x4a555b,metalness:.68,roughness:.62});
+    const manholeRim=new THREE.MeshStandardMaterial({color:0x727c80,metalness:.82,roughness:.38});
+    for(const z of [-96,-24,52,112]){
+      const manhole=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.035,28),manholeMaterial);
+      manhole.position.set(-5.6,.025,z);group.add(manhole);
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,6,32),manholeRim);
+      rim.rotation.x=Math.PI/2;rim.position.set(-5.6,.045,z);group.add(rim);
+      addBox(1.05,.025,.18,manholeMaterial,8.0,.022,z-7,'shinjuku-fallback-storm-drain');
+    }
+    for(const [x,z,width,length] of [[-2.8,-60,2.6,9],[3.6,4,2.0,6],[-1.4,78,3.2,11],[4.4,116,2.5,5]]){
+      const patch=new THREE.Mesh(new THREE.PlaneGeometry(width,length),new THREE.MeshStandardMaterial({color:0x242a2d,roughness:.98}));
+      patch.name='shinjuku-fallback-asphalt-repair-patch';
+      patch.rotation.x=-Math.PI/2;patch.position.set(x,.012,z);group.add(patch);
+    }
+
     this.fallbackGroup = group;
     this.scene.add(group);
   }
@@ -402,6 +688,7 @@ export class ShinjukuWorld {
       }
     });
     this.scene.remove(this.fallbackGroup);
+    this.fallbackColliders.length=0;
     geometries.forEach((geometry) => geometry.dispose());
     textures.forEach((texture) => texture.dispose());
     materials.forEach((material) => material.dispose());
@@ -611,7 +898,26 @@ export class ShinjukuWorld {
     if (this.collisionCooldown > 0) return false;
 
     const buildings = this.layers.get('buildings')?.tiles;
-    if (!buildings || this.loadedModels.buildings < 1) return false;
+    if (!buildings || this.loadedModels.buildings < 1) {
+      const radius=Math.max(.9,_radius||1.18);
+      for(const obstacle of this.fallbackColliders){
+        if(state.x+radius<obstacle.minX||state.x-radius>obstacle.maxX||state.z+radius<obstacle.minZ||state.z-radius>obstacle.maxZ)continue;
+        const overlapX=Math.min(state.x+radius-obstacle.minX,obstacle.maxX-(state.x-radius));
+        const overlapZ=Math.min(state.z+radius-obstacle.minZ,obstacle.maxZ-(state.z-radius));
+        let nx=0,nz=0;
+        if(overlapX<overlapZ){
+          nx=state.x<(obstacle.minX+obstacle.maxX)*.5?-1:1;
+          state.x=nx<0?obstacle.minX-radius-.03:obstacle.maxX+radius+.03;
+        }else{
+          nz=state.z<(obstacle.minZ+obstacle.maxZ)*.5?-1:1;
+          state.z=nz<0?obstacle.minZ-radius-.03:obstacle.maxZ+radius+.03;
+        }
+        const impactSpeed=Math.max(0,-(state.vx*nx+state.vz*nz));
+        this.collisionCooldown=.26;
+        return this.createCollision(state,nx,nz,impactSpeed,obstacle.type??'bâtiment de secours',state.x,state.z,.7);
+      }
+      return false;
+    }
     const forward = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
     const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
     const samples = [

@@ -42,7 +42,7 @@ export class WorldStreamer {
   constructor(scene, { city = 'tokyo', mode = 'free', track = 'tokyo-expressway', quality, weather = 'dry', diagnostics = loadDiagnostics } = {}) {
     this.scene = scene;
     this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.track = track; this.profile = quality; this.weather = weather;
-    this.chunks = new Map(); this.colliders = []; this.lastCenter = null; this.disposed = false; this.trackCheckpoints = []; this.trackCurve = null;
+    this.chunks = new Map(); this.colliders = []; this.lastCenter = null; this.disposed = false; this.ready = false; this.trackCheckpoints = []; this.trackCurve = null;
     this.makeMaterials();
     this.buildSharedGeometries();
     this.externalPbrTextures = [];
@@ -293,6 +293,7 @@ export class WorldStreamer {
       await new Promise((resolve) => requestAnimationFrame(() => resolve()));
     }
     this.rebuildColliders();
+    this.ready = true;
     onProgress(total, total);
     return this.chunks.size;
   }
@@ -2123,6 +2124,7 @@ export class WorldStreamer {
 
   dispose() {
     this.disposed = true;
+    this.ready = false;
     for (const chunk of this.chunks.values()) this.disposeChunk(chunk);
     this.chunks.clear();
     this.pedestrians.dispose();

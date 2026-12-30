@@ -33,3 +33,9 @@ test('la carrière récompense les sessions et plafonne le portefeuille', async 
   assert.ok(game.includes('Math.min(999999999'));
   assert.ok(game.includes('this.sessionPaid = true'));
 });
+test('WorldStreamer signale clairement la disponibilité du terrain', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('this.ready = false'));
+  assert.ok(world.includes('this.ready = true'));
+  assert.ok(world.includes('this.ready = false;'));
+});

@@ -26,7 +26,8 @@ test('Tokyo peut recevoir une vitrine et un escalier japonais détaillés depuis
 
 test('le trafic gère bus, taxi, fourgon et moto avec des échelles adaptées', async () => {
   const source = await read('src/world/TrafficSystem.js');
-  for (const token of ['city-transit-bus.glb', 'yellow-taxi-cab.glb', 'electric-delivery-van.glb', 'blue-sport-bike.glb', 'length: 7.65', 'length: 2.30']) assert.ok(source.includes(token), token);
+  for (const token of ['city-blue-sports.glb','city-modern-sedan.glb','city-navy-sedan.glb','city-blue-sedan.glb']) assert.ok(source.includes(token),token);
+  for (const token of ["kind:'taxi'","kind:'van'","kind:'bus'","kind:'motorcycle'",'length:7.7','length:2.25']) assert.ok(source.includes(token),token);
   assert.ok(source.includes('offset += 2'), 'chargement par lots');
 });
 
@@ -76,7 +77,8 @@ test('les accessoires de rue CC0 sont téléchargés et chargés dans les secteu
   for (const id of ['neon-transit-bench', 'slatted-park-bench', 'platform-shelter', 'recycling-station']) {
     assert.ok(world.includes(id), id);
   }
-  assert.ok(traffic.includes('double-decker-bus.glb'));
+  assert.ok(downloader.includes('double-decker-bus.glb'));
+  assert.ok(traffic.includes("kind:'bus'"));
 });
 
 test('le rendu propose un profil Ultra et un étalonnage cinéma adapté à la nuit et à la pluie', async () => {

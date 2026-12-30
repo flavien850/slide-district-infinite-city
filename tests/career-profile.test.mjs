@@ -54,3 +54,22 @@ test('la décomposition des crédits est déterministe et plafonnée',()=>{
   assert.equal(result.completion,900);
   assert.equal(result.total,result.score+result.combo+result.sectors+result.drift+result.time+result.mode+result.completion);
 });
+
+test('le profil conserve les packs de pièces, la stance et la finition des jantes',()=>{
+  const data=new Map();
+  const storage={getItem:(key)=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
+  const profile=createDefaultCareerProfile();
+  profile.credits=31500;
+  profile.performanceTier='racing';
+  profile.ownedUpgrades.push('racing');
+  profile.stance={rideHeight:22,camber:-2.4,offset:13};
+  profile.wheelStyle='turbofan';
+  profile.rimColor='#d6d6d6';
+  assert.equal(saveCareerProfile(profile,storage),true);
+  const loaded=loadCareerProfile(storage);
+  assert.equal(loaded.performanceTier,'racing');
+  assert.ok(loaded.ownedUpgrades.includes('racing'));
+  assert.deepEqual(loaded.stance,{rideHeight:22,camber:-2.4,offset:13});
+  assert.equal(loaded.wheelStyle,'turbofan');
+  assert.equal(loaded.rimColor,'#d6d6d6');
+});

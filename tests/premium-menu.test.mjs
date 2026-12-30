@@ -60,3 +60,27 @@ test('le garage affiche un vrai canvas 3D interactif et synchronise la voiture s
   assert.ok(preview.includes('this.controls.autoRotate=true'));
   assert.ok(preview.includes('syncPanels(vehicle)'));
 });
+
+test('le garage expose les onglets performance, stance, roues et carrosserie fonctionnels', async () => {
+  const html = await read('index.html');
+  const game = await read('src/core/Game.js');
+  const car = await read('src/vehicle/CarModel.js');
+  const css = await read('src/ui/style.css');
+  for (const tab of ['performance','stance','wheels','body']) {
+    assert.ok(html.includes('data-garage-tab="' + tab + '"'),tab);
+    assert.ok(html.includes('data-garage-panel="' + tab + '"'),tab);
+  }
+  for (const id of ['performance-tier','garage-performance-buy','ride-height','camber-tune','offset-tune','wheel-style','rim-paint','garage-paint']) {
+    assert.ok(html.includes('id="' + id + '"'),id);
+    assert.ok(game.includes(id),id);
+  }
+  for (const tier of ['stock','street','sport','racing','ultra']) assert.ok(game.includes(tier),tier);
+  assert.ok(game.includes('buyPerformanceTier(id)'));
+  assert.ok(game.includes('profile.ownedUpgrades'));
+  assert.ok(game.includes('this.state.maxPower=spec.power*tier.power*this.config.power'));
+  assert.ok(game.includes('this.applyCarStance()'));
+  assert.ok(car.includes('setStance(values={})'));
+  assert.ok(car.includes('setWheelStyle(style='));
+  assert.ok(car.includes('setWheelColor(color='));
+  assert.ok(css.includes('.garage-subnav'));
+});

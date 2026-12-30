@@ -248,8 +248,8 @@ test('la pluie renforce les reflets de l’asphalte sans transformer sa matière
   const world = await read('src/world/WorldStreamer.js');
   assert.ok(world.includes("const wetRoadFactor=weather==='rain'?1:0"));
   assert.ok(world.includes('if(this.lastWeatherApplied!==weather'));
-  assert.ok(world.includes('THREE.MathUtils.lerp(dryRoughness, wetRoughness, wetRoadFactor)'));
-  assert.ok(world.includes('THREE.MathUtils.lerp(dryClearcoat, 0.98, wetRoadFactor)'));
+  assert.ok(world.includes('material.roughness=THREE.MathUtils.lerp(dryRoughness,wetRoughness,wetRoadFactor)'));
+  assert.ok(world.includes('material.clearcoat=THREE.MathUtils.lerp(dryClearcoat,0.98,wetRoadFactor)'));
   assert.ok(world.includes("metalness: 0.025"));
   assert.ok(world.includes("metalness: 0.03"));
 });

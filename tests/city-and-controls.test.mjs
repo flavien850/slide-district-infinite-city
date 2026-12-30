@@ -410,3 +410,20 @@ test('les circuits utilisent une échelle partagée entre la piste, la voiture e
   assert.ok(world.includes('const layoutScale=getTrackWorldScale(track)'));
   assert.ok(game.includes('const trackScale = getTrackWorldScale(trackSpec)'));
 });
+test('Le Mans charge 2 442 points de géométrie valides et une échelle physique finie', async () => {
+  const { TRACKS, getTrackWorldScale } = await import('../src/world/WorldStreamer.js');
+  const track = TRACKS['le-mans-24h'];
+  assert.ok(track, 'circuit du Mans chargé dans TRACKS');
+  assert.equal(track.points.length, 2442, 'tous les sommets de la ligne mesurée sont présents');
+  for (let index = 0; index < track.points.length; index++) {
+    const point = track.points[index];
+    assert.ok(Array.isArray(point) && point.length === 2, 'point ' + index + ' possède deux coordonnées');
+    assert.ok(Number.isFinite(point[0]) && Number.isFinite(point[1]), 'point ' + index + ' est fini');
+    if (index > 0) {
+      const previous = track.points[index - 1];
+      assert.ok(Math.hypot(point[0] - previous[0], point[1] - previous[1]) > .01, 'segment ' + index + ' non nul');
+    }
+  }
+  const scale = getTrackWorldScale(track);
+  assert.ok(Number.isFinite(scale) && scale > .5 && scale < 1.5, 'échelle de circuit calculable');
+});

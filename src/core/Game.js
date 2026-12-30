@@ -231,9 +231,9 @@ export class Game {
       if(e.code==='KeyC'&&this.started)this.cycleCamera();
     };
     const up=(e)=>this.keys.delete(e.code);
-    window.addEventListener('keydown',down,{passive:false});window.addEventListener('keyup',up);
-    window.addEventListener('blur',()=>this.keys.clear());
-    this.eventHandlers.push(()=>window.removeEventListener('keydown',down),()=>window.removeEventListener('keyup',up));
+    const blur=()=>this.keys.clear();
+    window.addEventListener('keydown',down,{passive:false});window.addEventListener('keyup',up);window.addEventListener('blur',blur);
+    this.eventHandlers.push(()=>window.removeEventListener('keydown',down),()=>window.removeEventListener('keyup',up),()=>window.removeEventListener('blur',blur));
   }
 
   bindTouchControls() {

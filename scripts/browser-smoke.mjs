@@ -101,6 +101,11 @@ try {
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 15000 });
   await page.locator('[data-menu-tab="options"]').click();
   await page.locator('#quality-select').selectOption('high');
+  await page.locator('#gearbox-select').selectOption('manual');
+  await page.locator('[data-menu-tab="career"]').click();
+  await page.waitForFunction(() => !document.querySelector('#menu-panel-career')?.classList.contains('hidden'));
+  const careerWallet = (await page.locator('#career-credits').textContent()) || '';
+  if (!careerWallet.includes('CR')) throw new Error('Le portefeuille de carrière ne s’affiche pas : ' + careerWallet);
   await page.locator('[data-menu-tab="cars"]').click();
   await page.locator('#car-select').selectOption('gt');
   await page.waitForFunction(() => window.slideDistrict?.car?.id === 'gt');
@@ -179,6 +184,19 @@ try {
     observed: 'Vitesse atteinte : ' + (afterThrottle.speed * 3.6).toFixed(1) + ' km/h.',
   });
 
+  await page.keyboard.press('Alt');
+  const upshift = await page.evaluate(() => window.slideDistrict.state.gear);
+  await page.keyboard.press('Control');
+  const downshift = await page.evaluate(() => window.slideDistrict.state.gear);
+  report.controls.manualGearbox = { upshift, downshift };
+  if (upshift !== 2 || downshift !== 1) throw new Error('Les rapports manuels ne répondent pas : ' + JSON.stringify(report.controls.manualGearbox));
+  report.journeys.push({ name: 'Boîte manuelle', status: 'passed', observed: 'Passage 1 → 2 → 1 avec Alt et Ctrl.' });
+
+  await page.locator('#camera-toggle').click();
+  const cameraMode = await page.evaluate(() => window.slideDistrict.cameraMode);
+  if (cameraMode !== 1) throw new Error('Le bouton caméra ne change pas de vue : ' + cameraMode);
+  report.journeys.push({ name: 'Changement de caméra', status: 'passed', observed: 'La vue Chase passe en vue Close.' });
+
   await page.keyboard.down('q');
   await page.waitForTimeout(700);
   await page.keyboard.up('q');
@@ -222,8 +240,8 @@ try {
 
   await page.locator('#garage-open').click();
   await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), { timeout: 5000 });
-  await page.locator('#garage-car').selectOption('hatch');
-  await page.waitForFunction(() => window.slideDistrict?.car?.id === 'hatch', { timeout: 5000 });
+  await page.locator('#garage-car').selectOption('sports');
+  await page.waitForFunction(() => window.slideDistrict?.car?.id === 'sports', { timeout: 5000 });
   await page.waitForTimeout(350);
   await page.waitForFunction(() => window.slideDistrict?.car?.imported === true, { timeout: 10000 }).catch(() => {});
   const vehicle = await page.evaluate(() => ({

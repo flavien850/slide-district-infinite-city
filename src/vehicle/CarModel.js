@@ -5,7 +5,7 @@ import { loadGLTFWithStatus } from '../core/AssetLoading.js';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
 
 export const CAR_CATALOG = {
-  sports: { label: 'Coupé sportif', price: 0, localUrl: `${import.meta.env.BASE_URL}assets/models/sports-car.glb`, url: 'https://cdn.3dassets.dev/assets/32495/v1/model.glb', mass: 1320, power: 310000, torque: 470, drive: 'RWD', wheelbase: 2.64, track: 1.68, asset: 'Mid-engine sports car · 48.7k triangles · CC0' },
+  sports: { label: 'Coupé sportif', price: 0, localUrl: `${import.meta.env.BASE_URL}assets/models/sports-car.glb`, url: 'https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb', forwardAxis: '+X', mass: 1320, power: 310000, torque: 470, drive: 'RWD', wheelbase: 2.64, track: 1.68, asset: 'Spectral GT RS · cockpit, mécanique, freins et animations · CC0 1.0' },
   hatch: { label: 'Compacte sportive', price: 12000, localUrl: `${import.meta.env.BASE_URL}assets/models/sport-hatch.glb`, url: 'https://cdn.3dassets.dev/assets/32494/v1/model.glb', mass: 1240, power: 225000, torque: 365, drive: 'RWD', wheelbase: 2.55, track: 1.58, asset: 'Hot hatch · 31.5k triangles · CC0' },
   sedan: { label: 'Berline premium', price: 18000, localUrl: `${import.meta.env.BASE_URL}assets/models/premium-sedan.glb`, url: 'https://cdn.3dassets.dev/assets/32492/v1/model.glb', mass: 1510, power: 285000, torque: 430, drive: 'RWD', wheelbase: 2.95, track: 1.62, asset: 'Executive saloon · 31.2k triangles · CC0' },
   gt: { label: 'Coupé grand tourisme', price: 22000, localUrl: `${import.meta.env.BASE_URL}assets/models/gt-coupe.glb`, url: 'https://cdn.3dassets.dev/assets/32488/v1/model.glb', mass: 1450, power: 335000, torque: 510, drive: 'RWD', wheelbase: 2.82, track: 1.62, asset: 'Grand touring coupe · 30.1k triangles · CC0' },
@@ -176,7 +176,7 @@ export class CarModel {
   constructor(scene, { id='sports', color='#16b9c9', onModelChanged = null } = {}) {
     this.scene=scene;this.id=id;this.color=color;this.group=new THREE.Group();this.scene.add(this.group);this.disposed=false;
     this.onModelChanged=onModelChanged;
-    this.wheelLayout=[];
+    this.wheelLayout=[];this.wheelSpinAxis='x';this.panelAnimationProfiles=new Map();
     this.animationClips=new Map();this.animationActions=new Map();this.panelState={doors:false,bonnet:false,boot:false};
     this.loader=new GLTFLoader();this.model=null;this.wheelNodes=[];this.wheelBase=[];this.paintMaterials=[];this.mixer=null;this.rollAction=null;this.steerAction=null;this.imported=false;this.fallbackParts=null;this.damageOverlays=[];
     // The fallback car is installed synchronously. A slow or blocked model host
@@ -217,6 +217,9 @@ export class CarModel {
 
   installImportedModel(model, animations = []) {
     if(this.disposed){disposeObject3D(model);return false;}
+    const catalogSpec = CAR_CATALOG[this.id] ?? CAR_CATALOG.sports;
+    // Spectral GT RS is authored nose-forward on +X; this driving model uses +Z.
+    if(catalogSpec.forwardAxis === '+X') model.rotation.y = -Math.PI / 2;
 
     // Validate the downloaded model before replacing the immediately visible car.
     // A bad/empty GLB must never make the vehicle disappear.
@@ -288,14 +291,22 @@ export class CarModel {
 
     let hasRearWing = false;
     model.traverse((object)=>{
-      if(/spoiler|rear.?wing|rear.?aero|aileron|gt.?wing/i.test(object.name || '')) hasRearWing = true;
+      if(/spoiler|rear.?wing|rear.?aero|aileron|gt.?wing|active.?wing|wing.?blade/i.test(object.name || '')) hasRearWing = true;
     });
     if(!hasRearWing)this.addRearWing(bounds,model);
 
     const pivots=new Map();
-    model.traverse((object)=>{if(/^wheel-(front|rear)-(left|right)$/i.test(object.name))pivots.set(object.name.toLowerCase(),object);});
+    const spectralWheels=new Map();
+    model.traverse((object)=>{
+      if(/^wheel-(front|rear)-(left|right)$/i.test(object.name))pivots.set(object.name.toLowerCase(),object);
+      const tireName=(object.name||'').toLowerCase().replace(/[\s-]+/g,'_').replace(/\.\d+$/,'');
+      const tireMatch=tireName.match(/^(front|rear)_(left|right)_tire$/);
+      if(object.isMesh&&tireMatch)spectralWheels.set(tireMatch[1]+'_'+tireMatch[2],object);
+    });
     const wheelNames=['wheel-front-left','wheel-front-right','wheel-rear-left','wheel-rear-right'];
-    const wheelNodes=wheelNames.map(name=>pivots.get(name)).filter(Boolean);
+    const wheelNodes=catalogSpec.forwardAxis === '+X'
+      ? ['front_left','front_right','rear_left','rear_right'].map(name=>spectralWheels.get(name)).filter(Boolean)
+      : wheelNames.map(name=>pivots.get(name)).filter(Boolean);
     const wheelBase=wheelNodes.map((node)=>({position:node.position.clone(),rotation:node.rotation.clone()}));
 
     // Install first, then dispose the previous model. The player always has a
@@ -306,6 +317,8 @@ export class CarModel {
     const previousWheelBase=this.wheelBase;
     const previousWheelLayout=this.wheelLayout;
     const previousDamageMeshes=this.damageMeshes;
+    const previousWheelSpinAxis=this.wheelSpinAxis;
+    this.wheelSpinAxis=catalogSpec.forwardAxis === '+X'?'z':'x';
     this.group.add(model);
     this.model=model;
     this.paintMaterials=candidatePaintMaterials;
@@ -323,6 +336,7 @@ export class CarModel {
       this.wheelBase=previousWheelBase;
       this.wheelLayout=previousWheelLayout;
       this.damageMeshes=previousDamageMeshes;
+      this.wheelSpinAxis=previousWheelSpinAxis;
       loadDiagnostics.fallback('player-car-quality','Modèle de voiture détaillé',`Préparation du modèle impossible : ${error?.message||error}. La voiture de secours est conservée.`);
       return false;
     }
@@ -342,11 +356,33 @@ export class CarModel {
 
   setupModelAnimations(model, animations = []) {
     this.animationActions.clear();
+    this.panelAnimationProfiles=new Map();
     this.animationClips=new Map((animations??[]).map((clip)=>[clip.name,clip]));
+    const sourceClips=animations??[];
+
+    const combineClips=(sourceClips,openName,closeName)=>{
+      if(!sourceClips.length)return;
+      const duration=Math.max(...sourceClips.map(clip=>clip.duration));
+      const tracks=sourceClips.flatMap(clip=>clip.tracks.map(track=>track.clone()));
+      const combined=new THREE.AnimationClip('slide-district-'+openName,duration,tracks);
+      this.animationClips.set(openName,combined);
+      this.animationClips.set(closeName,combined);
+      this.panelAnimationProfiles.set(openName,{start:0,freezeAt:duration*.5});
+      this.panelAnimationProfiles.set(closeName,{start:duration*.5,freezeAt:null});
+    };
+
+    const doorClips=sourceClips.filter(clip=>clip.name==='Doors_PingPong'||clip.name.startsWith('Doors_PingPong.'));
+    combineClips(doorClips,'door-open','door-close');
+    const hoodClip=sourceClips.find(clip=>clip.name==='Hood_Service_PingPong');
+    if(hoodClip)combineClips([hoodClip],'bonnet-open','bonnet-close');
+
+    const steeringClip=this.animationClips.get('steer')
+      ??sourceClips.find(clip=>clip.name==='Steering_Input_PingPong');
+    if(steeringClip)this.animationClips.set('steer',steeringClip);
+
     this.mixer=this.animationClips.size?new THREE.AnimationMixer(model):null;
     this.steerAction=null;
     this.rollAction=null;
-    const steeringClip=this.animationClips.get('steer');
     if(this.mixer&&steeringClip){
       this.steerAction=this.mixer.clipAction(steeringClip);
       this.steerAction.setLoop(THREE.LoopRepeat,Infinity);
@@ -372,6 +408,8 @@ export class CarModel {
     action.clampWhenFinished=true;
     action.setEffectiveTimeScale(1);
     action.setEffectiveWeight(1);
+    const profile=this.panelAnimationProfiles.get(name);
+    if(profile)action.time=profile.start;
     action.play();
     this.animationActions.set(name,action);
     return true;
@@ -676,13 +714,20 @@ export class CarModel {
       this.steerAction.time=normalized>=0?normalized*duration*.25:duration+normalized*duration*.25;
     }
     this.mixer?.update(dt);
+    for(const [name,profile] of this.panelAnimationProfiles){
+      const action=this.animationActions.get(name);
+      if(profile.freezeAt!==null&&profile.freezeAt!==undefined&&action&&!action.paused&&action.time>=profile.freezeAt){
+        action.time=profile.freezeAt;
+        action.paused=true;
+      }
+    }
     this.wheelNodes.forEach((wheel,i)=>{
       const base=this.wheelBase[i];
       if(base){
         wheel.position.y=base.position.y+((state.wheelCompression?.[i]??.11)-.11);
-        wheel.rotation.x=base.rotation.x-(state.wheelOmega?.[i]??0)*dt;
-        wheel.rotation.y=base.rotation.y+(i<2?(state.wheelSteer?.[i]??0):0);
-        wheel.rotation.z=base.rotation.z;
+        wheel.rotation.copy(base.rotation);
+        wheel.rotation[this.wheelSpinAxis]-=(state.wheelOmega?.[i]??0)*dt;
+        if(i<2)wheel.rotation.y=base.rotation.y+(state.wheelSteer?.[i]??0);
       }
     });
   }

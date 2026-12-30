@@ -234,3 +234,17 @@ test('la commande S reste en marche arrière tant que reverseActive est vrai', a
   assert.match(physics, /reverseActive \|\| velocity < reverseThreshold/);
   assert.match(game, /reverseActive: this\.state\?\.reverseActive \?\? false/);
 });
+
+test('le modèle CC0 Spectral GT RS est déclaré avec axe avant +X, quatre pneus et animations de garage', async () => {
+  const car = await readFile(new URL('../src/vehicle/CarModel.js', import.meta.url), 'utf8');
+  const manifest = await readFile(new URL('../scripts/download-assets.mjs', import.meta.url), 'utf8');
+  const license = await readFile(new URL('../public/assets/ASSET-LICENSES.md', import.meta.url), 'utf8');
+  assert.ok(car.includes("forwardAxis: '+X'"));
+  assert.ok(car.includes('model.rotation.y = -Math.PI / 2'));
+  assert.ok(car.includes('front_left_tire'));
+  assert.ok(car.includes('Doors_PingPong'));
+  assert.ok(car.includes('Hood_Service_PingPong'));
+  assert.ok(car.includes('Steering_Input_PingPong'));
+  assert.ok(manifest.includes('JaronKBragg7337/spectral-gt-rs'));
+  assert.ok(license.includes('CC0 1.0 Universal'));
+});

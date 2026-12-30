@@ -11,7 +11,7 @@ const TIMEOUT_MS = 40_000;
 // Only resources whose model page/download and CC0 status were checked are listed here.
 // A failed optional asset never prevents the playable procedural fallback from starting.
 export const MANIFEST = [
-  { id: 'sports-car', category: 'cars', url: 'https://cdn.3dassets.dev/assets/32495/v1/model.glb', file: 'public/assets/models/sports-car.glb', license: 'CC0-1.0' },
+  { id: 'sports-car', category: 'cars', url: 'https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb', file: 'public/assets/models/sports-car.glb', license: 'CC0-1.0' },
   { id: 'sport-hatch', category: 'cars', url: 'https://cdn.3dassets.dev/assets/32494/v1/model.glb', file: 'public/assets/models/sport-hatch.glb', license: 'CC0-1.0' },
   { id: 'premium-sedan', category: 'cars', url: 'https://cdn.3dassets.dev/assets/32492/v1/model.glb', file: 'public/assets/models/premium-sedan.glb', license: 'CC0-1.0' },
   { id: 'gt-coupe', category: 'cars', url: 'https://cdn.3dassets.dev/assets/32488/v1/model.glb', file: 'public/assets/models/gt-coupe.glb', license: 'CC0-1.0' },

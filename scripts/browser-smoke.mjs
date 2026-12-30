@@ -256,7 +256,7 @@ try {
   await page.locator('#garage-car').selectOption('sports');
   await page.waitForFunction(() => window.slideDistrict?.car?.id === 'sports', null, { timeout: 5000 });
   await page.waitForTimeout(350);
-  await page.waitForFunction(() => window.slideDistrict?.car?.imported === true, null, { timeout: 10000 }).catch(() => {});
+  await page.waitForFunction(() => window.slideDistrict?.car?.imported === true, null, { timeout: 20000 });
   const vehicle = await page.evaluate(() => ({
     id: window.slideDistrict.car.id,
     imported: window.slideDistrict.car.imported,
@@ -265,7 +265,7 @@ try {
     animations: [...(window.slideDistrict.car.animationClips?.keys?.() ?? [])],
   }));
   report.vehicle = safeJSON(vehicle);
-  if (vehicle.wheelNodes !== 4 || vehicle.wheelLayout !== 4) {
+  if (!vehicle.imported || vehicle.wheelNodes !== 4 || vehicle.wheelLayout !== 4) {
     throw new Error('Le garage ne fournit pas quatre roues : ' + JSON.stringify(vehicle));
   }
   report.journeys.push({

@@ -110,6 +110,19 @@ export class Game {
     $('world-preview-kicker').textContent = district.kicker;
     $('world-preview-name').textContent = district.name;
     $('world-preview-detail').textContent = district.detail;
+    this.updateMenuCarSummary();
+    document.querySelectorAll('[data-menu-action]').forEach((button)=>{
+      const action=()=>{
+        document.querySelectorAll('[data-menu-action]').forEach((item)=>item.classList.toggle('is-active',item===button));
+        if(button.dataset.menuAction==='garage') this.showDialog('garage');
+        else if(button.dataset.menuAction==='diagnostics') this.diagnostics.showPanel(true);
+        else $('menu-session-panel')?.scrollIntoView({behavior:'smooth',block:'center'});
+      };
+      button.addEventListener('click',action);
+      this.eventHandlers.push(()=>button.removeEventListener('click',action));
+    });
+    on('car-select','change',(e)=>{const next=this.changeCar(e.target.value);next?.loadPromise?.catch(()=>{});});
+    on('paint-select','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);this.updateMenuCarSummary();});
     on('start-game','click',()=>this.startFromMenu().catch((error)=>{this.diagnostics.error('start-game','Démarrage de partie',error?.stack||error?.message||String(error));this.diagnostics.setLoadingVisible(false);this.diagnostics.showPanel(true);}));
     on('garage-open','click',()=>this.showDialog('garage'));
     on('map-open','click',()=>{this.showDialog('map-dialog');this.drawMaps();});
@@ -128,7 +141,7 @@ export class Game {
     on('diagnostics-export','click',()=>this.diagnostics.export());
     on('diagnostics-retry','click',()=>window.location.reload());
     on('garage-car','change',async(e)=>{await this.changeCar(e.target.value);});
-    on('garage-paint','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('paint-select').value=this.paint;});
+    on('garage-paint','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('paint-select').value=this.paint;this.updateMenuCarSummary();});
     for(const [id,key] of [['power-tune','power'],['grip-tune','grip'],['diff-tune','diff'],['susp-tune','susp']]) on(id,'input',(e)=>{this.config[key]=Number(e.target.value)/100;const out=$(key==='power'?'power-out':key==='grip'?'grip-out':key==='diff'?'diff-out':'susp-out');out.textContent=`${e.target.value}%`;});
     document.querySelectorAll('[data-close]').forEach((el)=>{const fn=()=>this.hideDialog(el.dataset.close);el.addEventListener('click',fn);this.eventHandlers.push(()=>el.removeEventListener('click',fn));});
   }
@@ -277,6 +290,21 @@ export class Game {
     return true;
   }
 
+  updateMenuCarSummary(id=this.car?.id??$('car-select')?.value??'sports') {
+    const spec=CAR_CATALOG[id]??CAR_CATALOG.sports;
+    const label=$('menu-car-name');
+    if(label)label.textContent=spec.label.toLocaleUpperCase('fr-FR');
+    const power=$('menu-car-power');
+    const powerCv=Math.round(spec.power/735.5);
+    if(power)power.textContent=String(powerCv);
+    const drive=$('menu-car-drive');
+    if(drive)drive.textContent=`${spec.drive} · ${Math.round(spec.torque)} NM`;
+    const fill=$('menu-car-power-fill');
+    if(fill)fill.style.width=`${clamp(powerCv/500*100,12,100)}%`;
+    const dot=$('menu-paint-dot');
+    if(dot)dot.style.backgroundColor=this.paint;
+  }
+
   changeCar(id) {
     const spec=CAR_CATALOG[id]??CAR_CATALOG.sports;
     const old=this.car;
@@ -291,6 +319,7 @@ export class Game {
     this.syncDamageToPhysics();
     this.syncCarGeometryToPhysics(next);
     this.updateGaragePanelControls();
+    this.updateMenuCarSummary(id);
     if($('garage-car'))$('garage-car').value=id;
     if($('car-select'))$('car-select').value=id;
     next.loadPromise.catch((error)=>this.diagnostics.fallback(`car-model-${id}`,`Voiture 3D · ${spec.label}`,error?.message||String(error)));

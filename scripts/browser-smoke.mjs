@@ -100,8 +100,16 @@ try {
   await page.waitForFunction(() => Boolean(window.slideDistrict?.world && window.slideDistrict?.renderer), { timeout: 30000 });
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 15000 });
   await page.locator('#quality-select').selectOption('high');
+  await page.locator('#car-select').selectOption('gt');
+  await page.waitForFunction(() => window.slideDistrict?.car?.id === 'gt');
+  const menuCarLabel = (await page.locator('#menu-car-name').textContent()) || '';
+  if (!menuCarLabel.includes('GRAND TOURISME')) throw new Error('La fiche voiture du menu ne suit pas la sélection : ' + menuCarLabel);
+  await page.locator('[data-menu-action="garage"]').click();
+  await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'));
+  await page.locator('#garage button[data-close="garage"]').click();
+  await page.waitForFunction(() => document.querySelector('#garage')?.classList.contains('hidden'));
   await screenshot('menu', 36);
-  report.journeys.push({ name: 'Initialisation du moteur', status: 'passed', observed: 'WebGL, moteur de jeu et menu principal présents.' });
+  report.journeys.push({ name: 'Menu premium et sélection voiture', status: 'passed', observed: 'Fiche véhicule synchronisée, navigation Garage fonctionnelle et capture menu enregistrée.' });
 
   await page.locator('#start-game').click();
   await page.waitForFunction(() => Boolean(window.slideDistrict?.started), { timeout: 25000 });

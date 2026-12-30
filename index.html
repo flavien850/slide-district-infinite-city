@@ -62,31 +62,62 @@
   </aside>
 
   <main id="main-menu" class="overlay">
-    <div class="menu-card">
-      <div class="brand"><span class="brand-icon">S</span><div><b>SLIDE DISTRICT</b><small>SHINJUKU 2025 · REAL CITY DRIFT</small></div></div>
-      <p class="eyebrow">TON ASPHALTE. TES RÈGLES.</p>
-      <h1>La ville<br><em>t'appartient.</em></h1>
-      <p class="intro">Une vraie zone de Tokyo reconstruite à partir de données 3D officielles. Explore ses rues, prépare ta voiture et lance des sessions drift.</p>
-      <div class="world-preview" id="world-preview" aria-live="polite">
-        <div class="world-preview-top"><span>PROJECT PLATEAU · DONNÉES 2025</span><strong id="world-preview-code">JPN / 2025</strong></div>
-        <div class="world-preview-main"><div><small id="world-preview-kicker">NISHI-SHINJUKU → KABUKICHO</small><b id="world-preview-name">SHINJUKU · TOKYO</b><p id="world-preview-detail">Bâtiments et voirie 3D issus du modèle urbain officiel de Shinjuku.</p></div><span class="world-preview-stamp">SD<br/>01</span></div>
-        <div class="world-preview-meter"><i></i><span>ZONE FINIE / 5,4 × 5,4 KM</span></div>
+    <div class="menu-shell">
+      <header class="menu-topbar">
+        <div class="brand"><span class="brand-icon">S</span><div><b>SLIDE DISTRICT</b><small>REAL CITY · DRIFT CULTURE</small></div></div>
+        <div class="menu-top-meta"><span class="menu-live-dot"></span><span>ZONE 3D CHARGÉE</span><i></i><strong>SHINJUKU / TOKYO</strong></div>
+        <nav class="menu-nav" aria-label="Navigation principale">
+          <button type="button" class="menu-nav-btn is-active" data-menu-action="session">SESSION</button>
+          <button type="button" class="menu-nav-btn" data-menu-action="garage">GARAGE 3D</button>
+          <button type="button" class="menu-nav-btn" data-menu-action="diagnostics">DIAGNOSTIC</button>
+        </nav>
+      </header>
+
+      <div class="menu-layout">
+        <section class="menu-showcase" aria-label="Présentation de Shinjuku">
+          <div class="showcase-grid" aria-hidden="true"></div>
+          <div class="showcase-topline"><span class="showcase-live"></span> OPEN-CITY DRIFT EXPERIENCE <i>01 / 04</i></div>
+          <p class="eyebrow">JAPON · TOKYO · PROJECT PLATEAU</p>
+          <h1>SHINJUKU<br><em>AFTER DARK.</em></h1>
+          <p class="showcase-copy">Les rues de Tokyo comme terrain de jeu. Prépare ta machine, choisis les conditions et trace ta ligne dans le quartier.</p>
+
+          <div class="world-preview" id="world-preview" aria-live="polite">
+            <div class="world-preview-top"><span>SECTEUR RECONSTRUIT · DONNÉES 3D</span><strong id="world-preview-code">JPN / 2025</strong></div>
+            <div class="world-preview-main"><div><small id="world-preview-kicker">NISHI-SHINJUKU → KABUKICHO</small><b id="world-preview-name">SHINJUKU · TOKYO</b><p id="world-preview-detail">Bâtiments et voirie 3D issus du modèle urbain officiel de Shinjuku.</p></div><span class="world-preview-stamp">SD<br/>01</span></div>
+            <div class="world-preview-meter"><i></i><span>ZONE COUVERTE / 5,4 × 5,4 KM</span></div>
+          </div>
+
+          <div class="menu-car-card">
+            <div class="menu-car-card-head"><span>VÉHICULE SÉLECTIONNÉ</span><span class="menu-paint-dot" id="menu-paint-dot" aria-label="Couleur de carrosserie"></span></div>
+            <div class="menu-car-name" id="menu-car-name">COUPÉ SPORTIF</div>
+            <div class="menu-car-specs"><span><strong id="menu-car-power">421</strong><small>CH</small></span><i></i><span id="menu-car-drive">RWD · 470 NM</span></div>
+            <div class="menu-car-power-track"><b id="menu-car-power-fill"></b></div>
+          </div>
+          <div class="showcase-bottom"><span>ASPHALTE. PRÉCISION. STYLE.</span><span>SHINJUKU DISTRICT · 2025</span></div>
+        </section>
+
+        <section id="menu-session-panel" class="menu-card">
+          <div class="menu-panel-head">
+            <div><span class="panel-kicker">01 / SESSION SETUP</span><h2>Prépare ta session.</h2><p>Personnalise les conditions avant de prendre le volant.</p></div>
+            <span class="panel-index">01</span>
+          </div>
+          <div class="menu-section-label"><span>ENVIRONNEMENT & CONDUITE</span><i>CONFIGURATION</i></div>
+          <div class="menu-grid">
+            <label>Ville<select id="city-select" disabled><option value="tokyo">Shinjuku — Tokyo · données réelles</option></select></label>
+            <label>Mode<select id="mode-select"><option value="free">Exploration libre</option><option value="drift">Défi drift libre</option></select></label>
+            <label>Moment<select id="time-select"><option value="cycle">Cycle jour / nuit</option><option value="day">Jour</option><option value="sunset">Coucher de soleil</option><option value="night">Nuit</option></select></label>
+            <label>Météo<select id="weather-select"><option value="auto">Dynamique</option><option value="dry">Sec</option><option value="rain">Pluie</option></select></label>
+            <label>Voiture<select id="car-select"><option value="sports">Sportive — coupé central</option><option value="hatch">Compacte sportive</option><option value="sedan">Berline premium</option><option value="gt">Coupé grand tourisme</option><option value="sportSedan">Berline sportive</option><option value="suv">SUV coupé</option><option value="convertible">Cabriolet sportif</option></select></label>
+            <label>Sens de direction<select id="steering-invert"><option value="yes" selected>Inversé · correction</option><option value="no">Normal</option></select></label>
+            <label>Qualité graphique<select id="quality-select"><option value="auto">Auto selon le matériel</option><option value="low">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevée</option><option value="ultra">Ultra — PC gamer</option></select></label>
+            <label>Peinture<input id="paint-select" type="color" value="#16b9c9" /></label>
+          </div>
+          <button id="start-game" class="primary">ENTRER DANS SHINJUKU <span>→</span></button>
+          <div class="menu-foot"><span>PC · MANETTE · TACTILE</span><span>PLATEAU / MLIT</span><span id="gpu-label">Détection graphique…</span></div>
+          <button id="diagnostics-open-menu" class="diagnostics-link">VOIR LE CHARGEMENT ET LES ERREURS ↗</button>
+        </section>
       </div>
-      <div class="menu-section-label"><span>CONFIGURATION DE SESSION</span><i>01 — 04</i></div>
-      <div class="menu-grid">
-        <label>Ville<select id="city-select" disabled><option value="tokyo">Shinjuku — Tokyo · données réelles</option></select></label>
-        <label>Mode<select id="mode-select"><option value="free">Exploration libre</option><option value="drift">Défi drift libre</option></select></label>
-        
-        <label>Moment<select id="time-select"><option value="cycle">Cycle jour / nuit</option><option value="day">Jour</option><option value="sunset">Coucher de soleil</option><option value="night">Nuit</option></select></label>
-        <label>Météo<select id="weather-select"><option value="auto">Dynamique</option><option value="dry">Sec</option><option value="rain">Pluie</option></select></label>
-        <label>Voiture<select id="car-select"><option value="sports">Sportive — coupé central</option><option value="hatch">Compacte sportive</option><option value="sedan">Berline premium</option><option value="gt">Coupé grand tourisme</option><option value="sportSedan">Berline sportive</option><option value="suv">SUV coupé</option><option value="convertible">Cabriolet sportif</option></select></label>
-        <label>Sens de direction<select id="steering-invert"><option value="yes" selected>Inversé · correction</option><option value="no">Normal</option></select></label>
-        <label>Qualité graphique<select id="quality-select"><option value="auto">Auto selon le matériel</option><option value="low">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevée</option><option value="ultra">Ultra — PC gamer</option></select></label>
-        <label>Peinture<input id="paint-select" type="color" value="#16b9c9" /></label>
-      </div>
-      <button id="start-game" class="primary">PRENDRE LE VOLANT <span>→</span></button>
-      <div class="menu-foot"><span>PC · MANETTE · TACTILE</span><span>DONNÉES : PLATEAU / MLIT</span><span id="gpu-label">Détection graphique…</span></div>
-      <button id="diagnostics-open-menu" class="diagnostics-link">VOIR LE CHARGEMENT ET LES ERREURS ↗</button>
+      <footer class="menu-footer"><span>SLIDE DISTRICT // INFINITE CITY</span><span>UNE IDENTITÉ ORIGINALE · INSPIRÉE DES MENUS DE COURSE AAA</span><span>BUILD WEBGL 2</span></footer>
     </div>
   </main>
 

@@ -58,6 +58,7 @@ export class GarageCarPreview {
     brandContext.fillStyle='#83a8b7';brandContext.font='700 25px Arial';brandContext.fillText('MOTORSPORT  /  PERFORMANCE LAB',512,137);
     const brandTexture=new THREE.CanvasTexture(brandCanvas);brandTexture.colorSpace=THREE.SRGBColorSpace;
     const brandSign=new THREE.Mesh(new THREE.PlaneGeometry(13,2.25),new THREE.MeshBasicMaterial({map:brandTexture,toneMapped:false}));brandSign.position.set(0,4.45,-16.55);this.addEnvironmentObject(brandSign);
+    this.buildWorkshopDetails();
     const ledWhite=new THREE.MeshStandardMaterial({color:0xd9f4ff,emissive:0x9bdcff,emissiveIntensity:1.25,roughness:.22});
     const ledCyan=new THREE.MeshStandardMaterial({color:0x42d8ec,emissive:0x19b9d1,emissiveIntensity:1.1,roughness:.24});
     for(const z of [-5.5,-1.7,2.1,5.9]){const strip=new THREE.Mesh(new THREE.BoxGeometry(13,.055,.22),ledWhite);strip.position.set(0,7.85,z);this.addEnvironmentObject(strip);}
@@ -95,6 +96,131 @@ export class GarageCarPreview {
     this.controls.autoRotate=true;this.controls.autoRotateSpeed=.42;this.controls.update();
     this.resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>this.resize()):null;this.resizeObserver?.observe(canvas);this.resize();
   }
+  buildWorkshopDetails(){
+    const sceneObjects=[];
+    const rubber=new THREE.MeshStandardMaterial({color:0x101316,roughness:.96});
+    const rimMetal=new THREE.MeshStandardMaterial({color:0x9ca9b0,metalness:.92,roughness:.23});
+    const cabinetPaint=new THREE.MeshStandardMaterial({color:0x1b2b35,metalness:.68,roughness:.34});
+    const drawerPaint=new THREE.MeshStandardMaterial({color:0x344c59,metalness:.72,roughness:.29});
+    const warmAccent=new THREE.MeshStandardMaterial({color:0xd08b4d,metalness:.62,roughness:.3});
+    const shelfMetal=new THREE.MeshStandardMaterial({color:0x4c5c64,metalness:.82,roughness:.31});
+    const gold=new THREE.MeshPhysicalMaterial({color:0xe6b953,metalness:.9,roughness:.2,clearcoat:1,clearcoatRoughness:.12});
+    const tireGeo=new THREE.TorusGeometry(.56,.17,10,28);
+    const rimGeo=new THREE.CylinderGeometry(.39,.39,.11,24);
+    const tireCount=12;
+    const tires=new THREE.InstancedMesh(tireGeo,rubber,tireCount);
+    const rims=new THREE.InstancedMesh(rimGeo,rimMetal,tireCount);
+    tires.name='garage-stacked-racing-tires';
+    rims.name='garage-stacked-wheel-rims';
+    const dummy=new THREE.Object3D();
+    let tireIndex=0;
+    for(const rackX of [-14.4,-12.8,12.8,14.4]){
+      const shelf=new THREE.Mesh(new THREE.BoxGeometry(1.45,.12,1.34),shelfMetal);
+      shelf.position.set(rackX,.16,-13.7);this.addEnvironmentObject(shelf);
+      for(let level=0;level<3;level++){
+        const y=.38+level*.37;
+        dummy.position.set(rackX,y,-13.7);dummy.rotation.set(Math.PI/2,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+        tires.setMatrixAt(tireIndex,dummy.matrix);
+        dummy.rotation.set(0,0,0);dummy.updateMatrix();rims.setMatrixAt(tireIndex,dummy.matrix);
+        tireIndex++;
+      }
+    }
+    tires.instanceMatrix.needsUpdate=true;rims.instanceMatrix.needsUpdate=true;
+    this.addEnvironmentObject(tires);this.addEnvironmentObject(rims);
+
+    // Low tool cabinets frame the showroom without covering the car silhouette.
+    for(const side of [-1,1]){
+      const cabinet=new THREE.Group();cabinet.name='garage-professional-tool-cabinet';
+      const x=side*13.4,z=-8.25;
+      const body=new THREE.Mesh(new THREE.BoxGeometry(3.35,1.25,1.0),cabinetPaint);
+      body.position.set(x,.67,z);body.castShadow=true;cabinet.add(body);
+      const top=new THREE.Mesh(new THREE.BoxGeometry(3.52,.12,1.12),shelfMetal);
+      top.position.set(x,1.35,z);cabinet.add(top);
+      for(let drawer=0;drawer<4;drawer++){
+        const y=.28+drawer*.27;
+        const face=new THREE.Mesh(new THREE.BoxGeometry(2.98,.19,.055),drawerPaint);
+        face.position.set(x,y,z+.53);cabinet.add(face);
+        const handle=new THREE.Mesh(new THREE.BoxGeometry(.48,.045,.045),warmAccent);
+        handle.position.set(x,y,z+.575);cabinet.add(handle);
+      }
+      for(const wheelX of [-1.18,1.18]){
+        const caster=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.12,10),rubber);
+        caster.rotation.z=Math.PI/2;caster.position.set(x+wheelX,.10,z);cabinet.add(caster);
+      }
+      this.addEnvironmentObject(cabinet);
+    }
+
+    // Original workshop poster artwork keeps the garage branded without third-party logos.
+    const makePoster=(title,subtitle,accent,variant)=>{
+      const canvas=document.createElement('canvas');canvas.width=320;canvas.height=420;
+      const ctx=canvas.getContext('2d');
+      const gradient=ctx.createLinearGradient(0,0,320,420);
+      gradient.addColorStop(0,'#0c1821');gradient.addColorStop(1,'#243b49');
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,320,420);
+      ctx.strokeStyle=accent;ctx.lineWidth=7;ctx.strokeRect(12,12,296,396);
+      ctx.fillStyle=accent;ctx.globalAlpha=.22;
+      for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-50+i*90,280);ctx.lineTo(120+i*90,80);ctx.lineTo(155+i*90,80);ctx.lineTo(-15+i*90,280);ctx.fill();}
+      ctx.globalAlpha=1;
+      ctx.fillStyle='#f0f7fb';ctx.font='900 30px Arial';ctx.textAlign='center';ctx.fillText('SLIDE DISTRICT',160,70);
+      ctx.fillStyle=accent;ctx.font='900 22px Arial';ctx.fillText(title,160,119);
+      ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(40,145);ctx.lineTo(280,145);ctx.stroke();
+      ctx.fillStyle='#d5e0e5';ctx.font='700 18px Arial';ctx.fillText(subtitle,160,370);
+      ctx.fillStyle=accent;ctx.font='900 58px Arial';ctx.fillText(variant,160,265);
+      const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+      const poster=new THREE.Mesh(new THREE.PlaneGeometry(2.65,3.45),new THREE.MeshBasicMaterial({map:texture,toneMapped:false}));
+      poster.position.set(variant==='01'?-8.2:variant==='02'?8.2:0,5.55,-16.63);
+      if(variant==='03')poster.position.y=7.25;
+      poster.name='garage-original-workshop-poster';this.addEnvironmentObject(poster);
+    };
+    makePoster('DRIFT SPEC','TYRE / CAMBER / ALIGN',' #42d8ec'.trim(),'01');
+    makePoster('NIGHT RUN','GRIP / SLIP / CONTROL','#ffb96f','02');
+    makePoster('PERFORMANCE','SLIDE DISTRICT LAB','#8fc7e8','03');
+
+    // A compact trophy shelf and three distinct cups reproduce the motorsport workshop feel.
+    const trophyShelf=new THREE.Mesh(new THREE.BoxGeometry(6.6,.18,.72),shelfMetal);
+    trophyShelf.position.set(0,3.13,-16.14);trophyShelf.castShadow=true;this.addEnvironmentObject(trophyShelf);
+    const cupProfile=[
+      new THREE.Vector2(0,0),new THREE.Vector2(.17,0),new THREE.Vector2(.2,.08),
+      new THREE.Vector2(.31,.38),new THREE.Vector2(.29,.49),new THREE.Vector2(.19,.52),
+      new THREE.Vector2(.13,.41),new THREE.Vector2(.1,.18),new THREE.Vector2(0,.18),
+    ];
+    const cupGeo=new THREE.LatheGeometry(cupProfile,20);
+    const cupCount=3;
+    const cups=new THREE.InstancedMesh(cupGeo,gold,cupCount);
+    const bases=new THREE.InstancedMesh(new THREE.CylinderGeometry(.24,.27,.11,20),gold,cupCount);
+    const handles=new THREE.InstancedMesh(new THREE.TorusGeometry(.18,.035,8,18),gold,cupCount*2);
+    cups.name='garage-motorsport-trophies';
+    let handleIndex=0;
+    for(let i=0;i<cupCount;i++){
+      const x=(i-1)*1.75,scale=i===1?1.18:.92;
+      dummy.position.set(x,3.35, -15.62);dummy.scale.set(scale,scale,scale);dummy.updateMatrix();cups.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(x,3.37,-15.62);dummy.scale.set(scale,scale,scale);dummy.updateMatrix();bases.setMatrixAt(i,dummy.matrix);
+      for(const side of [-1,1]){
+        dummy.position.set(x+side*.27*scale,3.69,-15.62);
+        dummy.rotation.set(0,0,side*.18);dummy.scale.set(scale,scale,scale);dummy.updateMatrix();
+        handles.setMatrixAt(handleIndex++,dummy.matrix);
+      }
+    }
+    handles.count=handleIndex;
+    cups.instanceMatrix.needsUpdate=true;bases.instanceMatrix.needsUpdate=true;handles.instanceMatrix.needsUpdate=true;
+    this.addEnvironmentObject(cups);this.addEnvironmentObject(bases);this.addEnvironmentObject(handles);
+
+    // Pegboard tools and a wheel-alignment chart add small, readable workshop details.
+    const pegboard=new THREE.Mesh(new THREE.BoxGeometry(7.7,1.35,.10),cabinetPaint);
+    pegboard.position.set(0,5.1,-16.58);this.addEnvironmentObject(pegboard);
+    const toolGeo=new THREE.BoxGeometry(.075,.48,.055);
+    const toolBits=new THREE.InstancedMesh(toolGeo,warmAccent,18);
+    toolBits.name='garage-wall-mounted-tools';
+    for(let i=0;i<18;i++){
+      dummy.position.set(-3.3+(i%9)*.82,4.85+Math.floor(i/9)*.48,-16.49);
+      dummy.rotation.set(0,0,(i%3-1)*.12);dummy.scale.set(1,1+(i%4)*.24,1);dummy.updateMatrix();toolBits.setMatrixAt(i,dummy.matrix);
+    }
+    toolBits.instanceMatrix.needsUpdate=true;this.addEnvironmentObject(toolBits);
+
+    const wallStripe=new THREE.Mesh(new THREE.BoxGeometry(34,.08,.08),new THREE.MeshBasicMaterial({color:0x39cfe0,toneMapped:false}));
+    wallStripe.position.set(0,1.35,-16.62);this.addEnvironmentObject(wallStripe);
+  }
+  
   addEnvironmentObject(object){this.scene.add(object);this.ownedEnvironmentObjects.push(object);return object;}
   setVehicle(vehicle){
     if(this.disposed)return false;this.vehicle=vehicle??null;

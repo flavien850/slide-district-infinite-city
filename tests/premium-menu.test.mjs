@@ -211,3 +211,14 @@ test('le menu propose cinq catégories façon garage avec aperçu 3D central', a
   assert.ok(css.includes('#main-menu .menu-car-selector *{pointer-events:auto;}'));
   assert.ok(css.includes('#main-menu .menu-car-preview'));
 });
+
+test('le showroom principal reproduit un atelier mécanique avec pneus, établis, posters et trophées', async () => {
+  const preview = await read('src/ui/GarageCarPreview.js');
+  assert.ok(preview.includes('this.buildWorkshopDetails()'));
+  assert.ok(preview.includes('garage-stacked-racing-tires'));
+  assert.ok(preview.includes('garage-professional-tool-cabinet'));
+  assert.ok(preview.includes('garage-original-workshop-poster'));
+  assert.ok(preview.includes('garage-motorsport-trophies'));
+  assert.ok(preview.includes('garage-wall-mounted-tools'));
+  assert.ok(preview.includes('new THREE.InstancedMesh(tireGeo,rubber,tireCount)'));
+});

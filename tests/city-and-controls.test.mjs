@@ -308,7 +308,10 @@ test('un circuit alpin utilise uniquement sa piste sélectionnée sans ajouter l
   const chunkFactory = world.slice(world.indexOf('  createChunk(gx, gz) {'), world.indexOf('  async loadConstructionAsset()'));
   assert.ok(chunkFactory.includes("this.mode === 'circuit' && !this.urbanEnvironment"));
   assert.ok(chunkFactory.includes('this.addCircuitEnvironmentChunk(props, rnd)'));
-  assert.ok(!chunkFactory.includes('this.addBuildings(props, rnd)'));
+  const circuitBranch = chunkFactory.slice(chunkFactory.indexOf('const circuitOnly'), chunkFactory.indexOf('const alpine'));
+  assert.ok(circuitBranch.includes('this.addCircuitEnvironmentChunk(props, rnd)'));
+  assert.ok(circuitBranch.includes('this.addTrackDetails(props)'));
+  assert.ok(circuitBranch.includes('return props;'));
   assert.ok(world.includes('const layoutScale = getTrackWorldScale(track)'));
   assert.ok(world.includes('const route = []'));
   assert.ok(world.includes('new THREE.CatmullRomCurve3(route, track.closed, \'centripetal\', .45)'));

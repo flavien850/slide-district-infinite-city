@@ -50,6 +50,29 @@ test('la zone initiale des circuits reste compacte même avec un preset graphiqu
   const world = await read('src/world/WorldStreamer.js');
   assert.ok(world.includes('chunkTargets(cx, cz, radiusOverride = null)'));
   assert.ok(world.includes('scheduleChunks(cx, cz, radiusOverride = null)'));
-  assert.ok(world.includes('this.scheduleChunks(cx, cz, 1)'));
+  assert.ok(world.includes("const initialRadius = this.mode === 'free' ? 0 : 1"));
+  assert.ok(world.includes('this.scheduleChunks(cx, cz, initialRadius)'));
   assert.ok(world.includes('this.profile.far > 450 ? 2 : 1'));
+});
+
+test('Open World prépare un secteur jouable puis étend la ville après le démarrage', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes("const initialRadius = this.mode === 'free' ? 0 : 1"));
+  assert.ok(world.includes('if (this.ready) this.updateAround(state.x, state.z)'));
+  assert.ok(world.includes('this.lastRadius = radius'));
+  assert.ok(world.includes('this.processChunkQueue(1)'));
+});
+
+test('les circuits reçoivent un portique de départ et une ligne de chronométrage', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('slide-district-start-finish-gantry'));
+  assert.ok(world.includes('slide-district-start-finish-banner'));
+  assert.ok(world.includes('start-finish-checkerboard'));
+});
+
+test('les véhicules de secours disposent de freins détaillés et de flancs de pneus', async () => {
+  const car = await read('src/vehicle/CarModel.js');
+  assert.ok(car.includes('fallback-brake-disc'));
+  assert.ok(car.includes('fallback-brake-caliper'));
+  assert.ok(car.includes('fallback-tyre-sidewall-ring'));
 });

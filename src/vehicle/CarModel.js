@@ -62,6 +62,8 @@ function buildFallbackCar(color = '#16b9c9', id = 'sports') {
   root.name=`fallback-${id}-vehicle`;
   const paint=new THREE.MeshPhysicalMaterial({color,metalness:.86,roughness:.18,clearcoat:1,clearcoatRoughness:.065,envMapIntensity:1.55,reflectivity:.82});
   const rubberMat=rubber.clone(),rimMat=rim.clone(),darkMat=dark.clone(),glassMat=glass.clone(),redMat=red.clone(),whiteMat=white.clone();
+  const brakeDiscMat=new THREE.MeshStandardMaterial({color:0x858d92,metalness:.96,roughness:.32});
+  const brakeCaliperMat=new THREE.MeshPhysicalMaterial({color:0xc8322b,metalness:.62,roughness:.28,clearcoat:.65});
   const bodyLength=shape.length;
   const frontZ=bodyLength*.5-.13;
   const rearZ=-bodyLength*.5+.13;
@@ -144,6 +146,21 @@ function buildFallbackCar(color = '#16b9c9', id = 'sports') {
     rimMesh.rotation.z=Math.PI/2;rimMesh.name='fallback-rim';pivot.add(rimMesh);
     const hub=new THREE.Mesh(new THREE.CylinderGeometry(shape.wheelR*.42,shape.wheelR*.42,.32,24),darkMat);
     hub.rotation.z=Math.PI/2;pivot.add(hub);
+    const outerSign=Math.sign(x)||1;
+    const brakeDisc=new THREE.Mesh(new THREE.CylinderGeometry(shape.wheelR*.48,shape.wheelR*.48,.045,36),brakeDiscMat);
+    brakeDisc.name='fallback-brake-disc';
+    brakeDisc.rotation.z=Math.PI/2;
+    brakeDisc.position.x=outerSign*.105;
+    pivot.add(brakeDisc);
+    const caliper=new THREE.Mesh(new RoundedBoxGeometry(.13,.25,.18,3,.035),brakeCaliperMat);
+    caliper.name='fallback-brake-caliper';
+    caliper.position.set(outerSign*.128,shape.wheelR*.10,shape.wheelR*.24);
+    pivot.add(caliper);
+    const sidewallRing=new THREE.Mesh(new THREE.TorusGeometry(shape.wheelR*.83,.012,6,36),rubberMat);
+    sidewallRing.name='fallback-tyre-sidewall-ring';
+    sidewallRing.rotation.y=Math.PI/2;
+    sidewallRing.position.x=outerSign*.148;
+    pivot.add(sidewallRing);
     for(let i=0;i<10;i++){
       const angle=i/10*Math.PI*2;
       const spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,shape.wheelR*.62,.055),rimMat);

@@ -42,7 +42,7 @@ export class WorldStreamer {
   constructor(scene, { city = 'tokyo', mode = 'free', track = 'tokyo-expressway', quality, weather = 'dry', diagnostics = loadDiagnostics } = {}) {
     this.scene = scene;
     this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.track = track; this.profile = quality; this.weather = weather;
-    this.chunks = new Map(); this.colliders = []; this.lastCenter = null; this.disposed = false; this.ready = false; this.trackCheckpoints = []; this.trackCurve = null;
+    this.chunks = new Map(); this.colliders = []; this.lastCenter = null; this.lastRadius = null; this.disposed = false; this.ready = false; this.trackCheckpoints = []; this.trackCurve = null;
     this.makeMaterials();
     this.buildSharedGeometries();
     this.externalPbrTextures = [];
@@ -242,7 +242,11 @@ export class WorldStreamer {
   }
 
   scheduleChunks(cx, cz, radiusOverride = null) {
-    const targets = this.chunkTargets(cx, cz, radiusOverride);
+    const radius = Number.isInteger(radiusOverride)
+      ? Math.max(0, Math.min(2, radiusOverride))
+      : (this.profile.far > 450 ? 2 : 1);
+    const targets = this.chunkTargets(cx, cz, radius);
+    this.lastRadius = radius;
     const wanted = new Set(targets.map(({ gx, gz }) => this.chunkKey(gx, gz)));
     for (const [key, chunk] of this.chunks) {
       if (!wanted.has(key)) {
@@ -273,18 +277,23 @@ export class WorldStreamer {
 
   updateAround(x, z) {
     const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
-    if (this.lastCenter && this.lastCenter.x === cx && this.lastCenter.z === cz) return;
+    const targetRadius = this.profile.far > 450 ? 2 : 1;
+    const sameCenter = this.lastCenter && this.lastCenter.x === cx && this.lastCenter.z === cz;
+    if (sameCenter && (this.lastRadius ?? -1) >= targetRadius) return;
     this.lastCenter = { x: cx, z: cz };
-    this.scheduleChunks(cx, cz);
+    this.scheduleChunks(cx, cz, targetRadius);
   }
 
   async prepareInitialArea(x, z, onProgress = () => {}) {
     if (this.disposed) throw new Error('La ville a été détruite avant la fin du chargement.');
     const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
     this.lastCenter = { x: cx, z: cz };
-    // Build a compact playable bubble first. Higher quality presets stream
-    // the wider 5x5 ring once the session is live, instead of blocking the start.
-    const total = this.scheduleChunks(cx, cz, 1);
+    // Open World only needs its current city sector to become playable.
+    // Once the session is live, updateAround expands the city ring progressively.
+    // Circuits need the central (0,0) sector as well as the spawn sector for the
+    // complete racing line and sector gates, so they keep the compact 3x3 start.
+    const initialRadius = this.mode === 'free' ? 0 : 1;
+    const total = this.scheduleChunks(cx, cz, initialRadius);
     let completed = this.chunks.size;
     onProgress(completed, total);
     while (this.pendingChunkJobs.length) {
@@ -1716,6 +1725,82 @@ export class WorldStreamer {
       const beam=new THREE.Mesh(gateBeamGeometry,this.materials.cityNeon);beam.position.set(p.x,3.8,p.z);beam.rotation.y=Math.atan2(tangent.x,tangent.z);gate.add(beam);group.add(gate);
     }
 
+    // A proper start/finish gantry gives each circuit a recognisable race-game landmark.
+    const startPoint = curve.getPointAt(0);
+    const startTangent = curve.getTangentAt(0).normalize();
+    const startNormal = new THREE.Vector3(-startTangent.z, 0, startTangent.x);
+    const startYaw = Math.atan2(startTangent.x, startTangent.z);
+    const gantry = new THREE.Group();
+    gantry.name = 'slide-district-start-finish-gantry';
+    for (const side of [-1, 1]) {
+      const column = new THREE.Mesh(new THREE.BoxGeometry(.48, 5.25, .58), this.materials.metal);
+      column.position.set(startPoint.x + startNormal.x * side * 7.25, 2.62, startPoint.z + startNormal.z * side * 7.25);
+      column.castShadow = true;
+      gantry.add(column);
+      const light = new THREE.Mesh(new THREE.BoxGeometry(.62, .16, .7), this.materials.cityNeon);
+      light.position.set(column.position.x, 5.18, column.position.z);
+      gantry.add(light);
+    }
+    const gantryBeam = new THREE.Mesh(new THREE.BoxGeometry(15.1, .52, .66), this.materials.metal);
+    gantryBeam.position.set(startPoint.x, 5.18, startPoint.z);
+    gantryBeam.rotation.y = startYaw;
+    gantryBeam.castShadow = true;
+    gantry.add(gantryBeam);
+
+    const bannerCanvas = document.createElement('canvas');
+    bannerCanvas.width = 1024;
+    bannerCanvas.height = 128;
+    const bannerContext = bannerCanvas.getContext('2d');
+    const bannerGradient = bannerContext.createLinearGradient(0, 0, 1024, 0);
+    bannerGradient.addColorStop(0, '#07131d');
+    bannerGradient.addColorStop(.52, '#173447');
+    bannerGradient.addColorStop(1, '#07131d');
+    bannerContext.fillStyle = bannerGradient;
+    bannerContext.fillRect(0, 0, 1024, 128);
+    bannerContext.fillStyle = '#2bd9e8';
+    bannerContext.fillRect(0, 0, 12, 128);
+    bannerContext.fillRect(1012, 0, 12, 128);
+    bannerContext.font = '900 42px Arial, sans-serif';
+    bannerContext.textAlign = 'center';
+    bannerContext.textBaseline = 'middle';
+    bannerContext.fillStyle = '#f2f8fc';
+    bannerContext.fillText('SLIDE DISTRICT  /  START  •  FINISH', 512, 66);
+    const bannerTexture = new THREE.CanvasTexture(bannerCanvas);
+    bannerTexture.colorSpace = THREE.SRGBColorSpace;
+    const banner = new THREE.Mesh(
+      new THREE.BoxGeometry(13.2, .88, .16),
+      new THREE.MeshBasicMaterial({ map: bannerTexture, toneMapped: false, side: THREE.DoubleSide })
+    );
+    banner.name = 'slide-district-start-finish-banner';
+    banner.position.set(startPoint.x, 4.68, startPoint.z);
+    banner.rotation.y = startYaw;
+    gantry.add(banner);
+    group.add(gantry);
+
+    const checkerCanvas = document.createElement('canvas');
+    checkerCanvas.width = 256;
+    checkerCanvas.height = 64;
+    const checkerContext = checkerCanvas.getContext('2d');
+    checkerContext.fillStyle = '#f4f6f7';
+    checkerContext.fillRect(0, 0, 256, 64);
+    checkerContext.fillStyle = '#111820';
+    for (let y = 0; y < 2; y++) {
+      for (let x = 0; x < 8; x++) {
+        if ((x + y) % 2 === 0) checkerContext.fillRect(x * 32, y * 32, 32, 32);
+      }
+    }
+    const checkerTexture = new THREE.CanvasTexture(checkerCanvas);
+    checkerTexture.colorSpace = THREE.SRGBColorSpace;
+    const checkerLine = new THREE.Mesh(
+      new THREE.PlaneGeometry(13.1, 1.12),
+      new THREE.MeshBasicMaterial({ map: checkerTexture, toneMapped: false, side: THREE.DoubleSide })
+    );
+    checkerLine.name = 'start-finish-checkerboard';
+    checkerLine.rotation.x = -Math.PI / 2;
+    checkerLine.rotation.z = startYaw;
+    checkerLine.position.set(startPoint.x, .09, startPoint.z);
+    group.add(checkerLine);
+
     // Continuous outer safety rails make the track perimeter readable at speed.
     for(const edge of [leftEdge,rightEdge]){
       const barrierCurve=new THREE.CatmullRomCurve3(edge,track.closed,'centripetal',.45);
@@ -2022,9 +2107,10 @@ export class WorldStreamer {
   }
 
   update(dt, state, time, weather) {
-    this.updateAround(state.x, state.z);
-    // Stream at most one new sector per rendered frame after the initial load.
-    this.processChunkQueue(this.profile.name === 'ÉCONOMIE' ? 1 : 2);
+    // Do not expand the streaming ring while the initial playable sector is
+    // still being built. After ready, neighbouring sectors arrive gradually.
+    if (this.ready) this.updateAround(state.x, state.z);
+    this.processChunkQueue(1);
     this.pedestrians.update(dt, state.x, state.z);
     this.rain.visible = weather === 'rain';
     const nightFactor = Math.pow(1 - Math.max(0, Math.sin((time - 6) / 24 * Math.PI * 2)), 0.82);

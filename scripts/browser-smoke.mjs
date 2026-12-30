@@ -320,21 +320,27 @@ try {
   await page.locator('[data-menu-tab="race"]').click();
   await page.locator('#mode-select').selectOption('openworld');
   await page.locator('#start-game').click();
-  await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.mode === 'openworld' && Boolean(window.slideDistrict?.traffic), null, { timeout: 7000 }).catch(async () => {
-    const state = await page.evaluate(() => {
-      const game = window.slideDistrict;
-      return {
-        started: game?.started, mode: game?.mode, city: game?.city, track: game?.track,
-        trafficPresent: Boolean(game?.traffic), trafficDisposed: game?.traffic?.disposed ?? null,
-        trafficCars: game?.traffic?.cars?.length ?? null, trafficMax: game?.traffic?.max ?? null,
-        worldMode: game?.world?.mode ?? null, ready: game?.world?.ready ?? null,
-        startError: [...(game?.diagnostics?.entries?.values?.() ?? [])].find(entry => entry.id === 'start-sequence')?.detail ?? null,
-      };
-    });
-    report.openWorldFailure = safeJSON(state);
-    throw new Error('Le mode Open World n’a pas attaché son trafic : ' + JSON.stringify(state));
-  });
-  report.journeys.push({ name: 'Open World · trafic IA', status: 'passed', observed: 'Ville procédurale et système de trafic attaché.' });
+  await page.waitForFunction(() => {
+    const game = window.slideDistrict;
+    return game?.started && game.mode === 'openworld' && game.city === 'tokyo'
+      && game.world?.mode === 'free' && game.world?.ready
+      && game.traffic && !game.traffic.disposed && game.traffic.cars?.length > 0;
+  }, null, { timeout: 45000 });
+  const openWorld = await page.evaluate(() => ({
+    started: window.slideDistrict.started,
+    mode: window.slideDistrict.mode,
+    city: window.slideDistrict.city,
+    track: window.slideDistrict.track,
+    worldMode: window.slideDistrict.world.mode,
+    worldReady: window.slideDistrict.world.ready,
+    trafficCars: window.slideDistrict.traffic.cars.length,
+  }));
+  report.openWorld = safeJSON(openWorld);
+  if (!openWorld.started || openWorld.mode !== 'openworld' || openWorld.city !== 'tokyo'
+      || openWorld.worldMode !== 'free' || openWorld.trafficCars < 1) {
+    throw new Error('Open World incomplet : ' + JSON.stringify(openWorld));
+  }
+  report.journeys.push({ name: 'Open World · trafic IA', status: 'passed', observed: openWorld.trafficCars + ' véhicules IA actifs dans Tokyo.' });
 
   if (pageErrors.length) throw new Error('Erreurs JavaScript non gérées : ' + pageErrors.join(' | '));
   await writeFile(artifactDir + '/browser-report.json', JSON.stringify(safeJSON(report), null, 2));

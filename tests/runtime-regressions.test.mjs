@@ -35,21 +35,22 @@ const world = await readFile(new URL('../src/world/WorldStreamer.js', import.met
 const shinjukuWorld = await readFile(new URL('../src/world/ShinjukuWorld.js', import.meta.url), 'utf8');
 
 
-test('la qualité graphique ajuste le streaming de la ville réelle sans reconstruire des secteurs aléatoires', () => {
+test('la qualité graphique fonctionne sur Shinjuku réel et sur les circuits procéduraux', () => {
   assert.match(game, /new ShinjukuWorld/);
+  assert.match(game, /new WorldStreamer/);
   assert.match(game, /this\.world\.setQuality\?\.\(this\.renderer\.profile\)/);
-  assert.match(game, /this\.world\.updateTiles\?\.\(\)/);
-  assert.doesNotMatch(game, /new WorldStreamer/);
+  assert.match(game, /this\.world\.update\(dt,this\.state,this\.time,this\.weather\)/);
   assert.match(shinjukuWorld, /setResolutionFromRenderer/);
   assert.match(shinjukuWorld, /tiles\.update\(\)/);
   assert.match(shinjukuWorld, /PLAYABLE_HALF_EXTENT/);
 });
 
 
-test('un changement de voiture ne recrée pas de trafic artificiel sur une grille inventée', () => {
-  assert.doesNotMatch(game, /new TrafficSystem/);
-  assert.doesNotMatch(game, /this\.traffic/);
-  assert.ok(game.includes("on('garage-car','change',async(e)=>{await this.changeCar(e.target.value);});"));
+test('le trafic IA est attaché aux modes Open World et Highway', () => {
+  assert.match(game, /new TrafficSystem/);
+  assert.match(game, /resolvePlayerCollision/);
+  assert.match(game, /traffic\?\.update/);
+  assert.match(game, /traffic\?\.dispose/);
   assert.match(game, /new ShinjukuWorld/);
 });
 
@@ -98,11 +99,18 @@ test('le jeu charge le vrai Shinjuku 2025 en 3D Tiles et non un quartier procéd
   assert.match(shinjukuWorld, /Project PLATEAU/);
 });
 
-test('la partie ne présente plus les anciennes villes fictives ni le trafic sur grille', () => {
-  const source = game;
-  assert.match(source, /new ShinjukuWorld/);
-  assert.doesNotMatch(source, /new WorldStreamer/);
-  assert.doesNotMatch(source, /new TrafficSystem/);
+test('le jeu conserve la ville réelle et active les modes de circuit et de circulation', () => {
+  assert.equal(packageData.dependencies['3d-tiles-renderer'], '0.5.5');
+  assert.match(shinjukuWorld, /13104-bldg-lod2-latest/);
+  assert.match(shinjukuWorld, /13104-tran-lod3-latest/);
+  assert.match(shinjukuWorld, /ReorientationPlugin/);
+  assert.match(shinjukuWorld, /TilesRenderer/);
+  assert.match(shinjukuWorld, /PLAYABLE_HALF_EXTENT/);
+  assert.match(shinjukuWorld, /resolveCollision/);
+  assert.match(shinjukuWorld, /Project PLATEAU/);
+  assert.match(game, /new ShinjukuWorld/);
+  assert.match(game, /new WorldStreamer/);
+  assert.match(game, /new TrafficSystem/);
 });
 
 test('le fond aérien réel PLATEAU 2023 est chargé en 25 tuiles glissantes autour de la voiture', () => {

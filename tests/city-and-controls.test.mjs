@@ -280,3 +280,15 @@ test('un circuit alpin utilise uniquement sa piste sélectionnée sans ajouter l
   assert.ok(world.includes('const route=track.points.map(([x,z])=>new THREE.Vector3(x*layoutScale,0.035,z*layoutScale))'));
   assert.ok(world.includes('const layoutScale=track.layoutScale??1'));
 });
+
+test('le garage pose directement les écouteurs sur les quatre onglets de personnalisation', async () => {
+  const game = await read('src/core/Game.js');
+  const html = await read('index.html');
+  assert.ok(game.includes("document.querySelectorAll('#garage [data-garage-tab]')"));
+  assert.ok(game.includes("button.addEventListener('click',action)"));
+  for (const id of ['performance','stance','wheels','body']) {
+    assert.ok(html.includes('data-garage-tab="' + id + '"'),id);
+    assert.ok(html.includes('data-garage-panel="' + id + '"'),id);
+  }
+  assert.ok(game.includes("panel.dataset.garagePanel===active"));
+});

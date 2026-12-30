@@ -172,16 +172,16 @@ export class Game {
     on('garage-save','click',()=>this.saveGarage());on('garage-repair','click',()=>this.repairCar());
     on('garage-performance-buy','click',()=>this.buyPerformanceTier($('performance-tier')?.value??this.performanceTier));
     on('performance-tier','change',(e)=>this.updatePerformanceTierUI(e.target.value));
-    const garageNav=$('#garage .garage-subnav');
-    if(garageNav){
+    // The local $ helper only accepts element IDs. Bind customization tabs
+    // with an explicit scoped query so the live garage always switches panels.
+    document.querySelectorAll('#garage [data-garage-tab]').forEach((button)=>{
       const action=(event)=>{
-        const button=event.target.closest('[data-garage-tab]');
-        if(!button||!garageNav.contains(button))return;
-        event.preventDefault();event.stopPropagation();this.setGarageTab(button.dataset.garageTab);
+        event.preventDefault();
+        this.setGarageTab(button.dataset.garageTab);
       };
-      garageNav.addEventListener('click',action,true);
-      this.eventHandlers.push(()=>garageNav.removeEventListener('click',action,true));
-    }
+      button.addEventListener('click',action);
+      this.eventHandlers.push(()=>button.removeEventListener('click',action));
+    });
     for(const [id,key,output,unit] of [
       ['ride-height','rideHeight','ride-height-out','MM'],
       ['camber-tune','camber','camber-out','°'],

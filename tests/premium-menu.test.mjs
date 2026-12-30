@@ -199,6 +199,7 @@ test('le menu propose cinq catégories façon garage avec aperçu 3D central', a
   assert.ok(html.includes('id="menu-nav-prev"'));
   assert.ok(html.includes('id="menu-nav-next"'));
   assert.ok(html.includes('id="car-select"'));
+  assert.ok(html.includes('class="menu-car-garage" data-menu-action="garage"'));
   assert.ok(html.includes("class=\"menu-nav-tabs\""));
   assert.ok(html.includes('id="fast-race-start"'));
   assert.ok(game.includes('cycleMenuTab(direction)'));

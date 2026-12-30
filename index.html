@@ -169,29 +169,58 @@
     <div id="minimap" class="minimap"><canvas id="map-canvas" width="180" height="180"></canvas></div>
   </section>
 
-  <section id="garage" class="dialog hidden"><div class="dialog-card"><header><div><small>SLIDE DISTRICT · CUSTOM SHOP</small><h2>Garage & réglages</h2></div><button class="close" data-close="garage">✕</button></header>
+  <section id="garage" class="dialog hidden"><div class="dialog-card"><header><div><small>SLIDE DISTRICT · CUSTOM SHOP</small><h2>Atelier & configuration</h2></div><button class="close" data-close="garage">✕</button></header>
     <div class="garage-layout"><div class="car-preview">
       <canvas id="garage-preview-canvas" aria-label="Voiture 3D interactive du garage"></canvas>
       <div class="garage-preview-top"><span class="preview-live-dot"></span><span id="garage-preview-status">3D SHOWROOM · LIVE</span><span id="garage-preview-model">SPECTRAL GT RS</span></div>
       <div class="garage-preview-bottom"><span>GLISSER · ORBITER</span><span>MOLETTE · ZOOM</span><span id="garage-preview-wheel-count">4 ROUES · PHYSIQUE</span></div>
       <div class="preview-label" aria-hidden="true">SLIDE DISTRICT / CUSTOM SHOP</div>
     </div><div class="garage-controls">
-      <label>Voiture<select id="garage-car"><option value="sports">Spectral GT RS · coupé sportif</option><option value="hatch">Compacte bleue</option><option value="sedan">Berline noire</option><option value="gt">JDM widebody</option><option value="sportSedan">Berline argentée</option><option value="suv">SUV noir</option><option value="convertible">Cabriolet GT</option><option value="driftClassic">Tuner 90s</option><option value="redCoupe">Coupé rouge</option><option value="retroWedge">Sportive années 80</option></select></label>
-      <label>Peinture<input id="garage-paint" type="color" value="#16b9c9" /></label>
-      <label>Puissance moteur <output id="power-out">100%</output><input id="power-tune" type="range" min="70" max="150" value="100" /></label>
-      <label>Adhérence pneus <output id="grip-out">100%</output><input id="grip-tune" type="range" min="70" max="130" value="100" /></label>
-      <label>Blocage différentiel <output id="diff-out">65%</output><input id="diff-tune" type="range" min="0" max="100" value="65" /></label>
-      <label>Suspension <output id="susp-out">50%</output><input id="susp-tune" type="range" min="0" max="100" value="50" /></label>
-      <label>Freins <output id="brake-out">100%</output><input id="brake-tune" type="range" min="70" max="140" value="100" /></label>
-      <label>Allègement <output id="weight-out">0%</output><input id="weight-tune" type="range" min="0" max="12" value="0" /></label>
-      <div class="garage-condition"><span>ÉTAT DU VÉHICULE</span><strong id="garage-condition-label">100%</strong></div>
-      <div class="garage-vehicle-actions">
-        <button id="garage-doors-toggle" class="secondary" disabled>OUVRIR PORTES</button>
-        <button id="garage-bonnet-toggle" class="secondary" disabled>OUVRIR CAPOT</button>
-        <button id="garage-boot-toggle" class="secondary" disabled>OUVRIR COFFRE</button>
-      </div>
-      <button id="garage-repair" class="secondary" disabled>RÉPARER LE VÉHICULE</button>
-      <button id="garage-save" class="primary">APPLIQUER LES RÉGLAGES</button>
+      <label class="garage-car-select">VÉHICULE<select id="garage-car"><option value="sports">Spectral GT RS · coupé sportif</option><option value="hatch">Compacte bleue</option><option value="sedan">Berline noire</option><option value="gt">JDM widebody</option><option value="sportSedan">Berline argentée</option><option value="suv">SUV noir</option><option value="convertible">Cabriolet GT</option><option value="driftClassic">Tuner 90s</option><option value="redCoupe">Coupé rouge</option><option value="retroWedge">Sportive années 80</option></select></label>
+      <nav class="garage-subnav" aria-label="Catégories du garage">
+        <button type="button" class="is-active" data-garage-tab="performance">PERFORMANCE</button>
+        <button type="button" data-garage-tab="stance">STANCE</button>
+        <button type="button" data-garage-tab="wheels">ROUES</button>
+        <button type="button" data-garage-tab="body">CARROSSERIE</button>
+      </nav>
+      <section class="garage-tab-panel" data-garage-panel="performance">
+        <div class="garage-tier-card">
+          <div class="garage-tier-head"><span>PACK DE PIÈCES</span><strong id="performance-tier-price">STOCK</strong></div>
+          <select id="performance-tier">
+            <option value="stock">Stock · origine</option><option value="street">Street · admission / échappement</option><option value="sport">Sport · moteur / freins</option><option value="racing">Racing · kit compétition</option><option value="ultra">Ultra · préparation maximale</option>
+          </select>
+          <div class="garage-tier-foot"><span>PORTFEUILLE</span><strong id="garage-credit-balance">25 000 CR</strong></div>
+          <button type="button" id="garage-performance-buy" class="secondary">PIÈCES INSTALLÉES</button>
+        </div>
+        <label>Puissance moteur <output id="power-out">100%</output><input id="power-tune" type="range" min="70" max="150" value="100" /></label>
+        <label>Adhérence pneus <output id="grip-out">100%</output><input id="grip-tune" type="range" min="70" max="130" value="100" /></label>
+        <label>Blocage différentiel <output id="diff-out">65%</output><input id="diff-tune" type="range" min="0" max="100" value="65" /></label>
+        <label>Suspension <output id="susp-out">50%</output><input id="susp-tune" type="range" min="0" max="100" value="50" /></label>
+        <label>Freins <output id="brake-out">100%</output><input id="brake-tune" type="range" min="70" max="140" value="100" /></label>
+        <label>Allègement <output id="weight-out">0%</output><input id="weight-tune" type="range" min="0" max="12" value="0" /></label>
+      </section>
+      <section class="garage-tab-panel hidden" data-garage-panel="stance">
+        <p class="garage-panel-note">Hauteur de caisse, carrossage et déport recalculent les quatre points de contact du châssis.</p>
+        <label>Hauteur de caisse <output id="ride-height-out">0 MM</output><input id="ride-height" type="range" min="-35" max="35" step="1" value="0" /></label>
+        <label>Carrossage <output id="camber-out">0°</output><input id="camber-tune" type="range" min="-5" max="5" step=".1" value="0" /></label>
+        <label>Déport des roues <output id="offset-out">0 MM</output><input id="offset-tune" type="range" min="-35" max="35" step="1" value="0" /></label>
+      </section>
+      <section class="garage-tab-panel hidden" data-garage-panel="wheels">
+        <label>Design de jantes<select id="wheel-style"><option value="multi-spoke">Multi-rayons</option><option value="turbofan">Turbofan</option><option value="deep-dish">Deep dish</option></select></label>
+        <label>Finition des jantes<input id="rim-paint" type="color" value="#aeb8c2" /></label>
+        <div class="menu-card-note">Le style multi-rayons, turbofan ou deep dish est appliqué aux roues disponibles du modèle sélectionné.</div>
+      </section>
+      <section class="garage-tab-panel hidden" data-garage-panel="body">
+        <label>Peinture carrosserie<input id="garage-paint" type="color" value="#16b9c9" /></label>
+        <div class="garage-condition"><span>ÉTAT DU VÉHICULE</span><strong id="garage-condition-label">100%</strong></div>
+        <div class="garage-vehicle-actions">
+          <button id="garage-doors-toggle" class="secondary" disabled>OUVRIR PORTES</button>
+          <button id="garage-bonnet-toggle" class="secondary" disabled>OUVRIR CAPOT</button>
+          <button id="garage-boot-toggle" class="secondary" disabled>OUVRIR COFFRE</button>
+        </div>
+        <button id="garage-repair" class="secondary" disabled>RÉPARER LE VÉHICULE</button>
+      </section>
+      <button id="garage-save" class="primary">APPLIQUER LA CONFIGURATION</button>
     </div></div></div></section>
 
   <section id="map-dialog" class="dialog hidden"><div class="dialog-card"><header><div><small>SLIDE DISTRICT · EXPLORATION</small><h2>Carte de la ville</h2></div><button class="close" data-close="map-dialog">✕</button></header><p>Explore une zone réelle de Tokyo de 5,4 × 5,4 km. Les limites de la carte marquent la fin du quartier jouable.</p><div class="map-large"><canvas id="map-large-canvas" width="720" height="480"></canvas></div></div></section>

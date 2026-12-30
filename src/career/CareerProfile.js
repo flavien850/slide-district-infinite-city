@@ -2,7 +2,7 @@ const STORAGE_KEY = 'slide-district-career-v1';
 export const STARTING_CREDITS = 25000;
 
 export function createDefaultCareerProfile() {
-  return {version:2,credits:STARTING_CREDITS,sessions:0,totalScore:0,bestScore:0,bestCombo:1,totalDistance:0,lastReward:0,lastScore:0,lastCombo:1,lastDriftSeconds:0,lastRewardBreakdown:{score:0,combo:0,sectors:0,drift:0,time:0,mode:0,completion:0,total:0},selectedCar:'sports',ownedCars:['sports'],selectedMode:'freestyle',selectedTrack:'shinjuku-real'};
+  return {version:3,credits:STARTING_CREDITS,sessions:0,totalScore:0,bestScore:0,bestCombo:1,totalDistance:0,lastReward:0,lastScore:0,lastCombo:1,lastDriftSeconds:0,lastRewardBreakdown:{score:0,combo:0,sectors:0,drift:0,time:0,mode:0,completion:0,total:0},selectedCar:'sports',ownedCars:['sports'],selectedMode:'freestyle',selectedTrack:'shinjuku-real',performanceTier:'stock',ownedUpgrades:['stock'],stance:{rideHeight:0,camber:0,offset:0},wheelStyle:'multi-spoke',rimColor:'#aeb8c2'};
 }
 
 export function normalizeCareerProfile(value) {
@@ -13,7 +13,7 @@ export function normalizeCareerProfile(value) {
   if(!owned.includes('sports'))owned.unshift('sports');
   return {
     ...base,
-    version:2,
+    version:3,
     credits:number(value.credits,base.credits,0,999999999),
     sessions:Math.floor(number(value.sessions,0,0,1e7)),
     totalScore:number(value.totalScore,0),
@@ -29,6 +29,11 @@ export function normalizeCareerProfile(value) {
     selectedCar:typeof value.selectedCar==='string'&&owned.includes(value.selectedCar)?value.selectedCar:'sports',
     selectedMode:['freestyle','campaign','openworld','highway'].includes(value.selectedMode)?value.selectedMode:'freestyle',
     selectedTrack:typeof value.selectedTrack==='string'?value.selectedTrack:'shinjuku-real',
+    performanceTier:['stock','street','sport','racing','ultra'].includes(value.performanceTier)&&Array.isArray(value.ownedUpgrades)&&value.ownedUpgrades.includes(value.performanceTier)?value.performanceTier:'stock',
+    ownedUpgrades:Array.isArray(value.ownedUpgrades)?[...new Set(value.ownedUpgrades.filter(id=>['stock','street','sport','racing','ultra'].includes(id)))].concat(value.ownedUpgrades.includes('stock')?[]:['stock']):['stock'],
+    stance:(()=>{const v=value.stance&&typeof value.stance==='object'?value.stance:{};return {rideHeight:number(v.rideHeight,0,-40,40),camber:number(v.camber,0,-5,5),offset:number(v.offset,0,-35,35)};})(),
+    wheelStyle:['multi-spoke','turbofan','deep-dish'].includes(value.wheelStyle)?value.wheelStyle:'multi-spoke',
+    rimColor:typeof value.rimColor==='string'&&/^#[0-9a-f]{6}$/i.test(value.rimColor)?value.rimColor:'#aeb8c2',
   };
 }
 

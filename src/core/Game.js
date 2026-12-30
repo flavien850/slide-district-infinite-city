@@ -15,12 +15,25 @@ import { clamp, damp } from '../utils/math.js';
 const $ = (id) => document.getElementById(id);
 const KEY = { throttle:['KeyW','KeyZ','ArrowUp'], brake:['KeyS','ArrowDown'], left:['KeyA','KeyQ','ArrowLeft'], right:['KeyD','ArrowRight'], handbrake:['Space'] };
 
+const PERFORMANCE_TIERS = {
+  stock:{label:'Stock',price:0,power:1,grip:1,brakes:1,weight:0,suspension:1},
+  street:{label:'Street',price:4000,power:1.05,grip:1.025,brakes:1.04,weight:.006,suspension:1.02},
+  sport:{label:'Sport',price:8500,power:1.11,grip:1.065,brakes:1.09,weight:.018,suspension:1.05},
+  racing:{label:'Racing',price:16000,power:1.2,grip:1.13,brakes:1.18,weight:.04,suspension:1.1},
+  ultra:{label:'Ultra',price:28000,power:1.31,grip:1.21,brakes:1.31,weight:.07,suspension:1.16},
+};
+
+
 export class Game {
   constructor(diagnostics = loadDiagnostics) {
     this.diagnostics = diagnostics;
     this.canvas=$('game');this.renderer=null;this.world=null;this.car=null;this.effects=null;this.garagePreview=null;
     this.state=null;this.input={throttle:0,brake:0,steer:0,handbrake:0};this.keys=new Set();this.invertSteering=true;
     this.profile=loadCareerProfile();
+    this.performanceTier=this.profile.performanceTier??'stock';
+    this.stance={...(this.profile.stance??{rideHeight:0,camber:0,offset:0})};
+    this.wheelStyle=this.profile.wheelStyle??'multi-spoke';
+    this.rimColor=this.profile.rimColor??'#aeb8c2';
     this.city='tokyo';this.mode='freestyle';this.track=this.profile.selectedTrack||'shinjuku-real';this.weatherMode='auto';this.weather='dry';this.timeMode='cycle';this.time=15.4;this.headlights=false;
     this.gearboxMode=this.profile.gearbox||'auto';this.cameraMode=0;this.traffic=null;this.sessionStartedAt=0;this.sessionPaid=false;
     this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.bestCombo=1;
@@ -53,7 +66,8 @@ export class Game {
       this.diagnostics.start('vehicle-physics','Physique automobile','Initialisation de la simulation à quatre roues.');
       const initialCarId=CAR_CATALOG[this.profile.selectedCar]&&this.profile.ownedCars.includes(this.profile.selectedCar)?this.profile.selectedCar:'sports';
       const initialSpec=CAR_CATALOG[initialCarId];
-      this.state=createVehicleState({mass:initialSpec.mass,maxPower:initialSpec.power,maxTorque:initialSpec.torque,drive:initialSpec.drive,wheelbase:initialSpec.wheelbase,track:initialSpec.track,gearboxMode:this.gearboxMode});this.state.x=0;this.state.z=-8;this.state.yaw=0;
+      const initialTier=PERFORMANCE_TIERS[this.performanceTier]??PERFORMANCE_TIERS.stock;
+      this.state=createVehicleState({mass:initialSpec.mass*(1-initialTier.weight),maxPower:initialSpec.power*initialTier.power,maxTorque:initialSpec.torque*initialTier.power,drive:initialSpec.drive,wheelbase:initialSpec.wheelbase,track:initialSpec.track,tyreGrip:1.08*initialTier.grip,brakeTorque:3600*initialTier.brakes,suspensionRate:34000*initialTier.suspension,gearboxMode:this.gearboxMode});this.state.x=0;this.state.z=-8;this.state.yaw=0;
       this.diagnostics.done('vehicle-physics','Physique automobile','Moteur physique et état des quatre roues initialisés.');
 
       this.diagnostics.start('player-vehicle','Voiture du joueur','Création immédiate de la voiture de secours. Le GLB détaillé se charge en parallèle.');
@@ -122,6 +136,14 @@ export class Game {
     if($('paint-select'))$('paint-select').value=this.paint;
     if($('garage-paint'))$('garage-paint').value=this.paint;
     if($('gearbox-select'))$('gearbox-select').value=this.gearboxMode;
+    if($('performance-tier'))$('performance-tier').value=this.performanceTier;
+    if($('ride-height'))$('ride-height').value=String(this.stance.rideHeight);
+    if($('camber-tune'))$('camber-tune').value=String(this.stance.camber);
+    if($('offset-tune'))$('offset-tune').value=String(this.stance.offset);
+    if($('wheel-style'))$('wheel-style').value=this.wheelStyle;
+    if($('rim-paint'))$('rim-paint').value=this.rimColor;
+    if($('garage-paint'))$('garage-paint').value=this.paint;
+    this.updateGarageOutputs();this.updatePerformanceTierUI();this.setGarageTab('performance');
     if($('mode-select'))$('mode-select').value=this.profile.selectedMode??'freestyle';
     if($('track-select'))$('track-select').value=this.profile.selectedTrack??'shinjuku-real';
     this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();
@@ -148,6 +170,30 @@ export class Game {
     on('back-menu','click',()=>{this.finishSession();this.hideDialog('pause');this.traffic?.dispose();this.traffic=null;this.keys.clear();this.touchControls.clear();this.input={throttle:0,brake:0,reverse:0,steer:0,handbrake:0};this.accumulator=0;$('campaign-progress')?.classList.add('hidden');$('hud').classList.add('hidden');$('main-menu').classList.remove('hidden');this.paused=true;this.started=false;this.setMenuTab('race');});
     on('lights-toggle','click',()=>this.toggleLights());on('camera-toggle','click',()=>this.cycleCamera());
     on('garage-save','click',()=>this.saveGarage());on('garage-repair','click',()=>this.repairCar());
+    on('garage-performance-buy','click',()=>this.buyPerformanceTier($('performance-tier')?.value??this.performanceTier));
+    on('performance-tier','change',(e)=>this.updatePerformanceTierUI(e.target.value));
+    document.querySelectorAll('[data-garage-tab]').forEach((button)=>{
+      const action=()=>this.setGarageTab(button.dataset.garageTab);
+      button.addEventListener('click',action);this.eventHandlers.push(()=>button.removeEventListener('click',action));
+    });
+    for(const [id,key,output,unit] of [
+      ['ride-height','rideHeight','ride-height-out','MM'],
+      ['camber-tune','camber','camber-out','°'],
+      ['offset-tune','offset','offset-out','MM'],
+    ])on(id,'input',(event)=>{
+      this.stance[key]=Number(event.target.value)||0;
+      const label=$(output);if(label)label.textContent=this.stance[key]+unit;
+      this.car?.setStance(this.stance);this.syncCarGeometryToPhysics();
+      this.profile.stance={...this.stance};saveCareerProfile(this.profile);
+    });
+    on('wheel-style','change',(event)=>{
+      this.wheelStyle=event.target.value;this.car?.setWheelStyle(this.wheelStyle);
+      this.profile.wheelStyle=this.wheelStyle;saveCareerProfile(this.profile);
+    });
+    on('rim-paint','input',(event)=>{
+      this.rimColor=event.target.value;this.car?.setWheelColor(this.rimColor);
+      this.profile.rimColor=this.rimColor;saveCareerProfile(this.profile);
+    });
     on('garage-doors-toggle','click',()=>this.toggleGaragePanel('doors'));on('garage-bonnet-toggle','click',()=>this.toggleGaragePanel('bonnet'));on('garage-boot-toggle','click',()=>this.toggleGaragePanel('boot'));
     on('diagnostics-open-menu','click',()=>this.diagnostics.showPanel(true));on('diagnostics-open-hud','click',()=>this.diagnostics.showPanel(true));
     on('diagnostics-close','click',()=>this.diagnostics.showPanel(false));on('diagnostics-export','click',()=>this.diagnostics.export());on('diagnostics-retry','click',()=>window.location.reload());
@@ -557,9 +603,12 @@ export class Game {
     this.garagePreview?.setVehicle(next);
     this.damageState=createDamageState();this.lastDamageSequence=0;
     const oldState=this.state;
-    this.state=createVehicleState({mass:spec.mass*(1-this.config.weight),maxPower:spec.power*this.config.power,maxTorque:spec.torque*this.config.power,drive:spec.drive,wheelbase:spec.wheelbase,track:spec.track,tyreGrip:1.08*this.config.grip,differentialLock:this.config.diff,gearboxMode:this.gearboxMode});
+    const tier=PERFORMANCE_TIERS[this.performanceTier]??PERFORMANCE_TIERS.stock;
+    this.state=createVehicleState({mass:spec.mass*(1-Math.min(.20,this.config.weight+tier.weight)),maxPower:spec.power*tier.power*this.config.power,maxTorque:spec.torque*tier.power*this.config.power,drive:spec.drive,wheelbase:spec.wheelbase,track:spec.track,tyreGrip:1.08*tier.grip*this.config.grip,brakeTorque:3600*tier.brakes*this.config.brakes,suspensionRate:34000*(.75+this.config.susp*.55)*tier.suspension,differentialLock:this.config.diff,gearboxMode:this.gearboxMode});
     if(oldState){this.state.x=oldState.x;this.state.z=oldState.z;this.state.yaw=oldState.yaw;this.state.vx=oldState.vx;this.state.vz=oldState.vz;}
     this.syncDamageToPhysics();
+    this.syncCarGeometryToPhysics(next);
+    next.setStance(this.stance);next.setWheelStyle(this.wheelStyle);next.setWheelColor(this.rimColor);
     this.syncCarGeometryToPhysics(next);
     this.state.gearboxMode=this.gearboxMode;
     this.updateGaragePanelControls();
@@ -571,14 +620,81 @@ export class Game {
     return next;
   }
 
-  saveGarage() {
+  setGarageTab(name) {
+    const valid=['performance','stance','wheels','body'];
+    const active=valid.includes(name)?name:'performance';
+    document.querySelectorAll('[data-garage-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.garagePanel!==active));
+    document.querySelectorAll('[data-garage-tab]').forEach(button=>button.classList.toggle('is-active',button.dataset.garageTab===active));
+  }
+
+  updateGarageOutputs() {
+    const values=[
+      ['ride-height-out',this.stance.rideHeight,'MM'],
+      ['camber-out',this.stance.camber,'°'],
+      ['offset-out',this.stance.offset,'MM'],
+      ['power-out',Math.round(this.config.power*100),'%'],
+      ['grip-out',Math.round(this.config.grip*100),'%'],
+      ['diff-out',Math.round(this.config.diff*100),'%'],
+      ['susp-out',Math.round(this.config.susp*100),'%'],
+      ['brake-out',Math.round(this.config.brakes*100),'%'],
+      ['weight-out',Math.round(this.config.weight*100),'%'],
+    ];
+    values.forEach(([id,value,unit])=>{const el=$(id);if(el)el.textContent=String(value)+unit;});
+  }
+
+  updatePerformanceTierUI(nextTier=this.performanceTier) {
+    const tier=PERFORMANCE_TIERS[nextTier]??PERFORMANCE_TIERS.stock;
+    const owned=this.profile.ownedUpgrades?.includes(nextTier)??(nextTier==='stock');
+    const button=$('garage-performance-buy');
+    if(button){
+      button.disabled=!owned&&(this.profile.credits??0)<tier.price;
+      button.textContent=owned?(this.performanceTier===nextTier?'PIÈCES INSTALLÉES':'ÉQUIPER LE KIT'):'ACHETER · '+tier.price.toLocaleString('fr-FR')+' CR';
+    }
+    const label=$('performance-tier-price');
+    if(label)label.textContent=owned?'KIT ACQUIS':tier.price.toLocaleString('fr-FR')+' CR';
+    const balance=$('garage-credit-balance');
+    if(balance)balance.textContent=(this.profile.credits??0).toLocaleString('fr-FR')+' CR';
+  }
+
+  buyPerformanceTier(id) {
+    const tier=PERFORMANCE_TIERS[id];
+    if(!tier)return false;
+    const owned=this.profile.ownedUpgrades?.includes(id)??(id==='stock');
+    if(!owned){
+      if((this.profile.credits??0)<tier.price){this.toast('Crédits insuffisants · '+tier.price.toLocaleString('fr-FR')+' CR requis');return false;}
+      this.profile.credits-=tier.price;
+      this.profile.ownedUpgrades=[...(this.profile.ownedUpgrades??['stock']),id];
+      this.toast('KIT '+tier.label.toUpperCase()+' ACHETÉ');
+    }else if(this.performanceTier!==id){
+      this.toast('KIT '+tier.label.toUpperCase()+' ÉQUIPÉ');
+    }
+    this.performanceTier=id;
+    this.profile.performanceTier=id;
+    this.updateCareerUI();
+    this.updatePerformanceTierUI(id);
+    saveCareerProfile(this.profile);
+    this.saveGarage({close:false,quiet:true});
+    return true;
+  }
+
+  saveGarage({close=true,quiet=false}={}) {
     if(!this.state)return;
     const spec=CAR_CATALOG[this.car.id];
-    this.state.maxPower=spec.power*this.config.power;this.state.maxTorque=spec.torque*this.config.power;
-    this.state.tyreGrip=1.08*this.config.grip;this.state.differentialLock=this.config.diff;
-    this.state.brakeTorque=3600*this.config.brakes;this.state.mass=spec.mass*(1-this.config.weight);
-    this.state.suspensionRate=34000*(.75+this.config.susp*.55);
-    this.car.setColor(this.paint);this.hideDialog('garage');this.toast('Réglages appliqués · pneus et moteur recalibrés');
+    const tier=PERFORMANCE_TIERS[this.performanceTier]??PERFORMANCE_TIERS.stock;
+    this.state.maxPower=spec.power*tier.power*this.config.power;
+    this.state.maxTorque=spec.torque*tier.power*this.config.power;
+    this.state.tyreGrip=1.08*tier.grip*this.config.grip;this.state.differentialLock=this.config.diff;
+    this.state.brakeTorque=3600*tier.brakes*this.config.brakes;
+    this.state.mass=spec.mass*(1-Math.min(.20,this.config.weight+tier.weight));
+    this.state.suspensionRate=34000*(.75+this.config.susp*.55)*tier.suspension;
+    this.car.setColor(this.paint);
+    this.car.setStance(this.stance);this.car.setWheelStyle(this.wheelStyle);this.car.setWheelColor(this.rimColor);
+    this.syncCarGeometryToPhysics();
+    this.profile.performanceTier=this.performanceTier;this.profile.stance={...this.stance};
+    this.profile.wheelStyle=this.wheelStyle;this.profile.rimColor=this.rimColor;this.profile.paint=this.paint;
+    saveCareerProfile(this.profile);this.updateCareerUI();
+    if(close)this.hideDialog('garage');
+    if(!quiet)this.toast('CONFIGURATION APPLIQUÉE · '+tier.label.toUpperCase());
   }
 
   syncDamageToPhysics(){

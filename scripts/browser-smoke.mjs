@@ -56,7 +56,15 @@ async function screenshot(name, quality = 32) {
 }
 
 async function returnToRaceMenu() {
-  await page.locator('#pause-open').click();
+  await page.waitForTimeout(700);
+  const pauseTarget = await page.locator('#pause-open').evaluate((button) => {
+    const rect = button.getBoundingClientRect();
+    const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return { topmost: target === button || button.contains(target), visible: rect.width > 0 && rect.height > 0 };
+  });
+  if (!pauseTarget.topmost || !pauseTarget.visible) throw new Error('Le bouton Pause est masqué ou recouvert : ' + JSON.stringify(pauseTarget));
+  await page.locator('#pause-open').click({ timeout: 15000 });
+  await page.waitForFunction(() => !document.querySelector('#pause')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('#back-menu').click();
   await page.waitForFunction(() => !document.querySelector('#main-menu')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('[data-menu-tab="race"]').click();
@@ -348,13 +356,22 @@ try {
   await page.locator('#start-game').click();
   await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.mode === 'campaign' && window.slideDistrict?.track === 'paris-ring' && Boolean(window.slideDistrict?.world?.ready), null, { timeout: 15000 });
   await page.waitForFunction(() => (window.slideDistrict?.world?.trackCheckpoints?.length ?? 0) >= 5, null, { timeout: 10000 });
-  const circuit = await page.evaluate(() => ({
-    mode: window.slideDistrict.mode, track: window.slideDistrict.track,
-    city: window.slideDistrict.city, checkpoints: window.slideDistrict.world.trackCheckpoints.length,
-    worldReady: window.slideDistrict.world.ready,
-  }));
+  const circuit = await page.evaluate(() => {
+    const game = window.slideDistrict;
+    const spawn = game.world.spawnPoint;
+    const blockingBuildings = game.world.colliders.filter((collider) =>
+      collider.type === 'building'
+      && spawn.x >= collider.minX && spawn.x <= collider.maxX
+      && spawn.z >= collider.minZ && spawn.z <= collider.maxZ
+    ).length;
+    return {
+      mode: game.mode, track: game.track, city: game.city,
+      checkpoints: game.world.trackCheckpoints.length, worldReady: game.world.ready,
+      spawn, blockingBuildings, cameraMode: game.cameraMode,
+    };
+  });
   report.track = safeJSON(circuit);
-  if (circuit.mode !== 'campaign' || circuit.track !== 'paris-ring' || circuit.checkpoints < 5 || !circuit.worldReady) {
+  if (circuit.mode !== 'campaign' || circuit.track !== 'paris-ring' || circuit.checkpoints < 5 || !circuit.worldReady || circuit.blockingBuildings > 0 || circuit.cameraMode !== 0) {
     throw new Error('Le circuit sélectionné ne s’est pas initialisé : ' + JSON.stringify(circuit));
   }
   report.journeys.push({ name: 'Campagne · Paris Ring', status: 'passed', observed: 'Circuit procédural chargé avec '+circuit.checkpoints+' portiques de secteur.' });

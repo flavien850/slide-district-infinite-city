@@ -247,8 +247,9 @@ export class GameRenderer {
     const sky = new THREE.Color().setRGB(0.018 + day * 0.25 + dusk * 0.18, 0.030 + day * 0.38 + dusk * 0.08, 0.065 + day * 0.46 - dusk * 0.02);
     this.scene.background.copy(sky);
     this.scene.fog.color.copy(sky);
-    // Keep architectural silhouettes readable beyond the next intersection.
-    this.scene.fog.density = 0.00011 + night * 0.00010 + wet * 0.00006;
+    // More restrained daylight preserves road texture and vehicle paint under
+    // both PLATEAU's aerial tiles and the procedural PBR city materials.
+    this.scene.fog.density = 0.00008 + night * 0.00007 + wet * 0.00004;
     const solarPhase = ((time - 6) / 12) * Math.PI;
     const sunElevation = Math.sin(solarPhase);
     const sunPhi = Math.acos(THREE.MathUtils.clamp(sunElevation, -0.98, 0.98));
@@ -256,19 +257,19 @@ export class GameRenderer {
     this.skySunPosition.setFromSphericalCoords(1, sunPhi, sunTheta);
     const skyUniforms = this.sky.material.uniforms;
     skyUniforms.sunPosition.value.copy(this.skySunPosition);
-    skyUniforms.turbidity.value = 1.8 + wet * 1.6 + dusk * 0.8;
-    skyUniforms.rayleigh.value = 1.7 + day * 0.7;
-    skyUniforms.mieCoefficient.value = 0.0035 + wet * 0.0015 + dusk * 0.0006;
+    skyUniforms.turbidity.value = 2.0 + wet * 1.4 + dusk * 0.6;
+    skyUniforms.rayleigh.value = 1.35 + day * 0.35;
+    skyUniforms.mieCoefficient.value = 0.0025 + wet * 0.0012 + dusk * 0.0005;
     skyUniforms.mieDirectionalG.value = 0.78;
     this.sky.position.copy(this.camera.position);
-    this.sun.intensity = 0.04 + day * 1.85 + dusk * 0.48;
+    this.sun.intensity = 0.03 + day * 1.25 + dusk * 0.36;
     this.sun.color.setRGB(1, 0.84 + day * 0.10, 0.72 + day * 0.18);
     this.sun.position.copy(this.skySunPosition).multiplyScalar(180);
-    this.hemi.intensity = 0.10 + day * 0.82;
+    this.hemi.intensity = 0.08 + day * 0.55;
     this.hemi.color.set(0x9acfff); this.hemi.groundColor.set(0x282b33);
-    this.fill.intensity = 0.08 + night * 0.18;
-    this.renderer.toneMappingExposure = 0.62 + day * 0.24 + dusk * 0.07 - wet * 0.025;
-    this.scene.environmentIntensity = 0.48 + day * 0.18 + night * 0.20 + wet * 0.12;
+    this.fill.intensity = 0.05 + night * 0.12;
+    this.renderer.toneMappingExposure = 0.48 + day * 0.18 + dusk * 0.04 - wet * 0.02;
+    this.scene.environmentIntensity = 0.30 + day * 0.12 + night * 0.14 + wet * 0.08;
     if (this.gradePass) {
       this.gradePass.uniforms.amount.value = night * 0.58 + dusk * 0.34 + wet * 0.14;
       this.gradePass.uniforms.wetness.value = wet;

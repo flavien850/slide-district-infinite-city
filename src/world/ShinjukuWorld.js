@@ -529,6 +529,17 @@ export class ShinjukuWorld {
   findNearestRoad() {
     const roads = this.layers.get('roads')?.tiles;
     if (!roads || this.loadedModels.roads < 1) return null;
+    const isRoadAt = (x, z) => {
+      this.raycaster.set(
+        new THREE.Vector3(x, 280, z),
+        new THREE.Vector3(0, -1, 0),
+      );
+      this.raycaster.near = 0;
+      this.raycaster.far = 520;
+      this.intersections.length = 0;
+      roads.raycast(this.raycaster, this.intersections);
+      return this.intersections.some((item) => Number.isFinite(item.point?.y));
+    };
     const candidates = [{ x: 0, z: 0 }];
     for (let radius = 18; radius <= 270; radius += 18) {
       const steps = Math.max(12, Math.round(radius / 6));
@@ -538,6 +549,16 @@ export class ShinjukuWorld {
       }
     }
     for (const candidate of candidates) {
+      if (!isRoadAt(candidate.x, candidate.z)) continue;
+
+      // Sample the road in both axes so the car and chase camera start along
+      // the nearest street instead of pointing into a façade by default.
+      const probe = 15;
+      const eastWest = Number(isRoadAt(candidate.x - probe, candidate.z))
+        + Number(isRoadAt(candidate.x + probe, candidate.z));
+      const northSouth = Number(isRoadAt(candidate.x, candidate.z - probe))
+        + Number(isRoadAt(candidate.x, candidate.z + probe));
+      const yaw = eastWest > northSouth ? Math.PI / 2 : 0;
       this.raycaster.set(
         new THREE.Vector3(candidate.x, 280, candidate.z),
         new THREE.Vector3(0, -1, 0),
@@ -547,7 +568,7 @@ export class ShinjukuWorld {
       this.intersections.length = 0;
       roads.raycast(this.raycaster, this.intersections);
       const hit = this.intersections.find((item) => Number.isFinite(item.point?.y));
-      if (hit) return { x: candidate.x, z: candidate.z, y: hit.point.y, yaw: 0 };
+      if (hit) return { x: candidate.x, z: candidate.z, y: hit.point.y, yaw };
     }
     return null;
   }

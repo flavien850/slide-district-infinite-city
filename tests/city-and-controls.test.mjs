@@ -222,3 +222,19 @@ test('la sensation de vitesse augmente progressivement sans masquer le centre du
   assert.ok(game.includes('clamp((kmh-75)/210,0,.34)'));
   assert.ok(game.includes('const targetFov=67+speedFactor*15'));
 });
+
+
+test('le secteur central d’un circuit reste dégagé pour la piste, la grille et les portiques', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes("const circuitCore = this.mode === 'circuit' && gx === 0 && gz === 0"));
+  assert.ok(world.includes('if (!circuitCore) {'));
+  assert.ok(world.includes('this.addTrackDetails(props);'));
+  assert.ok(world.includes('Keep the central racing sector free of buildings'));
+});
+
+test('la position de départ réelle de Shinjuku choisit le sens de la rue', async () => {
+  const world = await read('src/world/ShinjukuWorld.js');
+  assert.ok(world.includes('const eastWest = Number(isRoadAt(candidate.x - probe, candidate.z))'));
+  assert.ok(world.includes('const northSouth = Number(isRoadAt(candidate.x, candidate.z - probe))'));
+  assert.ok(world.includes('const yaw = eastWest > northSouth ? Math.PI / 2 : 0;'));
+});

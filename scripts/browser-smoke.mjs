@@ -320,7 +320,20 @@ try {
   await page.locator('[data-menu-tab="race"]').click();
   await page.locator('#mode-select').selectOption('openworld');
   await page.locator('#start-game').click();
-  await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.mode === 'openworld' && Boolean(window.slideDistrict?.traffic), null, { timeout: 15000 });
+  await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.mode === 'openworld' && Boolean(window.slideDistrict?.traffic), null, { timeout: 7000 }).catch(async () => {
+    const state = await page.evaluate(() => {
+      const game = window.slideDistrict;
+      return {
+        started: game?.started, mode: game?.mode, city: game?.city, track: game?.track,
+        trafficPresent: Boolean(game?.traffic), trafficDisposed: game?.traffic?.disposed ?? null,
+        trafficCars: game?.traffic?.cars?.length ?? null, trafficMax: game?.traffic?.max ?? null,
+        worldMode: game?.world?.mode ?? null, ready: game?.world?.ready ?? null,
+        startError: [...(game?.diagnostics?.entries?.values?.() ?? [])].find(entry => entry.id === 'start-sequence')?.detail ?? null,
+      };
+    });
+    report.openWorldFailure = safeJSON(state);
+    throw new Error('Le mode Open World n’a pas attaché son trafic : ' + JSON.stringify(state));
+  });
   report.journeys.push({ name: 'Open World · trafic IA', status: 'passed', observed: 'Ville procédurale et système de trafic attaché.' });
 
   if (pageErrors.length) throw new Error('Erreurs JavaScript non gérées : ' + pageErrors.join(' | '));
@@ -336,9 +349,17 @@ try {
         const game = window.slideDistrict;
         return game ? {
           started: game.started,
+          mode: game.mode,
+          city: game.city,
+          track: game.track,
           paused: game.paused,
           running: game.running,
           loadingStart: game.loadingStart,
+          trafficPresent: Boolean(game.traffic),
+          trafficDisposed: game.traffic?.disposed ?? null,
+          trafficCars: game.traffic?.cars?.length ?? null,
+          trafficMax: game.traffic?.max ?? null,
+          worldMode: game.world?.mode ?? null,
           input: game.input,
           keys: [...(game.keys ?? [])],
           state: game.state ? {

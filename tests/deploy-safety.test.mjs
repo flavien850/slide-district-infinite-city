@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('la publication suit le build et précède le contrôle Chromium post-déploiement', () => {
+test('la publication suit le build et précède le contrôle Chromium post-déploiement', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
   const build = workflow.indexOf('      - name: Build optimized website');
   const publish = workflow.indexOf('      - name: Publish compiled website to gh-pages');
   const pages = workflow.indexOf('      - name: Enable GitHub Pages on the published branch');

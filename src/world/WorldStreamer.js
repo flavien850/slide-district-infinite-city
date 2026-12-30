@@ -25,7 +25,7 @@ export const TRACKS = {
   'port-drift': { label: 'TOKYO PORT · CONTAINER YARD', code: 'JPN / BAY', city: 'port', closed: true, start: [-104,-90], startYaw: 1.48, points: [[-104,-90],[-48,-100],[15,-96],[102,-75],[110,-22],[68,-8],[40,36],[103,75],[66,108],[-18,100],[-105,65],[-93,8],[-44,-15],[-104,-46]] },
   'airport-loop': { label: 'AIRPORT LOOP · NIGHT RUNWAY', code: 'USA / LAX', city: 'la', closed: true, start: [-108,-76], startYaw: 1.28, points: [[-108,-76],[20,-105],[103,-80],[110,-14],[78,8],[110,74],[70,105],[-60,104],[-110,65],[-100,10],[-45,-8]] },
   'mountain-pass': { label: 'MOUNTAIN PASS · HAIRPIN DESCENT', code: 'ALP / MPN', city: 'alps', closed: false, start: [-90,-112], startYaw: .48, points: [[-90,-112],[-110,-84],[-82,-55],[-32,-35],[18,-12],[65,8],[95,38],[76,68],[28,92],[-20,112]] },
-  'ebisu-east': { label: 'EBISU EAST · TECHNICAL DRIFT PARK', code: 'JPN / EBS', city: 'tokyo', closed: true, start: [-96,-64], startYaw: 1.36, points: [[-96,-64],[-52,-98],[8,-104],[78,-88],[104,-38],[88,18],[42,72],[-18,100],[-82,78],[-106,28],[-70,-10],[-24,-32],[22,-18],[56,20],[28,48],[-26,40],[-62,8],[-46,-34]] },
+  'ebisu-east': { label: 'EBISU EAST · TECHNICAL DRIFT PARK', code: 'JPN / EBS', city: 'forest', closed: true, start: [-195.84,-130.56], startYaw: 1.36, layoutScale: 2.04, halfWidth: 7.2, points: [[-96,-64],[-52,-98],[8,-104],[78,-88],[104,-38],[88,18],[42,72],[-18,100],[-82,78],[-106,28],[-70,-10],[-24,-32],[22,-18],[56,20],[28,48],[-26,40],[-62,8],[-46,-34]] },
   'hakone-touge': { label: 'HAKONE TOUGE · MOUNTAIN DRIFT', code: 'JPN / HKN', city: 'alps', closed: false, start: [-100,-108], startYaw: .35, points: [[-100,-108],[-108,-78],[-78,-56],[-38,-68],[-2,-42],[35,-54],[72,-20],[105,-5],[92,28],[52,12],[12,42],[-24,32],[-56,62],[-95,83],[-110,108]] },
   'akina-pass': { label: 'AKINA PASS · FIVE HAIRPINS', code: 'JPN / AKN', city: 'alps', closed: false, start: [-104,-104], startYaw: .55, points: [[-104,-104],[-82,-80],[-40,-92],[-4,-66],[28,-78],[60,-48],[96,-58],[108,-22],[70,-8],[36,12],[4,2],[-28,28],[-58,18],[-90,48],[-108,84],[-74,106],[-34,94],[4,112]] },
   'osaka-docklands': { label: 'OSAKA DOCKLANDS · CONTAINER CIRCUIT', code: 'JPN / OSA', city: 'port', closed: true, start: [-108,-86], startYaw: 1.57, points: [[-108,-86],[-50,-108],[24,-106],[102,-82],[108,-22],[82,4],[108,76],[58,108],[-20,104],[-100,74],[-108,10],[-62,-20],[-16,-4],[38,-20],[62,30],[20,52],[-38,42],[-74,12]] },
@@ -34,7 +34,7 @@ export const TRACKS = {
   'alpine-sprint': { label: 'ALPINE SPRINT · VALLEY CIRCUIT', code: 'ALP / ASP', city: 'alps', closed: true, start: [-98,-84], startYaw: 1.25, points: [[-98,-84],[-48,-108],[14,-104],[74,-84],[106,-28],[92,38],[46,98],[-18,106],[-78,78],[-108,22],[-86,-28],[-34,-52],[16,-26],[44,12],[12,46],[-40,40],[-72,2]] },
   'fuji-touge-xl': { label: 'FUJI TOUGE XL · MOUNTAIN DESCENT', code: 'JPN / FJX', city: 'alps', closed: false, start: [-236,-214], startYaw: 0.68, points: [[-236,-214],[-192,-158],[-214,-112],[-162,-76],[-121,-104],[-82,-56],[-35,-21],[24,4],[76,19],[126,58],[175,104],[214,162],[174,202],[120,172],[66,187],[18,151],[-24,177],[-78,151],[-134,126],[-184,78],[-220,28]] },
   'harbor-grand-prix': { label: 'YOKOHAMA HARBOR · GRAND PRIX', code: 'JPN / YHG', city: 'port', closed: true, start: [-222,-138], startYaw: 2.42, points: [[-222,-138],[-154,-214],[-42,-226],[92,-210],[194,-154],[224,-48],[181,54],[212,157],[112,222],[-28,205],[-164,174],[-224,82],[-172,2],[-98,-28],[-67,48],[12,75],[85,27],[154,73],[129,136],[42,151],[-49,124],[-101,63],[-155,29],[-222,-20]] },
-  'forest-endurance': { label: 'FOREST RIDGE · ENDURANCE LOOP', code: 'FRA / FRX', city: 'forest', closed: true, start: [-230,-184], startYaw: 1.12, points: [[-230,-184],[-142,-228],[-28,-220],[94,-206],[205,-142],[226,-38],[182,74],[216,180],[116,228],[-8,218],[-126,188],[-222,108],[-208,-8],[-142,-76],[-54,-52],[24,-87],[106,-36],[168,36],[118,112],[21,147],[-88,124],[-172,52],[-184,-66],[-230,-184]] },
+  'forest-endurance': { label: 'FOREST RIDGE · ENDURANCE LOOP', code: 'FRA / FRX', city: 'forest', closed: true, start: [-230,-184], startYaw: 1.12, points: [[-230,-184],[-142,-228],[-28,-220],[94,-206],[205,-142],[226,-38],[182,74],[216,180],[116,228],[-8,218],[-126,188],[-222,108],[-208,-8],[-142,-76],[-54,-52],[24,-87],[106,-36],[168,36],[118,112],[21,147],[-88,124],[-172,52],[-184,-66]] },
   // Real-world-inspired layouts: adapted for the game's scale, not survey-accurate replicas.
   'tsukuba-circuit': { label: 'TSUKUBA CIRCUIT · TECHNICAL DRIFT', code: 'JPN / TSK', city: 'tokyo', closed: true, start: [-48,-32], startYaw: 1.38, halfWidth: 6.4, points: [[-48,-32],[-22,-46],[14,-46],[38,-32],[46,-8],[28,4],[8,4],[4,24],[32,36],[16,49],[-16,44],[-44,26],[-48,1],[-28,-12],[-2,-4],[8,15],[-14,12],[-34,-4]] },
   'fuji-speedway': { label: 'FUJI SPEEDWAY · GRAND PRIX', code: 'JPN / FSW', city: 'tokyo', closed: true, start: [-236,-130], startYaw: 1.05, layoutScale: 1.1, halfWidth: 7.8, points: [[-236,-130],[-152,-194],[-30,-205],[84,-182],[180,-120],[214,-34],[186,58],[112,122],[22,136],[-64,112],[-144,76],[-202,24],[-216,-54],[-152,-92],[-72,-70],[8,-82],[84,-42],[104,22],[48,70],[-30,68],[-100,28],[-152,-12]] },
@@ -72,7 +72,7 @@ export class WorldStreamer {
   constructor(scene, { city = 'tokyo', mode = 'free', track = 'tokyo-expressway', quality, weather = 'dry', diagnostics = loadDiagnostics } = {}) {
     this.scene = scene;
     this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.track = track; this.profile = quality; this.weather = weather;
-    this.chunks = new Map(); this.colliders = []; this.trackColliders = []; this.trackGroup = null; this.trackLayoutBuilt = false; this.lastCenter = null; this.lastRadius = null; this.disposed = false; this.ready = false; this.trackCheckpoints = []; this.trackCurve = null;
+    this.chunks = new Map(); this.colliders = []; this.trackColliders = []; this.trackGroup = null; this.trackLayoutBuilt = false; this.trackCorridorChunks = new Set(); this.lastCenter = null; this.lastRadius = null; this.disposed = false; this.ready = false; this.trackCheckpoints = []; this.trackCurve = null;
     this.lastWeatherApplied = null; this.lastNightFactor = -1; this.environmentClock = 0; this.chunkProcessClock = 0;
     this.makeMaterials();
     this.buildSharedGeometries();
@@ -328,6 +328,8 @@ export class WorldStreamer {
     if (this.disposed) throw new Error('La ville a été détruite avant la fin du chargement.');
     const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
     this.lastCenter = { x: cx, z: cz };
+    // Reserve the complete racing corridor before procedural city chunks are created.
+    if (this.mode === 'circuit' && !this.trackLayoutBuilt) this.addCircuitLayout(null);
     // Open World only needs its current city sector to become playable.
     // Once the session is live, updateAround expands the city ring progressively.
     // Circuits need the central (0,0) sector as well as the spawn sector for the
@@ -360,12 +362,12 @@ export class WorldStreamer {
       const m = new THREE.Mesh(geo, mat); m.position.set(...pos); if (scale) m.scale.set(...scale); m.castShadow = cast; m.receiveShadow = receive; group.add(m); return m;
     };
     const alpine = this.city === 'alps';
-    // The central 120 m sector is the actual racing surface for every circuit.
-    // Keep an ordinary city intersection and its street clutter off that surface.
-    const circuitCore = this.mode === 'circuit' && gx === 0 && gz === 0;
+    const ruralCircuit = this.mode === 'circuit' && ['alps', 'forest', 'desert'].includes(this.city);
+    // Every streamed chunk intersecting the track corridor stays clear of city props.
+    const circuitCore = this.mode === 'circuit' && this.trackCorridorChunks.has(this.chunkKey(gx, gz));
     if (alpine) {
       if (this.mode !== 'circuit') this.addAlpineRoad(props);
-    } else if (!circuitCore) {
+    } else if (!circuitCore && !ruralCircuit) {
       const roadScale = this.city === 'port' ? 1.34 : this.city === 'la' ? 1.5 : this.city === 'paris' ? 1.16 : 1.0;
       const roadHalfWidth = 11 * roadScale;
       const asphaltMaterial = Math.abs(gx * 17 + gz * 13) % 4 === 0 ? this.materials.asphaltAlt : this.materials.asphalt;
@@ -444,16 +446,18 @@ export class WorldStreamer {
     // Keep the central racing sector free of buildings, cafés, trees, parked cars,
     // street lamps and traffic props; they otherwise overlap the racing line and gates.
     if (!circuitCore) {
-      // Four substantial building footprints per sector. Architecture is procedural but uses real PBR maps.
-      if (!alpine) this.addRoadSurfaceDetails(props, rnd);
+      // Keep rural scenery (cabins, rocks and forest) separate from city street dressing.
+      if (!alpine && !ruralCircuit) this.addRoadSurfaceDetails(props, rnd);
       this.addBuildings(props, rnd);
-      this.addDistrictArchitecture(props);
-      this.addCityLandmarks(props, rnd);
-      this.addStreetFurniture(props, rnd);
-      if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addConstruction(props, rnd);
-      if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addParkedCars(props, rnd);
-      if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addTrafficSignals(props);
-      this.applyDetailedAssetsToChunk(props);
+      if (!ruralCircuit) {
+        this.addDistrictArchitecture(props);
+        this.addCityLandmarks(props, rnd);
+        this.addStreetFurniture(props, rnd);
+        if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addConstruction(props, rnd);
+        if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addParkedCars(props, rnd);
+        if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addTrafficSignals(props);
+        this.applyDetailedAssetsToChunk(props);
+      }
     }
     this.addTrackDetails(props);
     return props;
@@ -462,7 +466,6 @@ export class WorldStreamer {
   async loadConstructionAsset() {
     const candidates = [
       { url: `${import.meta.env.BASE_URL}assets/models/construction-kit.glb`, id: 'construction-kit-local', label: 'Kit de chantier local', timeoutMs: 6500 },
-      { url: 'https://cdn.3dassets.dev/assets/35706/v1/model.glb', id: 'construction-kit-online', label: 'Kit de chantier en ligne', timeoutMs: 12000 },
     ];
     for (const candidate of candidates) {
       const gltf = await loadGLTFWithStatus(this.assetLoader, candidate.url, candidate.id, candidate.label, { timeoutMs: candidate.timeoutMs });
@@ -553,7 +556,6 @@ export class WorldStreamer {
     };
     const candidates = [
       { url: `${import.meta.env.BASE_URL}assets/models/${asset.file}`, id: `world-${asset.id}-local`, label: `${asset.label} · fichier local`, timeoutMs: 4800, late: true },
-      { url: asset.url, id: `world-${asset.id}-online`, label: `${asset.label} · téléchargement`, timeoutMs: 10500, late: true },
     ];
     for (const candidate of candidates) {
       if (this.disposed || this.detailTemplates.has(asset.id)) return;
@@ -1099,12 +1101,30 @@ export class WorldStreamer {
     const { group, gx, gz, colliders } = chunk;
     if (this.city === 'alps') { this.addAlpineCabins(chunk, rnd); return; }
     if (this.city === 'forest') {
-      const trunkGeo=new THREE.CylinderGeometry(.22,.34,3.8,8), crownGeo=new THREE.ConeGeometry(2.15,6.6,8);
-      for(let i=0;i<18;i++){
-        const angle=i/18*Math.PI*2+rnd()*.18, radius=34+rnd()*18, x=Math.cos(angle)*radius, z=Math.sin(angle)*radius, h=3.2+rnd()*2.2;
-        const trunk=new THREE.Mesh(trunkGeo,this.materials.trunk);trunk.position.set(x,h*.5,z);trunk.castShadow=true;chunk.group.add(trunk);
-        const crown=new THREE.Mesh(crownGeo,this.materials.foliage);crown.position.set(x,h+1.6,z);crown.scale.setScalar(.85+rnd()*.55);crown.castShadow=true;chunk.group.add(crown);
+      const treeCount = 18;
+      const trunks = new THREE.InstancedMesh(this.geos.pineTrunk, this.materials.trunk, treeCount);
+      const crowns = new THREE.InstancedMesh(this.geos.pineCrown, this.materials.foliage, treeCount);
+      trunks.name = 'forest-chunk-instanced-tree-trunks';
+      crowns.name = 'forest-chunk-instanced-tree-canopies';
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < treeCount; i++) {
+        const angle = i / treeCount * Math.PI * 2 + rnd() * .18;
+        const radius = 34 + rnd() * 18;
+        const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
+        const scale = .82 + rnd() * .58;
+        dummy.position.set(x, 1.7 * scale, z);
+        dummy.rotation.set(0, rnd() * Math.PI, 0);
+        dummy.scale.set(scale, scale, scale);
+        dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(x, 4.5 * scale, z);
+        dummy.scale.set(1.05 * scale, 1.1 * scale, 1.05 * scale);
+        dummy.updateMatrix(); crowns.setMatrixAt(i, dummy.matrix);
+        colliders.push({ minX: gx * CHUNK + x - .34, maxX: gx * CHUNK + x + .34,
+          minZ: gz * CHUNK + z - .34, maxZ: gz * CHUNK + z + .34, type: 'forest-tree' });
       }
+      trunks.instanceMatrix.needsUpdate = true;
+      crowns.instanceMatrix.needsUpdate = true;
+      chunk.group.add(trunks, crowns);
       return;
     }
     if (this.city === 'desert') {
@@ -1868,9 +1888,30 @@ export class WorldStreamer {
     }
   }
 
+  buildCircuitCorridorMask(curve, halfWidth) {
+    const mask = new Set();
+    if (!curve) return mask;
+    const samples = Math.max(32, Math.ceil(curve.getLength() / 24));
+    const padding = halfWidth + 18;
+    const halfChunk = CHUNK * 0.5;
+    let previous = curve.getPointAt(0);
+    for (let i = 1; i <= samples; i++) {
+      const current = curve.getPointAt(i / samples);
+      const minGX = Math.ceil((Math.min(previous.x, current.x) - padding - halfChunk) / CHUNK);
+      const maxGX = Math.floor((Math.max(previous.x, current.x) + padding + halfChunk) / CHUNK);
+      const minGZ = Math.ceil((Math.min(previous.z, current.z) - padding - halfChunk) / CHUNK);
+      const maxGZ = Math.floor((Math.max(previous.z, current.z) + padding + halfChunk) / CHUNK);
+      for (let gz = minGZ; gz <= maxGZ; gz++) {
+        for (let gx = minGX; gx <= maxGX; gx++) mask.add(this.chunkKey(gx, gz));
+      }
+      previous = current;
+    }
+    this.trackCorridorChunks = mask;
+    return mask;
+  }
+
   addCircuitLayout(chunk) {
     if (this.trackLayoutBuilt) return;
-    this.trackLayoutBuilt = true;
     const track=TRACKS[this.track]??TRACKS['tokyo-expressway'];
     this.trackGroup = new THREE.Group();
     this.trackGroup.name = 'slide-district-global-circuit-layout';
@@ -1878,17 +1919,28 @@ export class WorldStreamer {
     const group = this.trackGroup;
     this.trackColliders = [];
     const layoutScale = track.layoutScale ?? 1;
-    // Coordinates are world-space; a course is no longer clipped to one streamed sector.
-    const route=track.points.map(([x,z])=>new THREE.Vector3(x*layoutScale,0.035,z*layoutScale));
-    const curve=new THREE.CatmullRomCurve3(route,track.closed,'centripetal',.45);
-    this.trackCurve=curve;
+    // Closed Catmull-Rom curves close themselves. A repeated last point causes a
+    // zero-length seam and unstable tangents, so discard duplicates and bad knots.
+    const route = [];
+    for (const point of track.points ?? []) {
+      const x = Number(point?.[0]), z = Number(point?.[1]);
+      if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error('Point de piste invalide dans ' + this.track);
+      const next = new THREE.Vector3(x * layoutScale, 0.035, z * layoutScale);
+      if (!route.length || route[route.length - 1].distanceToSquared(next) > .04) route.push(next);
+    }
+    if (track.closed && route.length > 4 && route[0].distanceToSquared(route[route.length - 1]) <= .04) route.pop();
+    if (route.length < (track.closed ? 4 : 3)) throw new Error('Le tracé ' + this.track + ' ne contient pas assez de points distincts.');
+    const curve = new THREE.CatmullRomCurve3(route, track.closed, 'centripetal', .45);
+    this.trackLayoutBuilt = true;
+    this.trackCurve = curve;
+    const halfWidth = track.halfWidth ?? 6.6;
+    this.buildCircuitCorridorMask(curve, halfWidth);
     const checkpointParameters=[.14,.28,.42,.56,.70,.84];
     this.trackCheckpoints=checkpointParameters.map((t,index)=>{
       const point=curve.getPointAt(t), tangent=curve.getTangentAt(t).normalize();
       return {id:index+1,x:point.x,z:point.z,tangentX:tangent.x,tangentZ:tangent.z};
     });
     const segments = Math.min(720, Math.max(280, Math.ceil(curve.getLength() / 3.2)));
-    const halfWidth = track.halfWidth ?? 6.6;
     const positions = [];
     const uvs = [];
     const indices = [];
@@ -2095,7 +2147,8 @@ export class WorldStreamer {
   addCircuitTracksideDressing(curve,track,halfWidth){
     const group=this.trackGroup;
     const length=curve.getLength();
-    const sampleCount=Math.max(10,Math.min(22,Math.floor(length/82)));
+    const forestTrack = this.city === 'forest';
+    const sampleCount = Math.max(forestTrack ? 16 : 10, Math.min(forestTrack ? 42 : 22, Math.floor(length / (forestTrack ? 48 : 82))));
     const points=[];
     for(let i=0;i<sampleCount;i++){
       const t=(i+.5)/sampleCount;
@@ -2408,7 +2461,7 @@ export class WorldStreamer {
   addCircuitPitBuilding(curve,halfWidth){
     const group=this.trackGroup;
     if(!group)return;
-    const pitTracks=new Set(['tsukuba-circuit','fuji-speedway','monaco-street-circuit','spa-francorchamps','tokyo-expressway','paris-ring','la-grand-prix','miami-bayside-gp','harbor-grand-prix']);
+    const pitTracks=new Set(['tsukuba-circuit','fuji-speedway','monaco-street-circuit','spa-francorchamps','tokyo-expressway','paris-ring','la-grand-prix','miami-bayside-gp','harbor-grand-prix','ebisu-east']);
     if(!pitTracks.has(this.track))return;
     const point=curve.getPointAt(.035);
     const tangent=curve.getTangentAt(.035).normalize();
@@ -2497,6 +2550,7 @@ export class WorldStreamer {
 
   addStreetFurniture(chunk, rnd) {
     if (this.city === 'alps') { if(this.mode!=='circuit')this.addAlpineRoadside(chunk,rnd); return; }
+    if (this.mode === 'circuit' && ['forest', 'desert'].includes(this.city)) return;
     const { group, gx, gz, colliders } = chunk;
     if(this.city==='port'){
       const dummy=new THREE.Object3D();

@@ -650,24 +650,24 @@ button:disabled{cursor:not-allowed}
   color:#e7f2f7;border:1px solid rgba(166,205,220,.25);font-size:10px;
 }
 #main-menu .menu-car-selector select:hover{border-color:#9c7dff;}
-#main-menu .menu-nav{justify-content:space-between;gap:10px;padding:0 10px;}
+#main-menu .menu-nav{justify-content:space-between;gap:8px;padding:0 clamp(8px,2vw,28px);}
 #main-menu .menu-nav-tabs{
-  display:flex;align-items:stretch;justify-content:center;flex:1;min-width:0;max-width:920px;margin:0 auto;
+  display:flex;align-items:stretch;justify-content:center;flex:1;min-width:0;width:min(100%,1080px);max-width:1080px;margin:0 auto;
 }
-#main-menu .menu-nav-btn{flex:1;max-width:230px;min-width:0;}
-#main-menu .menu-nav-btn.is-out-of-range{display:none;}
+#main-menu .menu-nav-btn{display:flex;align-items:center;justify-content:center;flex:1 1 0;max-width:230px;min-width:0;padding:0 clamp(2px,1vw,16px);white-space:nowrap;}
+#main-menu .menu-nav-btn.is-out-of-range{display:flex;}
 #main-menu .menu-nav-arrow{
-  flex:0 0 62px;width:62px;height:100%;border:0;background:transparent;
-  color:#fff;font:900 48px/1 Arial,sans-serif;text-shadow:0 3px 12px #000;
+  flex:0 0 48px;width:48px;height:100%;border:0;background:transparent;
+  color:#fff;font:900 40px/1 Arial,sans-serif;text-shadow:0 3px 12px #000;
   transition:color .16s,background .16s;
 }
 #main-menu .menu-nav-arrow:hover:not(:disabled){color:#b69cff;background:rgba(100,70,190,.12);}
 #main-menu .menu-nav-arrow:disabled{opacity:.42;cursor:default;}
 #main-menu .menu-card.menu-panel{right:4.2%;}
 @media(max-width:820px){
-  #main-menu .menu-nav{gap:2px;padding:0;}
-  #main-menu .menu-nav-arrow{flex-basis:38px;width:38px;font-size:34px;}
-  #main-menu .menu-nav-btn{padding:0 3px;}
+  #main-menu .menu-nav{gap:1px;padding:0 4px;}
+  #main-menu .menu-nav-arrow{flex-basis:30px;width:30px;font-size:28px;}
+  #main-menu .menu-nav-btn{padding:0 2px;font-size:clamp(8px,1.55vw,13px);letter-spacing:.07em;}
   #main-menu .menu-car-name{top:80px;right:12px;font-size:16px;}
   #main-menu .menu-car-specs{top:106px;right:14px;}
   #main-menu .menu-car-specs strong{font-size:20px;}
@@ -678,8 +678,8 @@ button:disabled{cursor:not-allowed}
 }
 @media(max-width:700px){
   #main-menu .menu-car-preview{inset:142px 0 80px;}
-  #main-menu .menu-nav-arrow{flex-basis:30px;width:30px;font-size:28px;}
-  #main-menu .menu-nav-btn{font-size:clamp(9px,2.1vw,14px);}
+  #main-menu .menu-nav-arrow{flex-basis:22px;width:22px;font-size:24px;}
+  #main-menu .menu-nav-btn{font-size:clamp(7px,2vw,12px);letter-spacing:.03em;}
   #main-menu .menu-car-selector{bottom:92px;width:min(220px,54vw);}
 }
 

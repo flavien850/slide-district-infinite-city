@@ -312,3 +312,31 @@ test('le streaming des quartiers en conduite est cadencé pour éviter de constr
   assert.ok(initialLoad.includes('this.processChunkQueue(1)'));
   assert.ok(initialLoad.includes('requestAnimationFrame'));
 });
+
+test('les circuits réservent les secteurs de piste avant la génération urbaine et nettoient les points répétés', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const game = await read('src/core/Game.js');
+  assert.ok(world.includes('this.addCircuitLayout(null)'));
+  assert.ok(world.includes('buildCircuitCorridorMask(curve, halfWidth)'));
+  assert.ok(world.includes('this.trackCorridorChunks.has(this.chunkKey(gx, gz))'));
+  assert.ok(world.includes('track.closed && route.length > 4'));
+  assert.ok(world.includes('route[0].distanceToSquared(route[route.length - 1]) <= .04'));
+  assert.ok(game.includes('const trackScale = trackSpec.layoutScale ?? 1'));
+  assert.ok(game.includes('trackSpec.start[0] * trackScale'));
+  assert.ok(game.includes('trackSpec.start[1] * trackScale'));
+});
+
+test('Ebisu East est un tracé forestier d’environ 2 km avec balises réfléchissantes et paddock', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes("city: 'forest', closed: true, start: [-195.84,-130.56], startYaw: 1.36, layoutScale: 2.04, halfWidth: 7.2"));
+  assert.ok(world.includes("'ebisu-east'"));
+  assert.ok(world.includes("'mountain-road-red-white-reflectors'"));
+  assert.ok(world.includes("'ebisu-east'"));
+  assert.ok(world.includes("'night-race-pit-garage-building'"));
+});
+
+test('les ressources de décoration absentes du déploiement ne sont plus cherchées sur le CDN distant', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(!world.includes('https://cdn.3dassets.dev/assets/30058/v1/model.glb'));
+  assert.ok(!world.includes('https://cdn.3dassets.dev/assets/35706/v1/model.glb'));
+});

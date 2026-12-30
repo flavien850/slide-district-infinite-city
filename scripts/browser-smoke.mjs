@@ -137,6 +137,25 @@ try {
   await page.waitForFunction(() => Boolean(window.slideDistrict?.world && window.slideDistrict?.renderer), null, { timeout: 30000 });
   await page.waitForSelector('#menu-car-preview-canvas', { state: 'visible', timeout: 15000 });
   await page.waitForTimeout(900);
+
+  const menuCategories=['race','cars','tuning','paint','fast-race'];
+  for(const category of menuCategories){
+    await page.locator('[data-menu-tab="'+category+'"]').click();
+    const carousel=await page.evaluate(()=>{
+      const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
+      const visible=buttons.filter(button=>{
+        const rect=button.getBoundingClientRect();
+        return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
+      }).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
+      return {visible:visible.length,activeIndex:visible.findIndex(button=>button.classList.contains('is-active')),
+        ordered:visible.map(button=>button.dataset.menuTab)};
+    });
+    if(carousel.visible!==5||carousel.activeIndex!==2){
+      throw new Error('Le carrousel de menu ne centre pas '+category+' : '+JSON.stringify(carousel));
+    }
+  }
+  report.journeys.push({name:'Carrousel de menu · catégorie centrée avec deux voisines de chaque côté',status:'passed',
+    observed:'Les cinq catégories sont visibles ; la catégorie sélectionnée est en troisième position.'});
   await page.locator('[data-menu-tab="options"]').scrollIntoViewIfNeeded();
   await page.locator('[data-menu-tab="options"]').click({timeout:15000});
   await page.locator('#quality-select').selectOption('high');
@@ -463,18 +482,25 @@ try {
       && game.world?.mode==='circuit' && game.world?.ready
       && (game.world?.trackCheckpoints?.length??0)>=5;
   },null,{timeout:30000});
-  const driftArena=await page.evaluate(()=>({
-    started:window.slideDistrict.started,
-    mode:window.slideDistrict.mode,
-    track:window.slideDistrict.track,
-    worldMode:window.slideDistrict.world.mode,
-    checkpoints:window.slideDistrict.world.trackCheckpoints.length
-  }));
+  const driftArena=await page.evaluate(()=>{
+    const game=window.slideDistrict,world=game.world,spawn=world.spawnPoint,curve=world.trackCurve;
+    let nearest=Infinity;
+    for(let i=0;i<=700;i++){
+      const point=curve.getPointAt(i/700);
+      nearest=Math.min(nearest,Math.hypot(point.x-spawn.x,point.z-spawn.z));
+    }
+    const chunkKey=Math.floor(spawn.x/120)+','+Math.floor(spawn.z/120);
+    const names=world.trackGroup.children.map(object=>object.name);
+    return {started:game.started,mode:game.mode,track:game.track,city:world.city,worldMode:world.mode,
+      checkpoints:world.trackCheckpoints.length,trackLength:curve.getLength(),spawn,nearestTrackDistance:nearest,
+      reservedStartChunk:world.trackCorridorChunks.has(chunkKey),tracksideReflectors:names.includes('mountain-road-red-white-reflectors'),
+      pitBuilding:names.includes('night-race-pit-garage-building')};
+  });
   report.driftArena=safeJSON(driftArena);
-  if(!driftArena.started||driftArena.mode!=='drift'||driftArena.track!=='ebisu-east'||driftArena.worldMode!=='circuit'||driftArena.checkpoints<5){
+  if(!driftArena.started||driftArena.mode!=='drift'||driftArena.track!=='ebisu-east'||driftArena.city!=='forest'||driftArena.worldMode!=='circuit'||driftArena.checkpoints<5||driftArena.trackLength<1850||driftArena.trackLength>2300||driftArena.nearestTrackDistance>3||!driftArena.reservedStartChunk||!driftArena.tracksideReflectors||!driftArena.pitBuilding){
     throw new Error('Drift Arena incomplet : '+JSON.stringify(driftArena));
   }
-  report.journeys.push({name:'Drift Arena · Ebisu East',status:'passed',observed:'Parcours technique chargé avec '+driftArena.checkpoints+' portiques visuels.'});
+  report.journeys.push({name:'Drift Arena · Ebisu East',status:'passed',observed:'Piste forestière de '+Math.round(driftArena.trackLength)+' m, départ à '+driftArena.nearestTrackDistance.toFixed(2)+' m de la spline, '+driftArena.checkpoints+' portiques et paddock.'});
   await screenshot('drift-arena',42);
 
   await returnToRaceMenu();

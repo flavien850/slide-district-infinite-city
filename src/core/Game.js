@@ -193,8 +193,8 @@ export class Game {
     on('car-select','change',(e)=>this.selectCar(e.target.value));
     on('paint-select','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('garage-paint').value=this.paint;this.profile.paint=this.paint;saveCareerProfile(this.profile);this.updateMenuCarSummary();});
     on('start-game','click',()=>this.startFromMenu().catch((error)=>{this.diagnostics.error('start-game','Démarrage de partie',error?.stack||error?.message||String(error));this.diagnostics.setLoadingVisible(false);this.diagnostics.showPanel(true);}));
-    on('menu-nav-prev','click',()=>this.cycleMenuTab(-2));
-    on('menu-nav-next','click',()=>this.cycleMenuTab(2));
+    on('menu-nav-prev','click',()=>this.cycleMenuTab(-1));
+    on('menu-nav-next','click',()=>this.cycleMenuTab(1));
     on('fast-race-start','click',()=>{if($('mode-select'))$('mode-select').value='race';if($('track-select'))$('track-select').value=$('quick-track')?.value??'tokyo-expressway';$('start-game')?.click();});
     on('audio-volume','input',(event)=>{this.audio.setVolume(Number(event.target.value)/100);const output=$('audio-volume-value');if(output)output.textContent=event.target.value+'%';});
     on('audio-toggle-menu','click',()=>this.toggleAudio());
@@ -271,19 +271,22 @@ export class Game {
     document.querySelectorAll('[data-menu-panel]').forEach((panel)=>panel.classList.toggle('hidden',panel.dataset.menuPanel!==visiblePanel));
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>button.classList.toggle('is-active',button.dataset.menuTab===active));
 
-    const start=Math.min(2,Math.max(0,this.menuTabIndex-1));
     document.querySelectorAll('.menu-nav-btn[data-menu-tab]').forEach((button)=>{
-      const index=categories.indexOf(button.dataset.menuTab);
-      button.classList.toggle('is-out-of-range',index<start||index>start+2);
+      const index = categories.indexOf(button.dataset.menuTab);
+      const centeredOrder = (index - this.menuTabIndex + categories.length + 2) % categories.length;
+      button.style.order = String(centeredOrder);
+      button.classList.remove('is-out-of-range');
+      button.setAttribute('aria-current', index === this.menuTabIndex ? 'page' : 'false');
     });
     const previous=$('menu-nav-prev'),next=$('menu-nav-next');
-    if(previous)previous.disabled=this.menuTabIndex===0;
-    if(next)next.disabled=this.menuTabIndex===categories.length-1;
+    if(previous)previous.disabled=false;
+    if(next)next.disabled=false;
   }
 
   cycleMenuTab(direction) {
     const categories=['race','cars','tuning','paint','fast-race'];
-    const index=Math.max(0,Math.min(categories.length-1,this.menuTabIndex+Math.sign(direction)*2));
+    const step = direction < 0 ? -1 : 1;
+    const index = (this.menuTabIndex + step + categories.length) % categories.length;
     this.setMenuTab(categories[index]);
     return index;
   }
@@ -531,9 +534,10 @@ export class Game {
       : (TRACKS[selectedTrack] ? selectedTrack : 'tokyo-expressway');
     const trackSpec = TRACKS[trackId];
     const city = mode === 'openworld' ? (FREE_CITIES.has(selectedCity) ? selectedCity : 'tokyo') : mode === 'highway' ? 'tokyo' : (trackSpec.city || 'tokyo');
+    const trackScale = trackSpec.layoutScale ?? 1;
     const spawn = mode === 'openworld'
       ? { x: 0, z: 0, yaw: 0 }
-      : { x: trackSpec.start[0], z: trackSpec.start[1], yaw: trackSpec.startYaw || 0 };
+      : { x: trackSpec.start[0] * trackScale, z: trackSpec.start[1] * trackScale, yaw: trackSpec.startYaw || 0 };
     const worldMode = mode === 'openworld' ? 'free' : 'circuit';
     const nextWorld = new WorldStreamer(this.renderer.scene, {
       city: city,

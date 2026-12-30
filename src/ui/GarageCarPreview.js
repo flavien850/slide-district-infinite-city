@@ -108,7 +108,7 @@ export class GarageCarPreview {
     const center=bounds.getCenter(new THREE.Vector3());root.position.set(-center.x,.15-bounds.min.y,-center.z);root.updateMatrixWorld(true);
     const fittedBounds=new THREE.Box3().setFromObject(root),sphere=fittedBounds.getBoundingSphere(new THREE.Sphere());
     const target=new THREE.Vector3(0,Math.max(.55,sphere.center.y*.92),0),radius=Math.max(.75,sphere.radius);
-    const distance=radius/Math.sin(THREE.MathUtils.degToRad(this.camera.fov/2))*(this.performanceMode?1.04:.98),direction=new THREE.Vector3(1,.36,1.32).normalize();
+    const distance=radius/Math.sin(THREE.MathUtils.degToRad(this.camera.fov/2))*(this.performanceMode?.72:.98),direction=new THREE.Vector3(1,.36,1.32).normalize();
     this.camera.position.copy(target).addScaledVector(direction,distance);this.camera.near=Math.max(.05,radius*.012);this.camera.far=Math.max(80,radius*16);this.camera.updateProjectionMatrix();
     this.controls.target.copy(target);this.controls.minDistance=Math.max(4.4,radius*1.15);this.controls.maxDistance=Math.max(11,radius*3.4);this.controls.update();
     this.modelRoot=root;this.model=model;this.stage.add(root);this.mixer=vehicle.animationClips?.size?new THREE.AnimationMixer(model):null;this.syncPanels(vehicle);

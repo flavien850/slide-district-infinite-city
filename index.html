@@ -74,11 +74,15 @@
       </div>
     </header>
     <nav class="menu-nav" aria-label="Navigation principale">
-      <button type="button" class="menu-nav-btn" data-menu-tab="race" data-menu-action="session">RACE</button>
-      <button type="button" class="menu-nav-btn is-active" data-menu-tab="cars">CARS</button>
-      <button type="button" class="menu-nav-btn" data-menu-tab="tuning">TUNING</button>
-      <button type="button" class="menu-nav-btn" data-menu-tab="paint">PAINT</button>
-      <button type="button" class="menu-nav-btn" data-menu-tab="fast-race">FAST RACE</button>
+      <button type="button" id="menu-nav-prev" class="menu-nav-arrow" aria-label="Catégories précédentes">‹</button>
+      <div class="menu-nav-tabs">
+        <button type="button" class="menu-nav-btn" data-menu-tab="race" data-menu-action="session">RACE</button>
+        <button type="button" class="menu-nav-btn is-active" data-menu-tab="cars">CARS</button>
+        <button type="button" class="menu-nav-btn" data-menu-tab="tuning">TUNING</button>
+        <button type="button" class="menu-nav-btn" data-menu-tab="paint">PAINT</button>
+        <button type="button" class="menu-nav-btn" data-menu-tab="fast-race">FAST RACE</button>
+      </div>
+      <button type="button" id="menu-nav-next" class="menu-nav-arrow" aria-label="Catégories suivantes">›</button>
     </nav>
     <div class="menu-layout">
       <section class="menu-showcase">
@@ -99,22 +103,21 @@
         </div>
         <div class="menu-car-card">
           <div class="menu-car-card-head"><span>SELECTED MACHINE · LIVE 3D</span><span class="menu-paint-dot" id="menu-paint-dot" aria-label="Couleur de carrosserie"></span></div>
-          <div class="menu-car-preview"><canvas id="menu-car-preview-canvas" aria-label="Modèle 3D de la voiture sélectionnée"></canvas><button type="button" class="car-carousel-arrow car-carousel-prev" id="menu-car-prev" aria-label="Voiture précédente">‹</button><button type="button" class="car-carousel-arrow car-carousel-next" id="menu-car-next" aria-label="Voiture suivante">›</button><span class="menu-car-preview-hint">FAIS GLISSER POUR TOURNER · ‹ › CHANGER DE VOITURE</span></div>
+          <div class="menu-car-preview"><canvas id="menu-car-preview-canvas" aria-label="Modèle 3D de la voiture sélectionnée"></canvas><span class="menu-car-preview-hint">FAIS GLISSER POUR TOURNER</span></div>
           <div class="menu-car-name" id="menu-car-name">COUPÉ SPORTIF</div>
           <div class="menu-car-specs"><span><strong id="menu-car-power">421</strong><small>CH</small></span><i></i><span id="menu-car-drive">RWD · 470 NM</span></div>
           <div class="menu-car-power-track"><b id="menu-car-power-fill"></b></div>
           <div class="menu-car-price" id="menu-car-price">VÉHICULE POSSÉDÉ</div>
+          <div class="menu-car-selector"><label>CHOISIS TA VOITURE<select id="car-select">
+            <option value="sports">Coupé sportif · Spectral GT RS</option><option value="hatch">Compacte bleue</option><option value="sedan">Berline noire</option><option value="gt">Coupé JDM widebody</option><option value="sportSedan">Berline argentée</option><option value="suv">SUV noir</option><option value="convertible">Cabriolet grand tourisme</option><option value="driftClassic">Coupé tuner années 90</option><option value="redCoupe">Coupé sport rouge</option><option value="retroWedge">Sportive rétro années 80</option>
+          </select></label></div>
         </div>
         <div class="showcase-bottom"><span>GRIP · SLIP · CONTROL</span><span>BUILT FOR THE PERFECT LINE</span></div>
       </section>
 
       <section id="menu-panel-cars" class="menu-card menu-panel hidden" data-menu-panel="cars">
         <div class="menu-panel-head"><div><span class="panel-kicker">01 / CAR COLLECTION</span><h2>Choose your machine.</h2><p>Chaque châssis possède sa masse, son moteur, sa transmission et son comportement.</p></div><span class="panel-index">01</span></div>
-        <div class="menu-grid">
-          <label>Véhicule<select id="car-select">
-            <option value="sports">Coupé sportif · Spectral GT RS</option><option value="hatch">Compacte bleue</option><option value="sedan">Berline noire</option><option value="gt">Coupé JDM widebody</option><option value="sportSedan">Berline argentée</option><option value="suv">SUV noir</option><option value="convertible">Cabriolet grand tourisme</option><option value="driftClassic">Coupé tuner années 90</option><option value="redCoupe">Coupé sport rouge</option><option value="retroWedge">Sportive rétro années 80</option>
-          </select></label>
-        </div>
+        <div class="menu-card-note">La collection se parcourt depuis le sélecteur central.</div>
         <div class="menu-info-row"><span>Garage et réglages détaillés</span><button type="button" class="secondary menu-inline-button" data-menu-action="garage">OUVRIR LE GARAGE ↗</button></div>
         <div class="menu-card-note">Les véhicules verrouillés peuvent être achetés avec les crédits gagnés pendant les sessions.</div>
         <div class="menu-foot"><span>10 VOITURES DISPONIBLES</span><span>RWD / AWD</span></div>

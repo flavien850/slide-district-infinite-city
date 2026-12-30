@@ -135,7 +135,7 @@ try {
 
   await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.slideDistrict?.world && window.slideDistrict?.renderer), null, { timeout: 30000 });
-  await page.waitForSelector('#start-game', { state: 'visible', timeout: 15000 });
+  await page.waitForSelector('#menu-car-preview-canvas', { state: 'visible', timeout: 15000 });
   await page.waitForTimeout(900);
   await page.locator('[data-menu-tab="options"]').scrollIntoViewIfNeeded();
   await page.locator('[data-menu-tab="options"]').click({timeout:15000});
@@ -168,9 +168,11 @@ try {
   await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('#garage button[data-close="garage"]').click();
   await page.waitForFunction(() => document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
-  await page.locator('[data-menu-tab="race"]').click();
   await screenshot('menu', 36);
-  report.journeys.push({ name: 'Menu race-first, sélection voiture et carrière', status: 'passed', observed: 'Navigation Cars/Race/Options/Career, garage et solde du pilote contrôlés.' });
+  await page.locator('[data-menu-tab="race"]').click();
+  await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
+  await screenshot('race-menu', 36);
+  report.journeys.push({ name: 'Menu garage, sélection voiture, carrière et panneau Race', status: 'passed', observed: 'Navigation CARS/RACE/TUNING/PAINT/FAST RACE, sélecteur voiture, garage et solde du pilote contrôlés.' });
 
   await clickStartGame();
   await page.waitForFunction(() => Boolean(window.slideDistrict?.started), null, { timeout: 25000 });

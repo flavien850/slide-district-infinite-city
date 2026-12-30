@@ -57,7 +57,7 @@ export class Game {
     this.config={power:1,grip:1,diff:.65,susp:.5,brakes:1,weight:0};this.toastTimer=0;this.lastCollision=0;
     this.damageState=createDamageState();this.lastDamageSequence=0;
     this.cameraTarget=new THREE.Vector3();this.cameraLook=new THREE.Vector3();this.cameraVelocity=new THREE.Vector3();
-    this.eventHandlers=[];this.touchControls=new Set();this.loadingStart=false;
+    this.menuTabIndex=1;this.eventHandlers=[];this.touchControls=new Set();this.loadingStart=false;
   }
 
   async boot() {
@@ -193,8 +193,8 @@ export class Game {
     on('car-select','change',(e)=>this.selectCar(e.target.value));
     on('paint-select','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('garage-paint').value=this.paint;this.profile.paint=this.paint;saveCareerProfile(this.profile);this.updateMenuCarSummary();});
     on('start-game','click',()=>this.startFromMenu().catch((error)=>{this.diagnostics.error('start-game','Démarrage de partie',error?.stack||error?.message||String(error));this.diagnostics.setLoadingVisible(false);this.diagnostics.showPanel(true);}));
-    on('menu-car-prev','click',()=>this.cycleMenuCar(-1));
-    on('menu-car-next','click',()=>this.cycleMenuCar(1));
+    on('menu-nav-prev','click',()=>this.cycleMenuTab(-2));
+    on('menu-nav-next','click',()=>this.cycleMenuTab(2));
     on('fast-race-start','click',()=>{if($('mode-select'))$('mode-select').value='race';if($('track-select'))$('track-select').value=$('quick-track')?.value??'tokyo-expressway';$('start-game')?.click();});
     on('audio-volume','input',(event)=>{this.audio.setVolume(Number(event.target.value)/100);const output=$('audio-volume-value');if(output)output.textContent=event.target.value+'%';});
     on('audio-toggle-menu','click',()=>this.toggleAudio());
@@ -262,19 +262,30 @@ export class Game {
   }
 
   setMenuTab(name) {
-    const valid=['cars','race','tuning','paint','fast-race','options','career'];const active=valid.includes(name)?name:'cars';
+    const categories=['race','cars','tuning','paint','fast-race'];
+    const valid=[...categories,'options','career'];
+    const active=valid.includes(name)?name:'cars';
+    const categoryIndex=categories.indexOf(active);
+    if(categoryIndex>=0)this.menuTabIndex=categoryIndex;
     const visiblePanel=active==='cars'?null:active;
     document.querySelectorAll('[data-menu-panel]').forEach((panel)=>panel.classList.toggle('hidden',panel.dataset.menuPanel!==visiblePanel));
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>button.classList.toggle('is-active',button.dataset.menuTab===active));
+
+    const start=Math.min(2,Math.max(0,this.menuTabIndex-1));
+    document.querySelectorAll('.menu-nav-btn[data-menu-tab]').forEach((button)=>{
+      const index=categories.indexOf(button.dataset.menuTab);
+      button.classList.toggle('is-out-of-range',index<start||index>start+2);
+    });
+    const previous=$('menu-nav-prev'),next=$('menu-nav-next');
+    if(previous)previous.disabled=this.menuTabIndex===0;
+    if(next)next.disabled=this.menuTabIndex===categories.length-1;
   }
 
-  cycleMenuCar(direction) {
-    const available=Object.keys(CAR_CATALOG).filter((id)=>this.profile.ownedCars.includes(id));
-    if(!available.length)return false;
-    const current=available.indexOf(this.car?.id);
-    const next=available[(Math.max(0,current)+(direction<0?-1:1)+available.length)%available.length];
-    const selector=$('car-select');if(selector)selector.value=next;
-    this.selectCar(next);return true;
+  cycleMenuTab(direction) {
+    const categories=['race','cars','tuning','paint','fast-race'];
+    const index=Math.max(0,Math.min(categories.length-1,this.menuTabIndex+Math.sign(direction)*2));
+    this.setMenuTab(categories[index]);
+    return index;
   }
 
   toggleAudio() {

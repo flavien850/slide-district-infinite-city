@@ -188,7 +188,7 @@ try {
   const upshift = await page.evaluate(() => window.slideDistrict.state.gear);
   await page.keyboard.press('Control');
   const downshift = await page.evaluate(() => window.slideDistrict.state.gear);
-  report.controls.manualGearbox = { upshift, downshift };
+  report.controls = { ...(report.controls || {}), manualGearbox: { upshift, downshift } };
   if (upshift !== 2 || downshift !== 1) throw new Error('Les rapports manuels ne répondent pas : ' + JSON.stringify(report.controls.manualGearbox));
   report.journeys.push({ name: 'Boîte manuelle', status: 'passed', observed: 'Passage 1 → 2 → 1 avec Alt et Ctrl.' });
 
@@ -207,6 +207,7 @@ try {
     yawRate: window.slideDistrict.state.yawRate,
   }));
   report.controls = {
+    ...(report.controls || {}),
     throttleSpeed: afterThrottle.speed,
     steeringYawBefore: afterThrottle.yaw,
     steeringYawAfter: afterSteering.yaw,

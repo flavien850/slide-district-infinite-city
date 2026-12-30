@@ -111,7 +111,7 @@ try {
   await page.waitForFunction(() => window.slideDistrict?.car?.id === 'gt');
   const menuCarLabel = (await page.locator('#menu-car-name').textContent()) || '';
   if (!menuCarLabel.includes('GRAND TOURISME')) throw new Error('La fiche voiture du menu ne suit pas la sélection : ' + menuCarLabel);
-  await page.locator('[data-menu-action="garage"]').click();
+  await page.locator('[data-menu-action="garage"]').first().click();
   await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'));
   await page.locator('#garage button[data-close="garage"]').click();
   await page.waitForFunction(() => document.querySelector('#garage')?.classList.contains('hidden'));

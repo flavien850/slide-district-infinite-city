@@ -340,6 +340,8 @@ export class Game {
     if(fill)fill.style.width=`${clamp(powerCv/500*100,12,100)}%`;
     const dot=$('menu-paint-dot');
     if(dot)dot.style.backgroundColor=this.paint;
+    const price=$('menu-car-price');
+    if(price)price.textContent=this.profile?.ownedCars?.includes(id)?'VÉHICULE POSSÉDÉ':'PRIX · '+(spec.price??0).toLocaleString('fr-FR')+' CR';
   }
 
   changeCar(id) {

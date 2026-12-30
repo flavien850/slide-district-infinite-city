@@ -168,7 +168,7 @@ test('le circuit urbain est une boucle continue avec surface et barrières physi
   assert.ok(world.includes("new THREE.CatmullRomCurve3(route, track.closed, 'centripetal', .45)"));
   assert.ok(world.includes('district-grand-prix-closed-circuit'));
   assert.ok(world.includes('circuit-metal-safety-barrier'));
-  assert.ok(world.includes("type:'circuit-safety-barrier'"));
+  assert.match(world, /type:\s*'circuit-safety-barrier'/);
   assert.ok(world.includes('if(this.mode===\'circuit\')'));
 });
 

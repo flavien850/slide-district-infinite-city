@@ -97,31 +97,31 @@ try {
   });
 
   await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.waitForFunction(() => Boolean(window.slideDistrict?.world && window.slideDistrict?.renderer), { timeout: 30000 });
+  await page.waitForFunction(() => Boolean(window.slideDistrict?.world && window.slideDistrict?.renderer), null, { timeout: 30000 });
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 15000 });
   await page.locator('[data-menu-tab="options"]').click();
   await page.locator('#quality-select').selectOption('high');
   await page.locator('#gearbox-select').selectOption('manual');
   await page.locator('[data-menu-tab="career"]').click();
-  await page.waitForFunction(() => !document.querySelector('#menu-panel-career')?.classList.contains('hidden'));
+  await page.waitForFunction(() => !document.querySelector('#menu-panel-career')?.classList.contains('hidden'), null, { timeout: 5000 });
   const careerWallet = (await page.locator('#career-credits').textContent()) || '';
   if (!careerWallet.includes('CR')) throw new Error('Le portefeuille de carrière ne s’affiche pas : ' + careerWallet);
   await page.locator('[data-menu-tab="cars"]').click();
   await page.locator('#car-select').selectOption('gt');
-  await page.waitForFunction(() => window.slideDistrict?.car?.id === 'gt');
+  await page.waitForFunction(() => window.slideDistrict?.car?.id === 'gt', null, { timeout: 10000 });
   const menuCarLabel = (await page.locator('#menu-car-name').textContent()) || '';
   if (!menuCarLabel.includes('GRAND TOURISME')) throw new Error('La fiche voiture du menu ne suit pas la sélection : ' + menuCarLabel);
   await page.locator('[data-menu-action="garage"]').first().click();
-  await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'));
+  await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('#garage button[data-close="garage"]').click();
-  await page.waitForFunction(() => document.querySelector('#garage')?.classList.contains('hidden'));
+  await page.waitForFunction(() => document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('[data-menu-tab="race"]').click();
   await screenshot('menu', 36);
   report.journeys.push({ name: 'Menu race-first, sélection voiture et carrière', status: 'passed', observed: 'Navigation Cars/Race/Options/Career, garage et solde du pilote contrôlés.' });
 
   await page.locator('#start-game').click();
-  await page.waitForFunction(() => Boolean(window.slideDistrict?.started), { timeout: 25000 });
-  await page.waitForFunction(() => Boolean(window.slideDistrict?.world?.realDataReady), { timeout: 35000 }).catch(() => {});
+  await page.waitForFunction(() => Boolean(window.slideDistrict?.started), null, { timeout: 25000 });
+  await page.waitForFunction(() => Boolean(window.slideDistrict?.world?.realDataReady), null, { timeout: 16000 }).catch(() => {});
   // Let high-LOD tiles settle before inspecting the final image.
   await page.waitForTimeout(2600);
   const scene = await page.evaluate(() => {
@@ -252,7 +252,7 @@ try {
   }
 
   await page.locator('#garage-open').click();
-  await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('#garage-car').selectOption('sports');
   await page.waitForFunction(() => window.slideDistrict?.car?.id === 'sports', null, { timeout: 5000 });
   await page.waitForTimeout(350);

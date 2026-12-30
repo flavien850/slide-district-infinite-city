@@ -138,7 +138,7 @@ export class Game {
     on('garage-open','click',()=>this.showDialog('garage'));
     on('map-open','click',()=>{this.showDialog('map-dialog');this.drawMaps();});
     on('pause-open','click',()=>this.pause());on('resume-game','click',()=>this.resume());
-    on('back-menu','click',()=>{this.finishSession();this.hideDialog('pause');$('hud').classList.add('hidden');$('main-menu').classList.remove('hidden');this.paused=true;this.started=false;});
+    on('back-menu','click',()=>{this.finishSession();this.hideDialog('pause');this.traffic?.dispose();this.traffic=null;this.keys.clear();this.touchControls.clear();this.input={throttle:0,brake:0,reverse:0,steer:0,handbrake:0};this.accumulator=0;$('campaign-progress')?.classList.add('hidden');$('hud').classList.add('hidden');$('main-menu').classList.remove('hidden');this.paused=true;this.started=false;this.setMenuTab('race');});
     on('lights-toggle','click',()=>this.toggleLights());on('camera-toggle','click',()=>this.cycleCamera());
     on('garage-save','click',()=>this.saveGarage());on('garage-repair','click',()=>this.repairCar());
     on('garage-doors-toggle','click',()=>this.toggleGaragePanel('doors'));on('garage-bonnet-toggle','click',()=>this.toggleGaragePanel('bonnet'));on('garage-boot-toggle','click',()=>this.toggleGaragePanel('boot'));

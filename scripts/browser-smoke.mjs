@@ -55,6 +55,16 @@ async function screenshot(name, quality = 32) {
   return path;
 }
 
+async function returnToRaceMenu() {
+  await page.locator('#pause-open').click();
+  await page.locator('#back-menu').click();
+  await page.waitForFunction(() => !document.querySelector('#main-menu')?.classList.contains('hidden'), null, { timeout: 5000 });
+  await page.locator('[data-menu-tab="race"]').click();
+  await page.waitForFunction(() => !document.querySelector('#menu-session-panel')?.classList.contains('hidden'), null, { timeout: 5000 });
+  await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
+  report.journeys.push({ name: 'Retour au menu et panneau Race', status: 'passed', observed: 'La session est arrêtée, le HUD est masqué et le panneau Race redevient accessible.' });
+}
+
 function safeJSON(value) {
   return JSON.parse(JSON.stringify(value, (key, entry) => {
     if (typeof entry === 'number' && !Number.isFinite(entry)) return null;
@@ -298,10 +308,7 @@ try {
   await page.waitForTimeout(650);
   await screenshot('gameplay', 44);
 
-  await page.locator('#pause-open').click();
-  await page.locator('#back-menu').click();
-  await page.locator('[data-menu-tab="race"]').click();
-  await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
+  await returnToRaceMenu();
   await page.locator('#mode-select').selectOption('campaign');
   await page.locator('#track-select').selectOption('paris-ring');
   await page.locator('#start-game').click();
@@ -319,10 +326,7 @@ try {
   report.journeys.push({ name: 'Campagne · Paris Ring', status: 'passed', observed: 'Circuit procédural chargé avec '+circuit.checkpoints+' portiques de secteur.' });
   await screenshot('campaign-track', 42);
 
-  await page.locator('#pause-open').click();
-  await page.locator('#back-menu').click();
-  await page.locator('[data-menu-tab="race"]').click();
-  await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
+  await returnToRaceMenu();
   await page.locator('#mode-select').selectOption('openworld');
   await page.locator('#start-game').click();
   await page.waitForFunction(() => {
@@ -346,6 +350,30 @@ try {
     throw new Error('Open World incomplet : ' + JSON.stringify(openWorld));
   }
   report.journeys.push({ name: 'Open World · trafic IA', status: 'passed', observed: openWorld.trafficCars + ' véhicules IA actifs dans Tokyo.' });
+
+  await returnToRaceMenu();
+  await page.locator('#mode-select').selectOption('highway');
+  await page.locator('#start-game').click();
+  await page.waitForFunction(() => {
+    const game = window.slideDistrict;
+    return game?.started && game.mode === 'highway' && game.city === 'tokyo'
+      && game.track === 'tokyo-expressway' && game.world?.mode === 'circuit' && game.world?.ready
+      && game.traffic && !game.traffic.disposed && game.traffic.cars?.length > 0;
+  }, null, { timeout: 45000 });
+  const highway = await page.evaluate(() => ({
+    started: window.slideDistrict.started,
+    mode: window.slideDistrict.mode,
+    track: window.slideDistrict.track,
+    worldMode: window.slideDistrict.world.mode,
+    trafficCars: window.slideDistrict.traffic.cars.length,
+  }));
+  report.highway = safeJSON(highway);
+  if (!highway.started || highway.mode !== 'highway' || highway.track !== 'tokyo-expressway'
+      || highway.worldMode !== 'circuit' || highway.trafficCars < 1) {
+    throw new Error('Highway incomplet : ' + JSON.stringify(highway));
+  }
+  report.journeys.push({ name: 'Highway · trafic IA', status: 'passed', observed: highway.trafficCars + ' véhicules IA actifs sur Tokyo Expressway.' });
+
 
   if (pageErrors.length) throw new Error('Erreurs JavaScript non gérées : ' + pageErrors.join(' | '));
   await writeFile(artifactDir + '/browser-report.json', JSON.stringify(safeJSON(report), null, 2));

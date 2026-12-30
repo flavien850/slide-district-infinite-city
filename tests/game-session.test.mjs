@@ -76,3 +76,31 @@ test('les véhicules de secours disposent de freins détaillés et de flancs de 
   assert.ok(car.includes('fallback-brake-caliper'));
   assert.ok(car.includes('fallback-tyre-sidewall-ring'));
 });
+
+test('les circuits utilisent un tracé global complet au-delà des limites d un secteur de 120 m', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes("this.trackGroup.name = 'slide-district-global-circuit-layout'"));
+  assert.ok(world.includes('const segments = Math.min(720, Math.max(280, Math.ceil(curve.getLength() / 3.2)))'));
+  assert.ok(world.includes('this.trackColliders.push({'));
+  assert.ok(world.includes('[...(this.trackColliders ?? [])]'));
+  assert.ok(world.includes("if(!this.trackLayoutBuilt)this.addCircuitLayout(chunk)"));
+});
+
+test('la collection expose trois circuits XL avec des trajectoires distinctes', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const html = await read('index.html');
+  for (const id of ['fuji-touge-xl','harbor-grand-prix','forest-endurance']) {
+    assert.ok(world.includes("'" + id + "'"),id);
+    assert.ok(html.includes('value="' + id + '"'),id);
+  }
+  assert.ok(html.includes('20 CIRCUITS · 4 MODES'));
+});
+
+test('Shinjuku garde des arbres et du mobilier lorsque les couches PLATEAU complémentaires sont vides', async () => {
+  const shinjuku = await read('src/world/ShinjukuWorld.js');
+  assert.ok(shinjuku.includes('createProceduralVegetation()'));
+  assert.ok(shinjuku.includes('createProceduralStreetFurniture()'));
+  assert.ok(shinjuku.includes('updateSupplementalStreetLife()'));
+  assert.ok(shinjuku.includes('this.loadedModels.vegetation>0'));
+  assert.ok(shinjuku.includes('this.loadedModels.streetFurniture>0'));
+});

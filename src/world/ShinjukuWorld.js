@@ -55,6 +55,9 @@ export class ShinjukuWorld {
     this.fallbackGroup = null;
     this.fallbackRoadMaterial = null;
     this.fallbackColliders = [];
+    this.realDataReadyAt = 0;
+    this.proceduralVegetationGroup = null;
+    this.proceduralFurnitureGroup = null;
     this.dracoLoader = new DRACOLoader();
     this.dracoLoader.setDecoderPath(import.meta.env.BASE_URL + 'draco/gltf/');
     this.dracoLoader.preload();
@@ -191,6 +194,7 @@ export class ShinjukuWorld {
   activateRealWorldIfReady() {
     if (this.realDataReady || REQUIRED_LAYERS.some((id) => this.loadedModels[id] < 1)) return false;
     this.realDataReady = true;
+    this.realDataReadyAt = performance.now();
     this.usingFallback = false;
     this.ready = true;
     this.chunks.set('shinjuku-2025-real-tiles', true);
@@ -860,8 +864,108 @@ export class ShinjukuWorld {
     return null;
   }
 
+  createProceduralVegetation() {
+    if(this.disposed||this.proceduralVegetationGroup)return;
+    const group=new THREE.Group();group.name='shinjuku-procedural-street-vegetation';
+    const trunkMaterial=new THREE.MeshStandardMaterial({color:0x55402f,roughness:.94});
+    const leafMaterial=new THREE.MeshStandardMaterial({color:0x345d45,roughness:.9});
+    const planterMaterial=new THREE.MeshStandardMaterial({color:0x4c5558,roughness:.92});
+    const trunkGeo=new THREE.CylinderGeometry(.16,.25,3.7,9),canopyGeo=new THREE.IcosahedronGeometry(1.65,1),planterGeo=new THREE.BoxGeometry(1.8,.72,1.8);
+    const base=this.spawnPoint??{x:0,z:0,yaw:0},yaw=base.yaw??0;
+    const forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw),sideX=Math.cos(yaw),sideZ=-Math.sin(yaw),records=[];
+    for(const side of [-1,1])for(const distance of [-104,-48,12,72,132])records.push({
+      x:(base.x??0)+forwardX*distance+sideX*side*18.5,
+      y:base.y??0,
+      z:(base.z??0)+forwardZ*distance+sideZ*side*18.5,
+      scale:.82+((Math.abs(Math.round(distance))+side*3)%5)*.09
+    });
+    const planters=new THREE.InstancedMesh(planterGeo,planterMaterial,records.length);
+    const trunks=new THREE.InstancedMesh(trunkGeo,trunkMaterial,records.length);
+    const crowns=new THREE.InstancedMesh(canopyGeo,leafMaterial,records.length),dummy=new THREE.Object3D();
+    records.forEach((record,index)=>{
+      dummy.position.set(record.x,record.y+.36,record.z);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();planters.setMatrixAt(index,dummy.matrix);
+      dummy.position.set(record.x,record.y+2.55,record.z);dummy.scale.set(1,record.scale,1);dummy.updateMatrix();trunks.setMatrixAt(index,dummy.matrix);
+      dummy.position.set(record.x,record.y+5.25*record.scale,record.z);dummy.scale.set(record.scale,record.scale*1.14,record.scale);dummy.rotation.set(.03,.2*index,.02);dummy.updateMatrix();crowns.setMatrixAt(index,dummy.matrix);
+    });
+    group.add(planters,trunks,crowns);
+    group.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
+    this.scene.add(group);this.proceduralVegetationGroup=group;
+  }
+
+  createProceduralStreetFurniture() {
+    if(this.disposed||this.proceduralFurnitureGroup)return;
+    const group=new THREE.Group();group.name='shinjuku-procedural-street-furniture';
+    const metal=new THREE.MeshStandardMaterial({color:0x293840,metalness:.76,roughness:.34});
+    const dark=new THREE.MeshStandardMaterial({color:0x111c22,metalness:.42,roughness:.52});
+    const glass=new THREE.MeshPhysicalMaterial({color:0x315e6c,metalness:.2,roughness:.18,clearcoat:.8});
+    const vending=new THREE.MeshStandardMaterial({color:0xb83c36,metalness:.25,roughness:.34});
+    const screen=new THREE.MeshStandardMaterial({color:0x72d9e7,emissive:0x1c98a9,emissiveIntensity:.48,roughness:.26});
+    const benchMaterial=new THREE.MeshStandardMaterial({color:0x70685b,roughness:.85});
+    const base=this.spawnPoint??{x:0,z:0,yaw:0},yaw=base.yaw??0;
+    const forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw),sideX=Math.cos(yaw),sideZ=-Math.sin(yaw);
+    const place=(distance,offset)=>new THREE.Vector3((base.x??0)+forwardX*distance+sideX*offset,base.y??0,(base.z??0)+forwardZ*distance+sideZ*offset);
+    const lampPoleGeo=new THREE.CylinderGeometry(.07,.12,6.8,8),lampHeadGeo=new THREE.BoxGeometry(.78,.13,.34);
+    const poles=[-112,-42,30,102].map((distance,index)=>({p:place(distance,index%2===0?19:-19),angle:yaw+.22*(index%2?1:-1)}));
+    const lampPoles=new THREE.InstancedMesh(lampPoleGeo,metal,poles.length),lampHeads=new THREE.InstancedMesh(lampHeadGeo,screen,poles.length),dummy=new THREE.Object3D();
+    poles.forEach((record,index)=>{
+      dummy.position.set(record.p.x,record.p.y+3.4,record.p.z);dummy.rotation.y=record.angle;dummy.updateMatrix();lampPoles.setMatrixAt(index,dummy.matrix);
+      dummy.position.set(record.p.x,record.p.y+6.85,record.p.z);dummy.rotation.y=record.angle;dummy.updateMatrix();lampHeads.setMatrixAt(index,dummy.matrix);
+    });
+    group.add(lampPoles,lampHeads);
+    for(const [index,distance] of [-82,-8,76].entries()){
+      const p=place(distance,index%2===0?15.7:-15.7),machine=new THREE.Group();machine.name='shinjuku-local-vending-machine';
+      const body=new THREE.Mesh(new THREE.BoxGeometry(.9,1.9,.68),vending);body.position.y=.98;body.castShadow=true;machine.add(body);
+      const display=new THREE.Mesh(new THREE.BoxGeometry(.045,1.22,.5),screen);display.position.set(-.47,1.15,0);machine.add(display);
+      for(let row=0;row<4;row++)for(let col=0;col<3;col++){const can=new THREE.Mesh(new THREE.BoxGeometry(.11,.12,.08),glass);can.position.set(-.5+col*.15,.66+row*.2,-.18);machine.add(can);}
+      machine.position.copy(p);machine.rotation.y=yaw+(index%2?Math.PI:0);group.add(machine);
+    }
+    for(const [index,distance] of [-118,-52,24,94].entries()){
+      const p=place(distance,index%2===0?-19:19),bench=new THREE.Group();bench.name='shinjuku-sidewalk-bench';
+      const seat=new THREE.Mesh(new THREE.BoxGeometry(1.9,.12,.52),benchMaterial);seat.position.y=.48;bench.add(seat);
+      const back=new THREE.Mesh(new THREE.BoxGeometry(1.9,.68,.1),benchMaterial);back.position.set(0,.82,-.22);bench.add(back);
+      for(const x of [-.72,.72]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.1,.48,.1),metal);leg.position.set(x,.22,0);bench.add(leg);}
+      bench.position.copy(p);bench.rotation.y=yaw+(index%2?Math.PI/2:-Math.PI/2);group.add(bench);
+    }
+    const signalPole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,4.2,8),metal);signalPole.position.copy(place(0,12.5));signalPole.position.y+=2.1;group.add(signalPole);
+    const signalBox=new THREE.Mesh(new THREE.BoxGeometry(.46,1.28,.32),dark);signalBox.position.set(signalPole.position.x,signalPole.position.y+1.12,signalPole.position.z);group.add(signalBox);
+    for(let i=0;i<3;i++){const lens=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshBasicMaterial({color:[0xff4a43,0xffc64a,0x55d88d][i]}));lens.position.set(signalBox.position.x,signalBox.position.y+.38-i*.34,signalBox.position.z+.18);group.add(lens);}
+    for(const [index,distance] of [-65,80].entries()){
+      const p=place(distance,index===0?-12.4:12.4),car=new THREE.Group();car.name='shinjuku-local-parked-car';
+      const body=new THREE.Mesh(new THREE.BoxGeometry(1.92,.56,4.3),new THREE.MeshPhysicalMaterial({color:index===0?0x243b4c:0x7a3330,metalness:.55,roughness:.27,clearcoat:.65}));
+      body.position.y=.76;body.castShadow=true;car.add(body);
+      const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.62,.68,1.9),glass);cabin.position.set(0,1.32,-.05);car.add(cabin);
+      for(const side of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.22,18),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(side*.91,.42,z);car.add(wheel);}
+      const lamps=new THREE.Mesh(new THREE.BoxGeometry(1.5,.15,.06),screen);lamps.position.set(0,.9,2.18);car.add(lamps);
+      car.position.copy(p);car.rotation.y=yaw+(index===0?Math.PI:0);group.add(car);
+    }
+    group.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
+    this.scene.add(group);this.proceduralFurnitureGroup=group;
+  }
+
+  disposeSupplementalGroup(group) {
+    if(!group)return;this.scene.remove(group);
+    const geometries=new Set(),materials=new Set(),textures=new Set();
+    group.traverse(object=>{
+      if(object.geometry)geometries.add(object.geometry);
+      for(const material of Array.isArray(object.material)?object.material:[object.material]){
+        if(!material)continue;materials.add(material);
+        for(const key of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap'])if(material[key])textures.add(material[key]);
+      }
+    });
+    geometries.forEach(geometry=>geometry.dispose());materials.forEach(material=>material.dispose());textures.forEach(texture=>texture.dispose());
+  }
+
+  updateSupplementalStreetLife() {
+    if(!this.realDataReady||this.disposed||performance.now()-this.realDataReadyAt<1800)return;
+    if(this.loadedModels.vegetation>0){this.disposeSupplementalGroup(this.proceduralVegetationGroup);this.proceduralVegetationGroup=null;}
+    else if(!this.proceduralVegetationGroup)this.createProceduralVegetation();
+    if(this.loadedModels.streetFurniture>0){this.disposeSupplementalGroup(this.proceduralFurnitureGroup);this.proceduralFurnitureGroup=null;}
+    else if(!this.proceduralFurnitureGroup)this.createProceduralStreetFurniture();
+  }
+
   update(_dt, _state, _time, _weather) {
     this.updateTiles();
+    this.updateSupplementalStreetLife();
   }
 
   createCollision(state, nx, nz, impactSpeed, type, x = state.x, z = state.z, y = 0.67) {
@@ -997,6 +1101,9 @@ export class ShinjukuWorld {
     if (this.disposed) return;
     this.disposed = true;
     this.disposeFallbackStreet();
+    this.disposeSupplementalGroup(this.proceduralVegetationGroup);
+    this.disposeSupplementalGroup(this.proceduralFurnitureGroup);
+    this.proceduralVegetationGroup=null;this.proceduralFurnitureGroup=null;
     for (const layer of this.layers.values()) {
       this.scene.remove(layer.tiles.group);
       layer.tiles.dispose();

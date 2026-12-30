@@ -30,6 +30,9 @@ export const TRACKS = {
   'nevada-desert': { label: 'NEVADA DESERT · HIGH SPEED LOOP', code: 'USA / NVD', city: 'desert', closed: true, start: [-105,-72], startYaw: 1.42, points: [[-105,-72],[-40,-108],[44,-104],[104,-60],[108,28],[54,104],[-34,108],[-104,54],[-76,-8],[-18,12],[22,-16],[70,12],[46,62],[-18,72],[-68,36],[-48,-30]] },
   'red-rock-canyon': { label: 'RED ROCK CANYON · DESERT RUN', code: 'USA / RRC', city: 'desert', closed: false, start: [-96,-108], startYaw: .42, points: [[-96,-108],[-108,-76],[-70,-44],[-88,-2],[-42,30],[-60,72],[-16,108],[20,82],[4,42],[48,4],[34,-38],[78,-72],[108,-36],[92,18],[108,64]] },
   'alpine-sprint': { label: 'ALPINE SPRINT · VALLEY CIRCUIT', code: 'ALP / ASP', city: 'alps', closed: true, start: [-98,-84], startYaw: 1.25, points: [[-98,-84],[-48,-108],[14,-104],[74,-84],[106,-28],[92,38],[46,98],[-18,106],[-78,78],[-108,22],[-86,-28],[-34,-52],[16,-26],[44,12],[12,46],[-40,40],[-72,2]] },
+  'fuji-touge-xl': { label: 'FUJI TOUGE XL · MOUNTAIN DESCENT', code: 'JPN / FJX', city: 'alps', closed: false, start: [-236,-214], startYaw: 0.68, points: [[-236,-214],[-192,-158],[-214,-112],[-162,-76],[-121,-104],[-82,-56],[-35,-21],[24,4],[76,19],[126,58],[175,104],[214,162],[174,202],[120,172],[66,187],[18,151],[-24,177],[-78,151],[-134,126],[-184,78],[-220,28]] },
+  'harbor-grand-prix': { label: 'YOKOHAMA HARBOR · GRAND PRIX', code: 'JPN / YHG', city: 'tokyo', closed: true, start: [-222,-138], startYaw: 2.42, points: [[-222,-138],[-154,-214],[-42,-226],[92,-210],[194,-154],[224,-48],[181,54],[212,157],[112,222],[-28,205],[-164,174],[-224,82],[-172,2],[-98,-28],[-67,48],[12,75],[85,27],[154,73],[129,136],[42,151],[-49,124],[-101,63],[-155,29],[-222,-20]] },
+  'forest-endurance': { label: 'FOREST RIDGE · ENDURANCE LOOP', code: 'FRA / FRX', city: 'forest', closed: true, start: [-230,-184], startYaw: 1.12, points: [[-230,-184],[-142,-228],[-28,-220],[94,-206],[205,-142],[226,-38],[182,74],[216,180],[116,228],[-8,218],[-126,188],[-222,108],[-208,-8],[-142,-76],[-54,-52],[24,-87],[106,-36],[168,36],[118,112],[21,147],[-88,124],[-172,52],[-184,-66],[-230,-184]] },
 };
 const CITY = {
   tokyo: { label: 'TOKYO · SHINJUKU', height: [24, 76], mats: [0x273440, 0x3e4a55, 0x5b4b42, 0x344653], neon: 0x20d8ef, style: 'glass', tree: 0x315e4d },
@@ -53,7 +56,7 @@ export class WorldStreamer {
   constructor(scene, { city = 'tokyo', mode = 'free', track = 'tokyo-expressway', quality, weather = 'dry', diagnostics = loadDiagnostics } = {}) {
     this.scene = scene;
     this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.track = track; this.profile = quality; this.weather = weather;
-    this.chunks = new Map(); this.colliders = []; this.lastCenter = null; this.lastRadius = null; this.disposed = false; this.ready = false; this.trackCheckpoints = []; this.trackCurve = null;
+    this.chunks = new Map(); this.colliders = []; this.trackColliders = []; this.trackGroup = null; this.trackLayoutBuilt = false; this.lastCenter = null; this.lastRadius = null; this.disposed = false; this.ready = false; this.trackCheckpoints = []; this.trackCurve = null;
     this.makeMaterials();
     this.buildSharedGeometries();
     this.externalPbrTextures = [];
@@ -334,7 +337,7 @@ export class WorldStreamer {
     // The central 120 m sector is the actual racing surface for every circuit.
     // Keep an ordinary city intersection and its street clutter off that surface.
     const circuitCore = this.mode === 'circuit' && gx === 0 && gz === 0;
-    if (alpine) {
+    if (alpine && this.mode !== 'circuit') {
       this.addAlpineRoad(props);
     } else if (!circuitCore) {
       const roadScale = this.city === 'la' ? 1.5 : this.city === 'paris' ? 1.16 : 1.0;
@@ -1638,12 +1641,17 @@ export class WorldStreamer {
   }
 
   addCircuitLayout(chunk) {
-    const { group, gx, gz, colliders } = chunk;
-    if (gx !== 0 || gz !== 0) return;
-
+    if (this.trackLayoutBuilt) return;
+    this.trackLayoutBuilt = true;
     const track=TRACKS[this.track]??TRACKS['tokyo-expressway'];
-    // Each preset has a unique racing line and turn rhythm.
-    const route=track.points.map(([x,z])=>new THREE.Vector3(x,0.035,z));
+    this.trackGroup = new THREE.Group();
+    this.trackGroup.name = 'slide-district-global-circuit-layout';
+    this.scene.add(this.trackGroup);
+    const group = this.trackGroup;
+    this.trackColliders = [];
+    const layoutScale = track.layoutScale ?? 1;
+    // Coordinates are world-space; a course is no longer clipped to one streamed sector.
+    const route=track.points.map(([x,z])=>new THREE.Vector3(x*layoutScale,0.035,z*layoutScale));
     const curve=new THREE.CatmullRomCurve3(route,track.closed,'centripetal',.45);
     this.trackCurve=curve;
     const checkpointParameters=[.14,.28,.42,.56,.70,.84];
@@ -1651,8 +1659,8 @@ export class WorldStreamer {
       const point=curve.getPointAt(t), tangent=curve.getTangentAt(t).normalize();
       return {id:index+1,x:point.x,z:point.z,tangentX:tangent.x,tangentZ:tangent.z};
     });
-    const segments = 240;
-    const halfWidth = 6.6;
+    const segments = Math.min(720, Math.max(280, Math.ceil(curve.getLength() / 3.2)));
+    const halfWidth = track.halfWidth ?? 6.6;
     const positions = [];
     const uvs = [];
     const indices = [];
@@ -1688,13 +1696,7 @@ export class WorldStreamer {
     const road=new THREE.Mesh(roadGeometry,this.materials.asphaltAlt);
     road.name='district-grand-prix-closed-circuit';
     road.receiveShadow=true;
-    if(this.city==='alps'){
-      // The mountain streamer already creates the continuous PBR asphalt ribbon.
-      // Keep this track's rails and apex markers, but avoid z-fighting asphalt layers.
-      roadGeometry.dispose();
-    }else{
-      group.add(road);
-    }
+    group.add(road);
 
     // High-contrast edge lines and alternating red/white apex kerbs.
     const edgePositions=[];
@@ -1833,9 +1835,9 @@ export class WorldStreamer {
         const halfLength=1.5,halfThickness=.42;
         const extentX=Math.abs(tangent.x)*halfLength+Math.abs(nx)*halfThickness;
         const extentZ=Math.abs(tangent.z)*halfLength+Math.abs(nz)*halfThickness;
-        colliders.push({
-          minX:gx*CHUNK+p.x-extentX,maxX:gx*CHUNK+p.x+extentX,
-          minZ:gz*CHUNK+p.z-extentZ,maxZ:gz*CHUNK+p.z+extentZ,
+        this.trackColliders.push({
+          minX:p.x-extentX,maxX:p.x+extentX,
+          minZ:p.z-extentZ,maxZ:p.z+extentZ,
           type:'circuit-safety-barrier',
         });
       }
@@ -1862,81 +1864,36 @@ export class WorldStreamer {
   addTrackDetails(chunk) {
     const hasTrack=this.mode==='circuit'||this.mode==='drift';
     if(!hasTrack)return;
-    const {group,gx,gz}=chunk;
+    const {group}=chunk;
     const dummy=new THREE.Object3D();
 
     if(this.mode==='circuit'){
-      if(gx!==0||gz!==0)return;
-      this.addCircuitLayout(chunk);
-    }else{
-      // Drift zones use corner markers in every streamed sector; circuit mode
-      // now has one continuous lap layout instead of isolated repeated kerbs.
-      const kerbCount=24;
-      const kerbs=new THREE.InstancedMesh(this.geos.trackKerb,this.materials.trackKerb,kerbCount);
-      kerbs.name='drift-zone-apex-markers';
-      let index=0;
-      for(const sx of [-1,1])for(const sz of [-1,1]){
-        for(let segment=0;segment<6;segment++){
-          const t=segment/5;
-          const x=sx*(5.6+t*3.8);
-          const z=sz*(10.4-t*3.8);
-          dummy.position.set(x,.105,z);
-          dummy.rotation.y=sx===sz?Math.PI*.25:-Math.PI*.25;
-          dummy.scale.set(1,1,1);
-          dummy.updateMatrix();
-          kerbs.setMatrixAt(index,dummy.matrix);
-          kerbs.setColorAt(index,segment%2===0?new THREE.Color(0xe9e5df):new THREE.Color(0xd94a3f));
-          index++;
-        }
-      }
-      kerbs.instanceMatrix.needsUpdate=true;
-      if(kerbs.instanceColor)kerbs.instanceColor.needsUpdate=true;
-      group.add(kerbs);
+      if(!this.trackLayoutBuilt)this.addCircuitLayout(chunk);
       return;
     }
 
-    // Start/finish line crosses the first straight of the closed circuit.
-    const track=TRACKS[this.track]??TRACKS['tokyo-expressway'];
-    const [startX,startZ]=track.start;
-    const startYaw=track.startYaw;
-    const rightX=Math.cos(startYaw),rightZ=-Math.sin(startYaw);
-    const grid=new THREE.InstancedMesh(this.geos.trackKerb,this.materials.trackGrid,14);
-    grid.name='circuit-start-finish-grid';
-    for(let i=0;i<14;i++){
-      const lateral=-6.3+i*.97;
-      dummy.position.set(startX+rightX*lateral,.065,startZ+rightZ*lateral);
-      dummy.rotation.y=startYaw;
-      dummy.scale.set(.72,.018,.92);
-      dummy.updateMatrix();
-      grid.setMatrixAt(i,dummy.matrix);
+    // Freestyle drift sectors retain local apex markers as the city streams around the player.
+    const kerbCount=24;
+    const kerbs=new THREE.InstancedMesh(this.geos.trackKerb,this.materials.trackKerb,kerbCount);
+    kerbs.name='drift-zone-apex-markers';
+    let index=0;
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      for(let segment=0;segment<6;segment++){
+        const t=segment/5;
+        const x=sx*(5.6+t*3.8);
+        const z=sz*(10.4-t*3.8);
+        dummy.position.set(x,.105,z);
+        dummy.rotation.y=sx===sz?Math.PI*.25:-Math.PI*.25;
+        dummy.scale.set(1,1,1);
+        dummy.updateMatrix();
+        kerbs.setMatrixAt(index,dummy.matrix);
+        kerbs.setColorAt(index,segment%2===0?new THREE.Color(0xe9e5df):new THREE.Color(0xd94a3f));
+        index++;
+      }
     }
-    grid.instanceMatrix.needsUpdate=true;
-    group.add(grid);
-
-    const gantry=new THREE.Group();
-    gantry.name='circuit-start-finish-gantry';
-    for(const side of [-1,1]){
-      const pole=new THREE.Mesh(new THREE.BoxGeometry(.28,5.2,.32),this.materials.metal);
-      pole.position.set(startX+rightX*side*8.6,2.6,startZ+rightZ*side*8.6);
-      pole.castShadow=true;
-      gantry.add(pole);
-    }
-    const beam=new THREE.Mesh(new THREE.BoxGeometry(18.5,.42,.42),this.materials.black);
-    beam.position.set(startX,5.18,startZ);
-    beam.rotation.y=startYaw;
-    gantry.add(beam);
-    const banner=document.createElement('canvas');
-    banner.width=512;banner.height=96;
-    const ctx=banner.getContext('2d');
-    ctx.fillStyle='#09141c';ctx.fillRect(0,0,512,96);
-    ctx.fillStyle='#f2f5f4';ctx.font='bold 42px Arial';ctx.textAlign='center';
-    ctx.fillText('SLIDE DISTRICT  ·  START / FINISH',256,63);
-    const texture=new THREE.CanvasTexture(banner);
-    texture.colorSpace=THREE.SRGBColorSpace;
-    const panel=new THREE.Mesh(new THREE.PlaneGeometry(10.5,1.1),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
-    panel.position.set(startX,4.65,startZ+.26);
-    gantry.add(panel);
-    group.add(gantry);
+    kerbs.instanceMatrix.needsUpdate=true;
+    if(kerbs.instanceColor)kerbs.instanceColor.needsUpdate=true;
+    group.add(kerbs);
   }
 
   addStreetFurniture(chunk, rnd) {
@@ -2159,7 +2116,7 @@ export class WorldStreamer {
     }
   }
 
-  rebuildColliders() { this.colliders = []; for (const chunk of this.chunks.values()) this.colliders.push(...chunk.colliders); }
+  rebuildColliders() { this.colliders = [...(this.trackColliders ?? [])]; for (const chunk of this.chunks.values()) this.colliders.push(...chunk.colliders); }
 
   resolveCollision(state, radius = 1.15) {
     return resolveAABBCollision(state, this.colliders, radius);
@@ -2233,6 +2190,25 @@ export class WorldStreamer {
   dispose() {
     this.disposed = true;
     this.ready = false;
+    if (this.trackGroup) {
+      const sharedGeometries = new Set(Object.values(this.geos));
+      const sharedMaterials = new Set(Object.values(this.materials));
+      const geometries = new Set(), materials = new Set(), textures = new Set();
+      this.trackGroup.traverse(object => {
+        if (object.geometry && !sharedGeometries.has(object.geometry)) geometries.add(object.geometry);
+        for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+          if (!material || sharedMaterials.has(material)) continue;
+          materials.add(material);
+          for (const key of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap']) if (material[key]) textures.add(material[key]);
+        }
+      });
+      this.scene.remove(this.trackGroup);
+      geometries.forEach(geometry => geometry.dispose());
+      materials.forEach(material => material.dispose());
+      textures.forEach(texture => texture.dispose());
+      this.trackGroup = null;
+      this.trackColliders = [];
+    }
     for (const chunk of this.chunks.values()) this.disposeChunk(chunk);
     this.chunks.clear();
     this.pedestrians.dispose();

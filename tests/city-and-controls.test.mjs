@@ -31,7 +31,7 @@ test('le menu expose des modes et des circuits réellement reliés au moteur', a
   const html = await read('index.html');
   const world = await read('src/world/WorldStreamer.js');
   for (const mode of ['freestyle','campaign','openworld','highway']) assert.ok(html.includes('value="'+mode+'"'),mode);
-  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','alpine-touge','forest-park','desert-park','coastal-ring','port-drift','airport-loop','mountain-pass','ebisu-east','hakone-touge','akina-pass','osaka-docklands','nevada-desert','red-rock-canyon','alpine-sprint']) assert.ok(html.includes('value="'+track+'"'),track);
+  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','alpine-touge','forest-park','desert-park','coastal-ring','port-drift','airport-loop','mountain-pass','ebisu-east','hakone-touge','akina-pass','osaka-docklands','nevada-desert','red-rock-canyon','alpine-sprint','fuji-touge-xl','harbor-grand-prix','forest-endurance']) assert.ok(html.includes('value="'+track+'"'),track);
   assert.ok(game.includes('prepareSessionWorld'));
   assert.ok(game.includes('new WorldStreamer'));
   assert.ok(world.includes('this.trackCheckpoints=checkpointParameters.map'));

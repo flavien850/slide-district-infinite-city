@@ -218,3 +218,12 @@ test('les onglets de garage restent pilotables au clavier et par clic sur le pan
   assert.ok(game.includes("garageNav.addEventListener('click',action,true)"));
   assert.ok(game.includes("panel.setAttribute('aria-hidden',selected?'false':'true')"));
 });
+
+test('la ville réelle ajoute une végétation et un mobilier locaux si les couches PLATEAU complémentaires sont vides', async () => {
+  const shinjuku=await read('src/world/ShinjukuWorld.js');
+  assert.ok(shinjuku.includes('shinjuku-procedural-street-vegetation'));
+  assert.ok(shinjuku.includes('shinjuku-procedural-street-furniture'));
+  assert.ok(shinjuku.includes('shinjuku-local-vending-machine'));
+  assert.ok(shinjuku.includes('shinjuku-sidewalk-bench'));
+  assert.ok(shinjuku.includes('shinjuku-local-parked-car'));
+});

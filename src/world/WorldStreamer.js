@@ -19,6 +19,10 @@ export const TRACKS = {
   'alpine-touge': { label: 'ALPINE TOUGE · COL DE MONTAGNE', code: 'ALP / TOG', city: 'alps', closed: false, start: [alpineRoadCenter(-54),-54], startYaw: 0, points: [-54,-44,-34,-24,-14,-4,6,16,26,36,46,54].map((z)=>[alpineRoadCenter(z),z]) },
   'forest-park': { label: 'FOREST PARK · MOUNTAIN SPRINT', code: 'FRA / FST', city: 'forest', closed: true, start: [-28,-52], startYaw: 0, points: [[-28,-52],[-4,-48],[24,-34],[42,-14],[26,4],[39,25],[20,45],[-8,52],[-32,34],[-43,12],[-24,-9],[-44,-31]] },
   'desert-park': { label: 'DESERT PARK · SUNSET LOOP', code: 'USA / DST', city: 'desert', closed: true, start: [-44,-38], startYaw: Math.PI/2, points: [[-44,-38],[-16,-49],[24,-46],[48,-25],[45,22],[23,44],[-20,45],[-48,22]] },
+  'coastal-ring': { label: 'PACIFIC COAST · CLIFFSIDE RING', code: 'USA / PCH', city: 'la', closed: true, start: [-102,-75], startYaw: 2.28, points: [[-102,-75],[-70,-103],[-18,-112],[48,-104],[96,-70],[112,-10],[90,58],[32,104],[-34,108],[-95,70],[-112,12],[-98,-46]] },
+  'port-drift': { label: 'TOKYO PORT · CONTAINER YARD', code: 'JPN / BAY', city: 'tokyo', closed: true, start: [-104,-90], startYaw: 1.48, points: [[-104,-90],[-48,-100],[15,-96],[102,-75],[110,-22],[68,-8],[40,36],[103,75],[66,108],[-18,100],[-105,65],[-93,8],[-44,-15],[-104,-46]] },
+  'airport-loop': { label: 'AIRPORT LOOP · NIGHT RUNWAY', code: 'USA / LAX', city: 'la', closed: true, start: [-108,-76], startYaw: 1.28, points: [[-108,-76],[20,-105],[103,-80],[110,-14],[78,8],[110,74],[70,105],[-60,104],[-110,65],[-100,10],[-45,-8]] },
+  'mountain-pass': { label: 'MOUNTAIN PASS · HAIRPIN DESCENT', code: 'ALP / MPN', city: 'alps', closed: false, start: [-90,-112], startYaw: .48, points: [[-90,-112],[-110,-84],[-82,-55],[-32,-35],[18,-12],[65,8],[95,38],[76,68],[28,92],[-20,112]] },
 };
 const CITY = {
   tokyo: { label: 'TOKYO · SHINJUKU', height: [24, 76], mats: [0x273440, 0x3e4a55, 0x5b4b42, 0x344653], neon: 0x20d8ef, style: 'glass', tree: 0x315e4d },

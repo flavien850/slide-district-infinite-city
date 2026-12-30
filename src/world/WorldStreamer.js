@@ -259,6 +259,9 @@ export class WorldStreamer {
       roofFan: new THREE.CylinderGeometry(0.28, 0.28, 0.14, 16),
       roofAntenna: new THREE.CylinderGeometry(0.045, 0.065, 3.8, 8), roofAntennaRing: new THREE.TorusGeometry(0.24, 0.035, 6, 16),
       roofBillboard: box(8, 2.4, 0.22), roofChimney: box(0.75, 1.8, 0.72),
+      trackPlanter: box(2.6, 0.52, 1.65), trackPlanterGlow: box(1.9, 0.055, 0.06),
+      trackBenchSeat: box(1.8, 0.14, 0.56), trackBenchLeg: box(0.12, 0.48, 0.12),
+      trackShrub: new THREE.IcosahedronGeometry(0.82, 1),
     };
   }
 
@@ -2223,6 +2226,8 @@ export class WorldStreamer {
       rocks.count=index;rocks.instanceMatrix.needsUpdate=true;group.add(rocks);return;
     }
 
+    this.addCircuitUrbanDressing(points,halfWidth);
+
     const boardCanvas=document.createElement('canvas');boardCanvas.width=768;boardCanvas.height=128;
     const boardContext=boardCanvas.getContext('2d');
     const gradient=boardContext.createLinearGradient(0,0,768,0);
@@ -2243,6 +2248,95 @@ export class WorldStreamer {
         const post=new THREE.Mesh(new THREE.BoxGeometry(.18,4.2,.18),this.materials.metal);post.position.set(x,2.1,0);sign.add(post);
       }
       group.add(sign);
+    }
+  }
+
+  addCircuitUrbanDressing(points,halfWidth){
+    const urbanCities=['tokyo','paris','la','london','seoul','dubai','neo'];
+    if(!urbanCities.includes(this.city)||!this.trackGroup||!points?.length)return;
+    const economy=this.profile.name==='ÉCONOMIE';
+    const stride=economy?3:2;
+    const trees=[],benches=[];
+    points.forEach((entry,index)=>{
+      const yaw=Math.atan2(-entry.tangent.z,entry.tangent.x);
+      if(index%stride===0){
+        for(const side of [-1,1]){
+          const offset=halfWidth+23.5+(index%3)*2.1;
+          const x=entry.point.x+entry.normal.x*side*offset;
+          const z=entry.point.z+entry.normal.z*side*offset;
+          trees.push({x,z,yaw,side,index});
+        }
+      }else if(index%stride===1){
+        const side=index%4===1?-1:1;
+        const offset=halfWidth+23.5+(index%3)*2.1;
+        const x=entry.point.x+entry.normal.x*side*offset+entry.tangent.x*3.4;
+        const z=entry.point.z+entry.normal.z*side*offset+entry.tangent.z*3.4;
+        benches.push({x,z,yaw,side,index});
+      }
+    });
+    if(!trees.length)return;
+    const group=this.trackGroup;
+    const dummy=new THREE.Object3D();
+    const planters=new THREE.InstancedMesh(this.geos.trackPlanter,this.materials.concrete,trees.length);
+    const trunks=new THREE.InstancedMesh(this.geos.treeTrunk,this.materials.trunk,trees.length);
+    const crowns=new THREE.InstancedMesh(this.geos.treeCrown,this.materials.foliage,trees.length);
+    const shrubs=new THREE.InstancedMesh(this.geos.trackShrub,this.materials.foliage,trees.length*2);
+    const planterLeds=new THREE.InstancedMesh(this.geos.trackPlanterGlow,this.materials.cityNeon,trees.length);
+    planters.name='urban-circuit-sidewalk-planters';
+    trunks.name='urban-circuit-street-tree-trunks';
+    crowns.name='urban-circuit-street-tree-canopies';
+    shrubs.name='urban-circuit-planter-shrubs';
+    planterLeds.name='urban-circuit-neon-planter-accents';
+    const foliagePalette=this.city==='neo'?[0x345d69,0x456b75,0x31535f]
+      :this.city==='paris'||this.city==='london'?[0x476947,0x5c794c,0x6c8954]
+      :this.city==='seoul'?[0x355d4a,0x477b61,0x577d54]
+      :[0x315e45,0x47724b,0x557c4a];
+    let shrubIndex=0;
+    trees.forEach((tree,index)=>{
+      const {x,z,yaw,side}=tree;
+      dummy.position.set(x,.28,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+      planters.setMatrixAt(index,dummy.matrix);
+      dummy.position.set(x,1.58,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(.76,.88,.76);dummy.updateMatrix();
+      trunks.setMatrixAt(index,dummy.matrix);
+      dummy.position.set(x,3.83,z);dummy.scale.set(1.02,1.16,1.02);dummy.updateMatrix();
+      crowns.setMatrixAt(index,dummy.matrix);
+      crowns.setColorAt(index,new THREE.Color(foliagePalette[index%foliagePalette.length]));
+      for(const tangentOffset of [-.67,.67]){
+        dummy.position.set(x+Math.cos(yaw)*tangentOffset+side*.12,.72,z-Math.sin(yaw)*tangentOffset);
+        dummy.scale.set(.58,.42,.55);dummy.rotation.set(.08,yaw+index*.31,.06);dummy.updateMatrix();
+        shrubs.setMatrixAt(shrubIndex,dummy.matrix);
+        shrubs.setColorAt(shrubIndex,new THREE.Color(foliagePalette[(index+shrubIndex)%foliagePalette.length]));
+        shrubIndex++;
+      }
+      dummy.position.set(x+Math.sin(yaw)*side*.78,.32,z+Math.cos(yaw)*side*.78);
+      dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+      planterLeds.setMatrixAt(index,dummy.matrix);
+      this.trackColliders.push({minX:x-.3,maxX:x+.3,minZ:z-.3,maxZ:z+.3,type:'urban-trackside-tree'});
+    });
+    shrubs.count=shrubIndex;
+    for(const mesh of [planters,trunks,crowns,shrubs,planterLeds]){
+      mesh.instanceMatrix.needsUpdate=true;
+      if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+      group.add(mesh);
+    }
+
+    if(benches.length){
+      const seats=new THREE.InstancedMesh(this.geos.trackBenchSeat,this.materials.wood,benches.length);
+      const legs=new THREE.InstancedMesh(this.geos.trackBenchLeg,this.materials.metal,benches.length*2);
+      seats.name='urban-circuit-street-benches';
+      legs.name='urban-circuit-bench-supports';
+      benches.forEach((bench,index)=>{
+        const {x,z,yaw}=bench;
+        dummy.position.set(x,.58,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+        seats.setMatrixAt(index,dummy.matrix);
+        for(const side of [-1,1]){
+          dummy.position.set(x+Math.cos(yaw)*side*.62,.28,z-Math.sin(yaw)*side*.62);
+          dummy.updateMatrix();legs.setMatrixAt(index*2+(side===1?1:0),dummy.matrix);
+        }
+        this.trackColliders.push({minX:x-.92,maxX:x+.92,minZ:z-.3,maxZ:z+.3,type:'urban-trackside-bench'});
+      });
+      seats.instanceMatrix.needsUpdate=true;legs.instanceMatrix.needsUpdate=true;
+      group.add(seats,legs);
     }
   }
 

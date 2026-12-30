@@ -278,3 +278,22 @@ test('les chaussées urbaines reçoivent des plots rétroréfléchissants visibl
   assert.ok(world.includes('this.materials.roadReflector.emissiveIntensity=0.10+nightFactor*0.48'));
   assert.ok(world.includes("roadReflector: new THREE.MeshStandardMaterial"));
 });
+
+test('les circuits urbains possèdent des arbres, jardinières, arbustes, bancs et liserés lumineux instanciés', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('this.addCircuitUrbanDressing(points,halfWidth)'));
+  assert.ok(world.includes('addCircuitUrbanDressing(points,halfWidth)'));
+  for (const name of [
+    'urban-circuit-sidewalk-planters',
+    'urban-circuit-street-tree-trunks',
+    'urban-circuit-street-tree-canopies',
+    'urban-circuit-planter-shrubs',
+    'urban-circuit-neon-planter-accents',
+    'urban-circuit-street-benches',
+    'urban-circuit-bench-supports',
+  ]) assert.ok(world.includes(name),name);
+  assert.ok(world.includes("const stride=economy?3:2"));
+  assert.ok(world.includes("new THREE.InstancedMesh(this.geos.treeCrown,this.materials.foliage,trees.length)"));
+  assert.ok(world.includes("type:'urban-trackside-tree'"));
+  assert.ok(world.includes("type:'urban-trackside-bench'"));
+});

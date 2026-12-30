@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('la publication attend le build, la QA Chromium et le rapport de contrôle', () => {
+test('la publication attend le build, la QA Chromium et le rapport de contrôle', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
   const build = workflow.indexOf('      - name: Build optimized website');
   const chromium = workflow.indexOf('      - name: Install Chromium for no-credit browser QA');
   const smoke = workflow.indexOf('      - name: Run real Chromium gameplay smoke test');

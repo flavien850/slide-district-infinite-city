@@ -9,7 +9,9 @@ test('la préparation du quartier de départ existe et cède le temps de rendu a
   assert.match(world, /processChunkQueue\(1\)/);
   assert.match(world, /requestAnimationFrame\(/);
   assert.ok(game.includes('this.menuPreviewPromise=this.world.prepareInitialArea('));
-  assert.ok(game.includes('ready=await this.menuPreviewPromise'));
+  assert.ok(game.includes('await this.menuPreviewPromise'));
+  assert.ok(game.includes('if (!ready && !this.world.ready)'));
+  assert.ok(world.includes('this.ready = true'));
 });
 
 test('le menu contient un panneau de diagnostic et un export de rapport', async () => {

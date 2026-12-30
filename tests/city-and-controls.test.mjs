@@ -20,7 +20,7 @@ test('le réglage sens normal restaure gauche négatif et droite positive', () =
 test('le réglage de direction est appliqué au clavier, tactile et aux manettes', async () => {
   const game = await read('src/core/Game.js');
   const html = await read('index.html');
-  assert.ok(game.includes("const invertSteering = $('steering-invert').value === 'yes'"));
+  assert.ok(game.includes("const invertSteering=$('steering-invert').value==='yes'"));
   assert.ok(game.includes('mapSteeringInput({left,right,inverted:this.invertSteering})'));
   assert.ok(game.includes('mapSteeringInput({left,right,axis,inverted:this.invertSteering})'));
   assert.ok(html.includes('id="steering-invert"'));
@@ -99,7 +99,7 @@ test('la lecture des commandes utilise la vitesse totale pour gérer frein et ma
   const game = await read('src/core/Game.js');
   assert.ok(game.includes('reverseActive: this.state?.reverseActive ?? false'));
   assert.ok(game.includes('return {throttle,brake,reverse,steer,handbrake}'));
-  assert.ok(game.includes("this.state.reverseActive?'R':this.state.gear"));
+  assert.ok(game.includes("this.state.reverseActive?'R':(this.gearboxMode==='manual'?'M':'A')+this.state.gear"));
 });
 
 test('le cycle météo avance selon le temps réel et non le nombre d images', async () => {
@@ -116,7 +116,7 @@ test('l’aperçu du menu identifie Shinjuku comme seule ville réelle disponibl
   for (const id of ['world-preview-code', 'world-preview-kicker', 'world-preview-name', 'world-preview-detail']) {
     assert.ok(html.includes('id="' + id + '"'), id);
   }
-  assert.ok(game.includes("const district = {"));
+  assert.ok(game.includes("const district={"));
   assert.ok(game.includes("name:'SHINJUKU · TOKYO'"));
   assert.ok(html.includes('PROJECT PLATEAU · DONNÉES 2025'));
   assert.ok(html.includes('id="city-select" disabled'));
@@ -150,12 +150,12 @@ test('les bâtiments et les routes PLATEAU se chargent derrière la voiture au m
   const world = await read('src/world/ShinjukuWorld.js');
   assert.ok(game.includes('this.menuPreviewWorld=this.world'));
   assert.ok(game.includes('this.menuPreviewPromise=this.world.prepareInitialArea(this.state.x,this.state.z,'));
-  assert.ok(game.includes('this.world.updateTiles?.()'));
+  assert.ok(game.includes('this.world?.updateTiles?.()'));
+  assert.ok(game.includes('this.world.update(dt,this.state,this.time,this.weather)'));
   assert.ok(world.includes("this.diagnostics.start('shinjuku-' + id"));
   assert.ok(world.includes("this.scene.add(tiles.group)"));
   assert.ok(world.includes("this.loadedModels[id] > 0"));
 });
-
 
 test('les collisions du joueur sont calculées contre les bâtiments et les limites réelles de Shinjuku', async () => {
   const world = await read('src/world/ShinjukuWorld.js');
@@ -164,11 +164,10 @@ test('les collisions du joueur sont calculées contre les bâtiments et les limi
   assert.ok(world.includes("'limite-du-quartier'"));
   assert.ok(world.includes("'bâtiment'"));
   assert.ok(world.includes('PLAYABLE_HALF_EXTENT'));
-  assert.ok(game.includes('this.world.resolveCollision(this.state,1.18)'));
+  assert.ok(game.includes('this.world?.resolveCollision?.(this.state,1.18)??false'));
   assert.ok(game.includes('TrafficSystem'));
   assert.ok(game.includes('resolvePlayerCollision'));
 });
-
 
 test('le monde officiel sépare les bâtiments, routes, végétation et mobilier urbain', async () => {
   const world = await read('src/world/ShinjukuWorld.js');
@@ -199,9 +198,9 @@ test('Shinjuku réel et les circuits de drift restent disponibles dans le menu',
   const tracks = await read('src/world/WorldStreamer.js');
   const html = await read('index.html');
   assert.ok(world.includes('PLAYABLE_HALF_EXTENT = 2700'));
-  assert.ok(game.includes("this.track='shinjuku-real'"));
+  assert.ok(game.includes("this.track = 'shinjuku-real'"));
   assert.ok(game.includes('new WorldStreamer'));
-  for (const id of ['tokyo-expressway','paris-ring','la-grand-prix','alpine-touge','forest-park','desert-park']) assert.ok(tracks.includes("'"+id+"'"),id);
+  for (const id of ['tokyo-expressway','paris-ring','la-grand-prix','alpine-touge','forest-park','desert-park']) assert.ok(tracks.includes("'" + id + "'"),id);
   assert.ok(html.includes('id="track-select"'));
 });
 

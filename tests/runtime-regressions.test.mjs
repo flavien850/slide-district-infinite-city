@@ -38,13 +38,12 @@ const shinjukuWorld = await readFile(new URL('../src/world/ShinjukuWorld.js', im
 test('la qualité graphique fonctionne sur Shinjuku réel et sur les circuits procéduraux', () => {
   assert.match(game, /new ShinjukuWorld/);
   assert.match(game, /new WorldStreamer/);
-  assert.match(game, /this\.world\.setQuality\?\.\(this\.renderer\.profile\)/);
+  assert.match(game, /this\.world\?\.setQuality\?\.\(this\.renderer\.profile\)/);
   assert.match(game, /this\.world\.update\(dt,this\.state,this\.time,this\.weather\)/);
   assert.match(shinjukuWorld, /setResolutionFromRenderer/);
   assert.match(shinjukuWorld, /tiles\.update\(\)/);
   assert.match(shinjukuWorld, /PLAYABLE_HALF_EXTENT/);
 });
-
 
 test('le trafic IA est attaché aux modes Open World et Highway', () => {
   assert.match(game, /new TrafficSystem/);
@@ -139,9 +138,10 @@ test('la déformation de carrosserie conserve la hauteur exacte du point de cont
   assert.match(car, /Number\.isFinite\(impact\.y\)\?impact\.y:\.67/);
 });
 
-test('les tuiles 3D ne sont actualisées qu’une fois par image après la mise à jour de la caméra', () => {
-  assert.doesNotMatch(game, /this\.world\.update\(dt,this\.state,this\.time,this\.weather\)/);
-  assert.match(game, /this\.updateCamera\(dt\);this\.world\.updateTiles\?\.\(\)/);
+test('le monde et ses tuiles sont actualisés une seule fois après la caméra', () => {
+  assert.ok(game.includes('this.car.update(this.state,dt,this.started&&!this.paused?this.input:{brake:0});this.updateCamera(dt);'));
+  assert.ok(game.includes('if(this.world?.update)this.world.update(dt,this.state,this.time,this.weather);else this.world?.updateTiles?.();'));
+  assert.equal((game.match(/this\.world\.update\(dt,this\.state,this\.time,this\.weather\)/g) || []).length, 1);
 });
 
 test('la météo humide modifie les matériaux des vraies routes PLATEAU et restaure leur finition sèche', async () => {
@@ -163,9 +163,9 @@ test('le modèle importé transmet ses vrais pivots de roues à la physique apr�
   assert.match(car, /this\.group\.worldToLocal\(position\)/);
   assert.match(car, /getWheelLayout\(\)/);
   assert.match(game, /onModelChanged:\(vehicle\)=>\{if\(this\.car===vehicle\)\{this\.syncCarGeometryToPhysics\(vehicle\);this\.updateGaragePanelControls\(\);\}\}/);
-  assert.match(game, /setVehicleWheelLayout\(this\.state,car\.getWheelLayout/);
+  assert.match(game, /const layout = vehicle\.getWheelLayout\(\);/);
+  assert.match(game, /setVehicleWheelLayout\(this\.state, layout\)/);
 });
-
 
 test('les animations GLB pilotent le volant et les ouvrants depuis le garage', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -188,8 +188,8 @@ test('Shinjuku ne bloque plus le démarrage si les tuiles officielles répondent
   assert.ok(shinjukuWorld.includes('timeoutMs = 6500'));
   assert.ok(shinjukuWorld.includes('activateRealWorldIfReady'));
   assert.ok(shinjukuWorld.includes('disposeFallbackStreet'));
-  assert.ok(game.includes('setInterval(()=>{'));
-  assert.ok(game.includes('Nouvelle tentative de préparation de la zone'));
+  assert.ok(game.includes('this.menuPreviewPromise=this.world.prepareInitialArea('));
+  assert.ok(game.includes('await this.menuPreviewPromise'));
   assert.ok(game.includes('this.world.usingFallback'));
 });
 

@@ -31,7 +31,7 @@ test('le menu expose des modes et des circuits réellement reliés au moteur', a
   const html = await read('index.html');
   const world = await read('src/world/WorldStreamer.js');
   for (const mode of ['freestyle','campaign','openworld','highway']) assert.ok(html.includes('value="'+mode+'"'),mode);
-  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','alpine-touge','forest-park','desert-park']) assert.ok(html.includes('value="'+track+'"'),track);
+  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','alpine-touge','forest-park','desert-park','coastal-ring','port-drift','airport-loop','mountain-pass']) assert.ok(html.includes('value="'+track+'"'),track);
   assert.ok(game.includes('prepareSessionWorld'));
   assert.ok(game.includes('new WorldStreamer'));
   assert.ok(world.includes('this.trackCheckpoints=checkpointParameters.map'));
@@ -246,4 +246,17 @@ test('la rue de secours reste détaillée quand les modèles PLATEAU ne réponde
   assert.ok(world.includes('shinjuku-fallback-parked-vehicle'));
   assert.ok(world.includes('shinjuku-fallback-tree-planter'));
   assert.ok(world.includes('fallbackColliders'));
+});
+
+test('les quatre nouveaux circuits offrent des parcours longs et distincts', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const html = await read('index.html');
+  for (const id of ['coastal-ring','port-drift','airport-loop','mountain-pass']) {
+    assert.ok(world.includes("'" + id + "': {"),id);
+    assert.ok(html.includes('value="' + id + '"'),id);
+  }
+  for (const label of ['PACIFIC COAST · CLIFFSIDE RING','TOKYO PORT · CONTAINER YARD','AIRPORT LOOP · NIGHT RUNWAY','MOUNTAIN PASS · HAIRPIN DESCENT']) {
+    assert.ok(world.includes(label),label);
+  }
+  assert.ok(html.includes('10 CIRCUITS · 4 MODES'));
 });

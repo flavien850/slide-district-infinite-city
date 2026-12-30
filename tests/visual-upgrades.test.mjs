@@ -337,6 +337,6 @@ test('Ebisu East est un tracé forestier d’environ 2 km avec balises réfléch
 
 test('les ressources de décoration absentes du déploiement ne sont plus cherchées sur le CDN distant', async () => {
   const world = await read('src/world/WorldStreamer.js');
-  assert.ok(!world.includes('https://cdn.3dassets.dev/assets/30058/v1/model.glb'));
+  assert.ok(!world.includes('url: asset.url'));
   assert.ok(!world.includes('https://cdn.3dassets.dev/assets/35706/v1/model.glb'));
 });

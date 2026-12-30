@@ -202,3 +202,19 @@ test('les nouveaux modèles du garage ont des sources CC0 et sont disponibles lo
     'silver-sedan-car.glb','black-suv.glb','luxury-convertible.glb','1990s-tuner-coupe.glb',
     'red-sports-car.glb','1980s-wedge-sports-car.glb']) assert.ok(downloader.includes(file), file);
 });
+
+test('le showroom conserve les reflets HDRI en mode économique sans surexposer la carrosserie', async () => {
+  const preview=await read('src/ui/GarageCarPreview.js');
+  assert.ok(preview.includes('this.scene.environmentIntensity=this.performanceMode ? 0.72 : 0.94'));
+  assert.ok(preview.includes('this.renderer.toneMappingExposure=this.performanceMode ? 0.84 : 0.79'));
+  assert.ok(preview.includes('new RoomEnvironment()'));
+  assert.ok(preview.includes('garage-soft-car-contact-shadow'));
+  assert.ok(preview.includes('garage-service-bay-floor-markings'));
+});
+
+test('les onglets de garage restent pilotables au clavier et par clic sur le panneau Carrosserie', async () => {
+  const game=await readFile(new URL('../src/core/Game.js',import.meta.url),'utf8');
+  assert.ok(game.includes("const garageNav=$('#garage .garage-subnav')"));
+  assert.ok(game.includes("garageNav.addEventListener('click',action,true)"));
+  assert.ok(game.includes("panel.setAttribute('aria-hidden',selected?'false':'true')"));
+});

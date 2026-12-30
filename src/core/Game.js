@@ -172,10 +172,16 @@ export class Game {
     on('garage-save','click',()=>this.saveGarage());on('garage-repair','click',()=>this.repairCar());
     on('garage-performance-buy','click',()=>this.buyPerformanceTier($('performance-tier')?.value??this.performanceTier));
     on('performance-tier','change',(e)=>this.updatePerformanceTierUI(e.target.value));
-    document.querySelectorAll('[data-garage-tab]').forEach((button)=>{
-      const action=()=>this.setGarageTab(button.dataset.garageTab);
-      button.addEventListener('click',action);this.eventHandlers.push(()=>button.removeEventListener('click',action));
-    });
+    const garageNav=$('#garage .garage-subnav');
+    if(garageNav){
+      const action=(event)=>{
+        const button=event.target.closest('[data-garage-tab]');
+        if(!button||!garageNav.contains(button))return;
+        event.preventDefault();event.stopPropagation();this.setGarageTab(button.dataset.garageTab);
+      };
+      garageNav.addEventListener('click',action,true);
+      this.eventHandlers.push(()=>garageNav.removeEventListener('click',action,true));
+    }
     for(const [id,key,output,unit] of [
       ['ride-height','rideHeight','ride-height-out','MM'],
       ['camber-tune','camber','camber-out','°'],
@@ -632,8 +638,19 @@ export class Game {
   setGarageTab(name) {
     const valid=['performance','stance','wheels','body'];
     const active=valid.includes(name)?name:'performance';
-    document.querySelectorAll('[data-garage-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.garagePanel!==active));
-    document.querySelectorAll('[data-garage-tab]').forEach(button=>button.classList.toggle('is-active',button.dataset.garageTab===active));
+    const garage=$('garage');
+    garage?.querySelectorAll('[data-garage-panel]').forEach(panel=>{
+      const selected=panel.dataset.garagePanel===active;
+      panel.classList.toggle('hidden',!selected);
+      panel.setAttribute('aria-hidden',selected?'false':'true');
+    });
+    garage?.querySelectorAll('[data-garage-tab]').forEach(button=>{
+      const selected=button.dataset.garageTab===active;
+      button.classList.toggle('is-active',selected);
+      button.setAttribute('aria-selected',selected?'true':'false');
+    });
+    this.activeGarageTab=active;
+    return active;
   }
 
   updateGarageOutputs() {

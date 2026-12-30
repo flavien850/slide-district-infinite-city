@@ -241,7 +241,7 @@ test('le modèle CC0 Spectral GT RS est déclaré avec axe avant +X, quatre pneu
   const license = await readFile(new URL('../public/assets/ASSET-LICENSES.md', import.meta.url), 'utf8');
   assert.ok(car.includes("forwardAxis: '+X'"));
   assert.ok(car.includes('model.rotation.y = -Math.PI / 2'));
-  assert.ok(car.includes('front_left_tire'));
+  assert.ok(car.includes("tireMatch=tireName.match(/^(front|rear)_(left|right)_tire$/)"));
   assert.ok(car.includes('Doors_PingPong'));
   assert.ok(car.includes('Hood_Service_PingPong'));
   assert.ok(car.includes('Steering_Input_PingPong'));

@@ -258,7 +258,7 @@ test('les quatre nouveaux circuits offrent des parcours longs et distincts', asy
   for (const label of ['PACIFIC COAST · CLIFFSIDE RING','TOKYO PORT · CONTAINER YARD','AIRPORT LOOP · NIGHT RUNWAY','MOUNTAIN PASS · HAIRPIN DESCENT']) {
     assert.ok(world.includes(label),label);
   }
-  assert.ok(html.includes('10 CIRCUITS · 4 MODES'));
+  assert.ok(html.includes('17 CIRCUITS · 4 MODES'));
 });
 
 test('les circuits de drift atteignent dix-sept entrées réelles et sont tous sélectionnables', async () => {

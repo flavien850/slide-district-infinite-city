@@ -242,7 +242,14 @@ export class GameRenderer {
       tokyo: new THREE.Vector3(0.015, 0.045, 0.075),
       paris: new THREE.Vector3(0.075, 0.045, 0.018),
       la: new THREE.Vector3(0.075, 0.030, 0.012),
+      port: new THREE.Vector3(0.065, 0.050, 0.020),
       alps: new THREE.Vector3(0.020, 0.055, 0.070),
+      forest: new THREE.Vector3(0.025, 0.060, 0.035),
+      desert: new THREE.Vector3(0.090, 0.047, 0.016),
+      london: new THREE.Vector3(0.080, 0.050, 0.023),
+      seoul: new THREE.Vector3(0.025, 0.060, 0.105),
+      dubai: new THREE.Vector3(0.090, 0.060, 0.024),
+      neo: new THREE.Vector3(0.090, 0.025, 0.105),
     };
     const sky = new THREE.Color().setRGB(0.012 + day * 0.16 + dusk * 0.12, 0.020 + day * 0.24 + dusk * 0.07, 0.045 + day * 0.34 - dusk * 0.02);
     this.scene.background.copy(sky);

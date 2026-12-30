@@ -252,3 +252,19 @@ test('la pluie renforce les reflets de l’asphalte sans transformer sa matière
   assert.ok(world.includes("metalness: 0.025"));
   assert.ok(world.includes("metalness: 0.03"));
 });
+
+
+test('les circuits urbains possèdent des lampadaires LED, les cols des balises réfléchissantes et les GP des stands', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('addCircuitNightDetails(points,halfWidth)'));
+  assert.ok(world.includes('trackside-led-lamp-heads'));
+  assert.ok(world.includes('mountain-road-red-white-reflectors'));
+  assert.ok(world.includes('night-race-pit-garage-building'));
+  assert.ok(world.includes('PIT LANE  /  TECHNICAL SERVICE'));
+  assert.ok(world.includes('district-night-bus-shelter'));
+});
+
+test('la correction colorimétrique nocturne possède une identité lumineuse pour chaque ville libre', async () => {
+  const renderer = await read('src/core/Renderer.js');
+  for(const city of ['tokyo','paris','la','port','london','seoul','dubai','neo']) assert.ok(renderer.includes(city+': new THREE.Vector3('),city);
+});

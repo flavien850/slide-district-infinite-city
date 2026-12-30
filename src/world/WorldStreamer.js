@@ -1794,6 +1794,34 @@ export class WorldStreamer {
       group.add(gate);
     }
 
+    // A compact bus shelter gives every downtown a human-scale street edge.
+    if(['tokyo','paris','la','london','seoul','dubai','neo'].includes(this.city) && Math.abs(gx*11+gz*7)%6===0){
+      const shelter=new THREE.Group();shelter.name='district-night-bus-shelter';
+      const warm=['paris','london','la','dubai'].includes(this.city);
+      const roofMat=this.city==='neo'?this.materials.cityNeon:this.materials.metal;
+      const roof=new THREE.Mesh(new THREE.BoxGeometry(6.8,.22,2.3),roofMat);
+      roof.position.set(-25,3.25,28);roof.castShadow=true;shelter.add(roof);
+      const glass=new THREE.Mesh(new THREE.BoxGeometry(6.45,2.15,.10),this.materials.shopGlass);
+      glass.position.set(-25,1.28,27.15);shelter.add(glass);
+      for(const x of [-28.2,-21.8]){
+        const post=new THREE.Mesh(new THREE.BoxGeometry(.12,3.15,.12),this.materials.metal);
+        post.position.set(x,1.58,27.1);shelter.add(post);
+        colliders.push({minX:gx*CHUNK+x-.10,maxX:gx*CHUNK+x+.10,minZ:gz*CHUNK+27.0,maxZ:gz*CHUNK+27.3,type:'bus-shelter-post'});
+      }
+      const bench=new THREE.Mesh(new THREE.BoxGeometry(3.4,.16,.48),this.materials.wood);
+      bench.position.set(-25,.62,28.25);shelter.add(bench);
+      const sign=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.9,.15),this.materials.cityNeon);
+      sign.position.set(-21.55,2.2,27.0);shelter.add(sign);
+      const timetable=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.5,.04),this.materials.black);
+      timetable.position.set(-21.55,2.2,26.9);shelter.add(timetable);
+      if(warm){
+        const lamp=new THREE.Mesh(new THREE.BoxGeometry(3.8,.08,.36),new THREE.MeshBasicMaterial({color:0xffd59c}));
+        lamp.position.set(-25,3.1,27.4);shelter.add(lamp);
+      }
+      group.add(shelter);
+      colliders.push({minX:gx*CHUNK-28.6,maxX:gx*CHUNK-21.3,minZ:gz*CHUNK+26.6,maxZ:gz*CHUNK+28.6,type:'bus-shelter'});
+    }
+
     // Alpine scenery receives extra rock faces and reflector chevrons around the pass.
     if(this.city==='alps' && this.mode!=='circuit' && Math.abs(gx*7+gz*13)%3===0){
       const cliff=new THREE.InstancedMesh(this.geos.rock,this.materials.rock,10);
@@ -2048,6 +2076,8 @@ export class WorldStreamer {
       const normal=new THREE.Vector3(-tangent.z,0,tangent.x);
       points.push({point,tangent,normal,t});
     }
+    this.addCircuitNightDetails(points,halfWidth);
+    this.addCircuitPitBuilding(curve,halfWidth);
 
     if(this.city==='port'){
       const bodyGeo=new THREE.BoxGeometry(12.2,2.62,2.52);
@@ -2189,6 +2219,122 @@ export class WorldStreamer {
       }
       group.add(sign);
     }
+  }
+
+  addCircuitNightDetails(points,halfWidth){
+    if(['alps','forest','desert'].includes(this.city)){
+      const count=points.length*2;
+      const posts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.075,.105,1.18,7),this.materials.metal,count);
+      const reflectors=new THREE.InstancedMesh(new THREE.BoxGeometry(.20,.30,.055),this.materials.trackGrid,count);
+      posts.name='mountain-road-reflector-posts';
+      reflectors.name='mountain-road-red-white-reflectors';
+      const dummy=new THREE.Object3D();
+      let index=0;
+      points.forEach((entry,i)=>{
+        for(const side of [-1,1]){
+          const offset=halfWidth+7.0+(i%3)*1.0;
+          const x=entry.point.x+entry.normal.x*side*offset;
+          const z=entry.point.z+entry.normal.z*side*offset;
+          dummy.position.set(x,.59,z);dummy.rotation.set(0,Math.atan2(-entry.tangent.z,entry.tangent.x),0);dummy.scale.set(1,1,1);dummy.updateMatrix();posts.setMatrixAt(index,dummy.matrix);
+          dummy.position.set(x,.88,z);dummy.updateMatrix();reflectors.setMatrixAt(index,dummy.matrix);
+          reflectors.setColorAt(index,index%2===0?new THREE.Color(0xe9e5df):new THREE.Color(0xd94a3f));
+          index++;
+          if(i%4===0){
+            const extent=.18;
+            this.trackColliders.push({minX:x-extent,maxX:x+extent,minZ:z-extent,maxZ:z+extent,type:'mountain-reflector'});
+          }
+        }
+      });
+      posts.count=index;reflectors.count=index;
+      posts.instanceMatrix.needsUpdate=true;reflectors.instanceMatrix.needsUpdate=true;
+      if(reflectors.instanceColor)reflectors.instanceColor.needsUpdate=true;
+      group.add(posts,reflectors);
+      return;
+    }
+
+    const warm=['paris','la','london','dubai','port'].includes(this.city);
+    const accent=this.city==='neo'?0xff4de1:this.city==='seoul'?0x83cfff:warm?0xffd49a:0xc2ecff;
+    const poleCount=points.length*2;
+    const poleMaterial=new THREE.MeshStandardMaterial({color:0x26343b,metalness:.78,roughness:.36});
+    const lampMaterial=new THREE.MeshBasicMaterial({color:accent});
+    const poles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.10,.15,8.6,8),poleMaterial,poleCount);
+    const arms=new THREE.InstancedMesh(new THREE.BoxGeometry(2.65,.13,.16),poleMaterial,poleCount);
+    const heads=new THREE.InstancedMesh(new THREE.BoxGeometry(1.45,.20,.78),poleMaterial,poleCount);
+    const emitters=new THREE.InstancedMesh(new THREE.BoxGeometry(1.1,.055,.55),lampMaterial,poleCount);
+    poles.name='trackside-streetlight-poles';
+    arms.name='trackside-streetlight-overhangs';
+    heads.name='trackside-led-lamp-heads';
+    emitters.name='trackside-emissive-led-panels';
+    const dummy=new THREE.Object3D();
+    let index=0;
+    points.forEach((entry,i)=>{
+      for(const side of [-1,1]){
+        const offset=halfWidth+14+(i%3)*1.6;
+        const x=entry.point.x+entry.normal.x*side*offset;
+        const z=entry.point.z+entry.normal.z*side*offset;
+        const yaw=Math.atan2(-entry.tangent.z,entry.tangent.x)+Math.PI/2;
+        dummy.position.set(x,4.3,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();poles.setMatrixAt(index,dummy.matrix);
+        dummy.position.set(x-entry.normal.x*side*1.08,8.24,z-entry.normal.z*side*1.08);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();arms.setMatrixAt(index,dummy.matrix);
+        dummy.position.set(x-entry.normal.x*side*2.15,8.16,z-entry.normal.z*side*2.15);dummy.updateMatrix();heads.setMatrixAt(index,dummy.matrix);
+        dummy.position.set(x-entry.normal.x*side*2.15,8.045,z-entry.normal.z*side*2.15);dummy.scale.set(1,1,1);dummy.updateMatrix();emitters.setMatrixAt(index++,dummy.matrix);
+        const extent=.24;
+        this.trackColliders.push({minX:x-extent,maxX:x+extent,minZ:z-extent,maxZ:z+extent,type:'trackside-light-pole'});
+      }
+    });
+    for(const mesh of [poles,arms,heads,emitters]){mesh.instanceMatrix.needsUpdate=true;group.add(mesh);}
+  }
+
+  addCircuitPitBuilding(curve,halfWidth){
+    const pitTracks=new Set(['tsukuba-circuit','fuji-speedway','monaco-street-circuit','spa-francorchamps','tokyo-expressway','paris-ring','la-grand-prix','miami-bayside-gp','harbor-grand-prix']);
+    if(!pitTracks.has(this.track))return;
+    const point=curve.getPointAt(.035);
+    const tangent=curve.getTangentAt(.035).normalize();
+    const normal=new THREE.Vector3(-tangent.z,0,tangent.x);
+    const center=point.clone().addScaledVector(normal,halfWidth+19).addScaledVector(tangent,-12);
+    const building=new THREE.Group();
+    building.name='night-race-pit-garage-building';
+    building.position.set(center.x,0,center.z);
+    building.rotation.y=Math.atan2(-tangent.z,tangent.x);
+    const apron=new THREE.Mesh(new THREE.BoxGeometry(42,.10,17),this.materials.concrete);
+    apron.position.set(0,.05,0);apron.receiveShadow=true;building.add(apron);
+    const shell=new THREE.Mesh(new THREE.BoxGeometry(38,5.8,8.6),this.materials.concrete);
+    shell.position.set(0,3.0,0);shell.castShadow=true;building.add(shell);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(39,.42,9.3),this.materials.metal);
+    roof.position.set(0,5.98,0);roof.castShadow=true;building.add(roof);
+    const glazing=new THREE.Mesh(new THREE.BoxGeometry(36,1.0,.16),this.materials.shopGlass);
+    glazing.position.set(0,5.05,4.38);building.add(glazing);
+    const shutterGeo=new THREE.BoxGeometry(5.9,3.25,.18);
+    for(let bay=0;bay<5;bay++){
+      const x=-15.2+bay*7.6;
+      const shutter=new THREE.Mesh(shutterGeo,this.materials.black);
+      shutter.position.set(x,1.82,4.4);building.add(shutter);
+      const frame=new THREE.Mesh(new THREE.BoxGeometry(6.12,3.42,.12),this.materials.portSafetyYellow);
+      frame.position.set(x,1.82,4.31);building.add(frame);
+      const light=new THREE.Mesh(new THREE.BoxGeometry(1.1,.10,.15),this.materials.cityNeon);
+      light.position.set(x,3.65,4.48);building.add(light);
+    }
+    const boardCanvas=document.createElement('canvas');boardCanvas.width=768;boardCanvas.height=128;
+    const ctx=boardCanvas.getContext('2d');
+    const gradient=ctx.createLinearGradient(0,0,768,0);
+    gradient.addColorStop(0,'#08151e');gradient.addColorStop(.5,'#183b4a');gradient.addColorStop(1,'#08151e');
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,768,128);
+    ctx.fillStyle='#56dce7';ctx.fillRect(0,0,12,128);ctx.fillRect(756,0,12,128);
+    ctx.fillStyle='#f2f8fb';ctx.font='900 48px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('PIT LANE  /  TECHNICAL SERVICE',384,65);
+    const boardTexture=new THREE.CanvasTexture(boardCanvas);boardTexture.colorSpace=THREE.SRGBColorSpace;
+    const board=new THREE.Mesh(new THREE.PlaneGeometry(13,.95),new THREE.MeshBasicMaterial({map:boardTexture,toneMapped:false,side:THREE.DoubleSide}));
+    board.position.set(0,6.65,4.62);building.add(board);
+    for(const sideSign of [-1,1]){
+      const lamp=new THREE.Mesh(new THREE.BoxGeometry(.18,1.1,.18),this.materials.metal);
+      lamp.position.set(sideSign*18.6,6.1,-3.2);building.add(lamp);
+      const glow=new THREE.Mesh(new THREE.BoxGeometry(.65,.12,.52),this.materials.cityNeon);
+      glow.position.set(sideSign*18.6,6.62,-3.2);building.add(glow);
+    }
+    group.add(building);
+    const tangentExtent=21,normalExtent=5;
+    const extentX=Math.abs(tangent.x)*tangentExtent+Math.abs(normal.x)*normalExtent;
+    const extentZ=Math.abs(tangent.z)*tangentExtent+Math.abs(normal.z)*normalExtent;
+    this.trackColliders.push({minX:center.x-extentX,maxX:center.x+extentX,minZ:center.z-extentZ,maxZ:center.z+extentZ,type:'pit-building'});
   }
 
   addTrackDetails(chunk) {

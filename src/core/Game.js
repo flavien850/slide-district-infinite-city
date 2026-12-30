@@ -16,6 +16,16 @@ const $ = (id) => document.getElementById(id);
 const KEY = { throttle:['KeyW','KeyZ','ArrowUp'], brake:['KeyS','ArrowDown'], left:['KeyA','KeyQ','ArrowLeft'], right:['KeyD','ArrowRight'], handbrake:['Space'] };
 const FREE_CITIES = new Set(['tokyo','paris','la','port','london','seoul','dubai','neo']);
 const FREE_CITY_LABELS = { tokyo:'TOKYO · SHINJUKU DISTRICT', paris:'PARIS · RIVE DROITE', la:'LOS ANGELES · DOWNTOWN', port:'YOKOHAMA · HARBOR', london:'LONDON · WEST END', seoul:'SEOUL · GANGNAM', dubai:'DUBAI · MARINA', neo:'NEO TOKYO · FUTURE DISTRICT' };
+const FREE_CITY_PREVIEWS = {
+  tokyo:{source:'PROJECT PLATEAU · DONNÉES URBAINES 2025',code:'JPN / TYO',kicker:'NISHI-SHINJUKU → KABUKICHO',name:'TOKYO · SHINJUKU',detail:'Bâtiments et voirie du quartier réel issus des données urbaines Project PLATEAU.',extent:'ZONE URBAINE RÉELLE / SHINJUKU'},
+  paris:{source:'DISTRICT 3D STYLISÉ · FRANCE',code:'FRA / PAR',kicker:'RIVE DROITE → QUAIS DE SEINE',name:'PARIS · RIVE DROITE',detail:'Façades en pierre, terrasses de café, rues serrées et éclairage urbain chaud.',extent:'QUARTIER 3D INSPIRÉ / PARIS'},
+  la:{source:'DISTRICT 3D STYLISÉ · CALIFORNIE',code:'USA / LAX',kicker:'DOWNTOWN → SUNSET STRIP',name:'LOS ANGELES',detail:'Boulevards larges, palmiers, stations-service et enseignes de bord de route.',extent:'QUARTIER 3D INSPIRÉ / LOS ANGELES'},
+  port:{source:'DISTRICT 3D STYLISÉ · JAPON',code:'JPN / YOK',kicker:'HARBOR → CONTAINER TERMINAL',name:'YOKOHAMA · HARBOR',detail:'Terminaux portuaires, grues, conteneurs et projecteurs industriels.',extent:'QUARTIER 3D INSPIRÉ / YOKOHAMA'},
+  london:{source:'DISTRICT 3D STYLISÉ · ROYAUME-UNI',code:'GBR / LON',kicker:'WEST END → WESTMINSTER',name:'LONDON · WEST END',detail:'Briques sombres, pierre claire, mobilier historique et repères de rue.',extent:'QUARTIER 3D INSPIRÉ / LONDRES'},
+  seoul:{source:'DISTRICT 3D STYLISÉ · CORÉE',code:'KOR / SEL',kicker:'GANGNAM → TEHERAN-RO',name:'SEOUL · GANGNAM',detail:'Tours de verre, éclairage bleu, station de métro aérienne et rues commerçantes.',extent:'QUARTIER 3D INSPIRÉ / SÉOUL'},
+  dubai:{source:'DISTRICT 3D STYLISÉ · ÉMIRATS',code:'ARE / DXB',kicker:'MARINA → SKYLINE',name:'DUBAI · MARINA',detail:'Tours vitrées, façades sable, palmiers et éclairage de marina.',extent:'QUARTIER 3D INSPIRÉ / DUBAÏ'},
+  neo:{source:'MONDE IMAGINAIRE · SLIDE DISTRICT',code:'SD / NEO',kicker:'SECTOR 09 → NEON GATE',name:'NEO TOKYO',detail:'Tours futuristes, panneaux lumineux et portiques néon dans une métropole fictive.',extent:'DISTRICT FUTURISTE / FICTION'},
+};
 
 const PERFORMANCE_TIERS = {
   stock:{label:'Stock',price:0,power:1,grip:1,brakes:1,weight:0,suspension:1},
@@ -131,8 +141,7 @@ export class Game {
 
   bindUI() {
     const on=(id,event,fn)=>{const el=$(id);if(!el)return;el.addEventListener(event,fn);this.eventHandlers.push(()=>el.removeEventListener(event,fn));};
-    const district={code:'JPN / 2025',kicker:'NISHI-SHINJUKU → KABUKICHO',name:'SHINJUKU · TOKYO',detail:'Bâtiments et routes réels · Project PLATEAU / MLIT.'};
-    $('world-preview-code').textContent=district.code;$('world-preview-kicker').textContent=district.kicker;$('world-preview-name').textContent=district.name;$('world-preview-detail').textContent=district.detail;
+    this.updateCityPreview(this.profile.selectedCity??this.selectedCity??'tokyo');
     if($('car-select'))$('car-select').value=this.car?.id??'sports';
     if($('garage-car'))$('garage-car').value=this.car?.id??'sports';
     if($('paint-select'))$('paint-select').value=this.paint;
@@ -236,6 +245,18 @@ export class Game {
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>button.classList.toggle('is-active',button.dataset.menuTab===active));
   }
 
+  updateCityPreview(city='tokyo') {
+    const preview=FREE_CITY_PREVIEWS[FREE_CITIES.has(city)?city:'tokyo']??FREE_CITY_PREVIEWS.tokyo;
+    const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+    set('world-preview-source',preview.source);
+    set('world-preview-code',preview.code);
+    set('world-preview-kicker',preview.kicker);
+    set('world-preview-name',preview.name);
+    set('world-preview-detail',preview.detail);
+    set('world-preview-extent',preview.extent);
+    $('world-preview')?.setAttribute('data-city-preview',FREE_CITIES.has(city)?city:'tokyo');
+  }
+
   updateModeSummary() {
     const mode=$('mode-select')?.value??'freestyle';
     const track=$('track-select')?.value??'shinjuku-real';
@@ -250,13 +271,14 @@ export class Game {
     }
     if(citySelector)citySelector.disabled=mode!=='openworld';
     this.selectedCity=selectedCity;
+    this.updateCityPreview(selectedCity);
     const cityLabel=FREE_CITY_LABELS[selectedCity]??FREE_CITY_LABELS.tokyo;
     const desc={
-      freestyle:'QUICK DRIFT · Entraîne tes trajectoires, travaille tes transferts de masse et enchaîne les glisses.',
-      campaign:'DRIFT TRIAL · Passe les portiques dans l’ordre et construis le meilleur combo sur deux tours.',
-      race:'TIME ATTACK · Trois tours chronométrés, six secteurs et un temps à battre.',
-      openworld:'FREE ZONE · Explore '+cityLabel+', découvre ses quartiers, ses repères et son trafic.',
-      highway:'NIGHT HIGHWAY · Rejoins l’autoroute de Tokyo, dépasse le trafic et garde le contrôle à haute vitesse.',
+      freestyle:'PRACTICE TRACK · Travaille les transferts de masse, l’angle et la précision de tes trajectoires.',
+      campaign:'COMBO TRIAL · Enchaîne les secteurs, garde le multiplicateur actif et vise le meilleur score.',
+      race:'TIME CHALLENGE · Trois tours chronométrés, six secteurs et un record à battre.',
+      openworld:'FREE ROAM · Explore '+cityLabel+', ses rues éclairées, ses repères et son trafic.',
+      highway:'NIGHT HIGHWAY · Rejoins l’autoroute nocturne, dépasse le trafic et maîtrise les grandes courbes.',
     };
     if($('mode-description'))$('mode-description').textContent=desc[mode]??desc.freestyle;
     document.querySelectorAll('[data-mode-pick]').forEach((button)=>{
@@ -270,7 +292,7 @@ export class Game {
     if($('track-subdescription')){
       $('track-subdescription').textContent=mode==='openworld'?'Quartier urbain stylisé, circulation, mobilier et monuments dédiés.':mode==='highway'?'Autoroute nocturne, trafic roulant et dépassements à haute vitesse.':'Trajectoires, vibreurs et secteurs de drift.';
     }
-    if($('start-game'))$('start-game').innerHTML=(mode==='openworld'?'ENTRER EN '+cityLabel.split(' · ')[0]+' FREE ZONE':mode==='highway'?'LANCER NIGHT HIGHWAY':mode==='campaign'?'LANCER DRIFT TRIAL':mode==='race'?'LANCER TIME ATTACK':'QUICK DRIFT')+' <span>→</span>';
+    if($('start-game'))$('start-game').innerHTML=(mode==='openworld'?'ENTER '+cityLabel.split(' · ')[0]+' FREE ROAM':mode==='highway'?'ENTER NIGHT HIGHWAY':mode==='campaign'?'START COMBO TRIAL':mode==='race'?'START TIME CHALLENGE':'START PRACTICE TRACK')+' <span>→</span>';
     this.profile.selectedMode=mode;
     this.profile.selectedTrack=selector?.value??track;
     this.profile.selectedCity=selectedCity;

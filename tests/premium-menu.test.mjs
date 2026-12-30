@@ -27,8 +27,12 @@ test('le menu premium conserve les commandes du jeu et expose une navigation act
   assert.ok(game.includes("button.dataset.menuAction==='garage'"));
   assert.ok(css.includes('.menu-showcase'));
   assert.ok(css.includes('.menu-nav-btn.is-active'));
-  for (const tab of ['PLAY','GARAGE','CARS','CAREER','SETTINGS']) assert.ok(html.includes('>' + tab + '</button>'),tab);
+  for (const tab of ['DRIVE','GARAGE','CARS','PROFILE','OPTIONS']) assert.ok(html.includes('>' + tab + '</button>'),tab);
   for (const mode of ['freestyle','openworld','race','campaign','highway']) assert.ok(html.includes('data-mode-pick="' + mode + '"'),mode);
+  for (const label of ['PRACTICE TRACK','FREE ROAM','TIME CHALLENGE','COMBO TRIAL','NIGHT HIGHWAY']) assert.ok(html.includes('<strong>'+label+'</strong>'),label);
+  assert.ok(html.includes('menu-terrain-strip'));
+  assert.ok(game.includes('updateCityPreview(selectedCity)'));
+  assert.ok(game.includes('FREE_CITY_PREVIEWS'));
   assert.ok(game.includes("document.querySelectorAll('[data-mode-pick]')"));
   assert.ok(game.includes("button.dataset.modePick===mode"));
   assert.ok(css.includes('@media(max-width:820px)'));

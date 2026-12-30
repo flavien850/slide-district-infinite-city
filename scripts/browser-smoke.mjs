@@ -399,6 +399,8 @@ try {
     observed: vehicle.id + ' · quatre contacts physiques · modèle GLB importé : ' + vehicle.imported + (vehicle.wheelNodesAreVirtual ? ' · roues fusionnées/non animées.' : ' · pivots de roues 3D séparés.'),
   });
 
+  await page.locator('[data-garage-tab="body"]').click();
+  await page.waitForFunction(() => !document.querySelector('[data-garage-panel="body"]')?.classList.contains('hidden'), null, { timeout: 5000 });
   const doorsButton = page.locator('#garage-doors-toggle');
   if (await doorsButton.isEnabled()) {
     await doorsButton.click();

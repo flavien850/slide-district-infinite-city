@@ -320,9 +320,12 @@ export class WorldStreamer {
       const m = new THREE.Mesh(geo, mat); m.position.set(...pos); if (scale) m.scale.set(...scale); m.castShadow = cast; m.receiveShadow = receive; group.add(m); return m;
     };
     const alpine = this.city === 'alps';
+    // The central 120 m sector is the actual racing surface for every circuit.
+    // Keep an ordinary city intersection and its street clutter off that surface.
+    const circuitCore = this.mode === 'circuit' && gx === 0 && gz === 0;
     if (alpine) {
       this.addAlpineRoad(props);
-    } else {
+    } else if (!circuitCore) {
       const roadScale = this.city === 'la' ? 1.5 : this.city === 'paris' ? 1.16 : 1.0;
       const roadHalfWidth = 11 * roadScale;
       const asphaltMaterial = Math.abs(gx * 17 + gz * 13) % 4 === 0 ? this.materials.asphaltAlt : this.materials.asphalt;
@@ -398,17 +401,21 @@ export class WorldStreamer {
         drainZ.rotation.y = Math.PI / 2;
       }
     }
-    // Four substantial building footprints per sector. Architecture is procedural but uses real PBR maps.
-    if (!alpine) this.addRoadSurfaceDetails(props, rnd);
-    this.addBuildings(props, rnd);
-    this.addDistrictArchitecture(props);
-    this.addCityLandmarks(props, rnd);
+    // Keep the central racing sector free of buildings, cafés, trees, parked cars,
+    // street lamps and traffic props; they otherwise overlap the racing line and gates.
+    if (!circuitCore) {
+      // Four substantial building footprints per sector. Architecture is procedural but uses real PBR maps.
+      if (!alpine) this.addRoadSurfaceDetails(props, rnd);
+      this.addBuildings(props, rnd);
+      this.addDistrictArchitecture(props);
+      this.addCityLandmarks(props, rnd);
+      this.addStreetFurniture(props, rnd);
+      if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addConstruction(props, rnd);
+      if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addParkedCars(props, rnd);
+      if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addTrafficSignals(props);
+      this.applyDetailedAssetsToChunk(props);
+    }
     this.addTrackDetails(props);
-    this.addStreetFurniture(props, rnd);
-    if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addConstruction(props, rnd);
-    if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addParkedCars(props, rnd);
-    if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addTrafficSignals(props);
-    this.applyDetailedAssetsToChunk(props);
     return props;
   }
 

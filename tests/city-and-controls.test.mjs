@@ -238,3 +238,12 @@ test('la position de départ réelle de Shinjuku choisit le sens de la rue', asy
   assert.ok(world.includes('const northSouth = Number(isRoadAt(candidate.x, candidate.z - probe))'));
   assert.ok(world.includes('const yaw = eastWest > northSouth ? Math.PI / 2 : 0;'));
 });
+
+test('la rue de secours reste détaillée quand les modèles PLATEAU ne répondent pas', async () => {
+  const world = await read('src/world/ShinjukuWorld.js');
+  assert.ok(world.includes('shinjuku-fallback-architecture-block'));
+  assert.ok(world.includes('shinjuku-fallback-neon-shop-sign'));
+  assert.ok(world.includes('shinjuku-fallback-parked-vehicle'));
+  assert.ok(world.includes('shinjuku-fallback-tree-planter'));
+  assert.ok(world.includes('fallbackColliders'));
+});

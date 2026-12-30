@@ -162,7 +162,7 @@ test('le modèle importé transmet ses vrais pivots de roues à la physique apr�
   assert.match(car, /getWorldPosition\(new THREE\.Vector3\(\)\)/);
   assert.match(car, /this\.group\.worldToLocal\(position\)/);
   assert.match(car, /getWheelLayout\(\)/);
-  assert.match(game, /onModelChanged:\(vehicle\)=>\{if\(this\.car===vehicle\)\{this\.syncCarGeometryToPhysics\(vehicle\);this\.updateGaragePanelControls\(\);\}\}/);
+  assert.match(game, /onModelChanged:\(vehicle\)=>\{if\(this\.car===vehicle\)\{this\.syncCarGeometryToPhysics\(vehicle\);this\.updateGaragePanelControls\(\);this\.garagePreview\?\.setVehicle\(vehicle\);\}\}/);
   assert.match(game, /const layout = vehicle\.getWheelLayout\(\);/);
   assert.match(game, /setVehicleWheelLayout\(this\.state, layout\)/);
 });
@@ -275,4 +275,24 @@ test('les commandes clavier du jeu sont capturées avant les contrôles du HUD',
   assert.ok(game.includes("window.addEventListener('keydown',down,{capture:true,passive:false})"));
   assert.ok(game.includes("window.addEventListener('keyup',up,{capture:true})"));
   assert.ok(game.includes("window.removeEventListener('keydown',down,true)"));
+});
+
+test('la rue temporaire de Shinjuku crée un quartier dense et des collisions de secours', async () => {
+  const shinjuku = await readFile(new URL('../src/world/ShinjukuWorld.js', import.meta.url), 'utf8');
+  assert.ok(shinjuku.includes('shinjuku-fallback-architecture-block'));
+  assert.ok(shinjuku.includes('shinjuku-fallback-shopfront-glass'));
+  assert.ok(shinjuku.includes('shinjuku-fallback-neon-shop-sign'));
+  assert.ok(shinjuku.includes('shinjuku-fallback-window-glass'));
+  assert.ok(shinjuku.includes('shinjuku-fallback-vending-machine'));
+  assert.ok(shinjuku.includes('shinjuku-fallback-parked-vehicle'));
+  assert.ok(shinjuku.includes('shinjuku-fallback-pedestrian'));
+  assert.ok(shinjuku.includes('shinjuku-fallback-overhead-utility-wire'));
+  assert.ok(shinjuku.includes("obstacle.type??'bâtiment de secours'"));
+  assert.ok(shinjuku.includes('this.fallbackColliders.push'));
+});
+
+test('la caméra du menu est immédiatement replacée derrière la voiture et regarde la rue', () => {
+  assert.ok(game.includes('this.cameraTarget.set(this.state.x,3.6,this.state.z).addScaledVector(menuForward,-8.6)'));
+  assert.ok(game.includes('this.cameraLook.set(this.state.x,1.43,this.state.z).addScaledVector(menuForward,5.5)'));
+  assert.ok(game.includes('this.renderer.camera.lookAt(this.cameraLook)'));
 });

@@ -300,8 +300,8 @@ try {
 
   await page.locator('#pause-open').click();
   await page.locator('#back-menu').click();
-  await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
   await page.locator('[data-menu-tab="race"]').click();
+  await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
   await page.locator('#mode-select').selectOption('campaign');
   await page.locator('#track-select').selectOption('paris-ring');
   await page.locator('#start-game').click();
@@ -321,8 +321,8 @@ try {
 
   await page.locator('#pause-open').click();
   await page.locator('#back-menu').click();
-  await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
   await page.locator('[data-menu-tab="race"]').click();
+  await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
   await page.locator('#mode-select').selectOption('openworld');
   await page.locator('#start-game').click();
   await page.waitForFunction(() => {

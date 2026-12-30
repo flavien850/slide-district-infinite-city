@@ -101,7 +101,7 @@ test('la météo humide pilote l’étalonnage cinéma du monde réel', async ()
   assert.ok(game.includes("const wet=this.weather==='rain'?.72:0"));
   assert.ok(game.includes('this.renderer.updateLighting({time:this.time,wetness:wet,city:this.city})'));
   assert.ok(renderer.includes('this.gradePass.uniforms.wetness.value = wet'));
-  assert.ok(renderer.includes('this.scene.environmentIntensity = 0.70 + day * 0.28 + night * 0.34 + wet * 0.22'));
+  assert.ok(renderer.includes('this.scene.environmentIntensity = 0.48 + day * 0.18 + night * 0.20 + wet * 0.12'));
 });
 
 test('la fumée de pneus possède une transparence indépendante et une vraie courbe de dissipation', async () => {
@@ -166,7 +166,7 @@ test('le monde réel utilise un ciel atmosphérique dynamique et un brouillard q
   assert.ok(renderer.includes('skyUniforms.sunPosition.value.copy(this.skySunPosition)'));
   assert.ok(renderer.includes('skyUniforms.turbidity.value'));
   assert.ok(renderer.includes('this.sky.position.copy(this.camera.position)'));
-  assert.ok(renderer.includes('0.00032 + night * 0.00024 + wet * 0.00018'));
+  assert.ok(renderer.includes('0.00011 + night * 0.00010 + wet * 0.00006'));
   assert.ok(renderer.includes('this.sky.geometry.dispose()'));
 });
 

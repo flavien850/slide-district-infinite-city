@@ -208,5 +208,6 @@ test('le menu propose cinq catégories façon garage avec aperçu 3D central', a
   assert.ok(css.includes('#main-menu .menu-nav'));
   assert.ok(css.includes('#main-menu .menu-nav-tabs'));
   assert.ok(css.includes('#main-menu .menu-car-selector'));
+  assert.ok(css.includes('#main-menu .menu-car-selector *{pointer-events:auto;}'));
   assert.ok(css.includes('#main-menu .menu-car-preview'));
 });

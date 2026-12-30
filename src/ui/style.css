@@ -642,6 +642,8 @@ button:disabled{cursor:not-allowed}
   position:absolute;z-index:5;left:32px;bottom:122px;width:min(270px,38vw);
   display:flex;flex-direction:column;gap:6px;pointer-events:auto;
 }
+#main-menu .menu-car-selector *{pointer-events:auto;}
+#main-menu .menu-car-selector select,#main-menu .menu-car-garage{position:relative;z-index:2;}
 #main-menu .menu-car-selector label{display:flex;flex-direction:column;gap:6px;color:#91a9b5;font-size:8px;font-weight:900;letter-spacing:.15em;}
 #main-menu .menu-car-selector select{
   width:100%;min-height:39px;padding:0 11px;background:rgba(5,13,20,.88);

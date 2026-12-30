@@ -244,12 +244,12 @@ export class GameRenderer {
       la: new THREE.Vector3(0.075, 0.030, 0.012),
       alps: new THREE.Vector3(0.020, 0.055, 0.070),
     };
-    const sky = new THREE.Color().setRGB(0.018 + day * 0.25 + dusk * 0.18, 0.030 + day * 0.38 + dusk * 0.08, 0.065 + day * 0.46 - dusk * 0.02);
+    const sky = new THREE.Color().setRGB(0.012 + day * 0.16 + dusk * 0.12, 0.020 + day * 0.24 + dusk * 0.07, 0.045 + day * 0.34 - dusk * 0.02);
     this.scene.background.copy(sky);
     this.scene.fog.color.copy(sky);
     // More restrained daylight preserves road texture and vehicle paint under
     // both PLATEAU's aerial tiles and the procedural PBR city materials.
-    this.scene.fog.density = 0.00008 + night * 0.00007 + wet * 0.00004;
+    this.scene.fog.density = 0.000045 + night * 0.00006 + wet * 0.00003;
     const solarPhase = ((time - 6) / 12) * Math.PI;
     const sunElevation = Math.sin(solarPhase);
     const sunPhi = Math.acos(THREE.MathUtils.clamp(sunElevation, -0.98, 0.98));
@@ -262,13 +262,13 @@ export class GameRenderer {
     skyUniforms.mieCoefficient.value = 0.0025 + wet * 0.0012 + dusk * 0.0005;
     skyUniforms.mieDirectionalG.value = 0.78;
     this.sky.position.copy(this.camera.position);
-    this.sun.intensity = 0.03 + day * 1.25 + dusk * 0.36;
+    this.sun.intensity = 0.03 + day * 1.08 + dusk * 0.32;
     this.sun.color.setRGB(1, 0.84 + day * 0.10, 0.72 + day * 0.18);
     this.sun.position.copy(this.skySunPosition).multiplyScalar(180);
-    this.hemi.intensity = 0.08 + day * 0.55;
+    this.hemi.intensity = 0.08 + day * 0.46;
     this.hemi.color.set(0x9acfff); this.hemi.groundColor.set(0x282b33);
     this.fill.intensity = 0.05 + night * 0.12;
-    this.renderer.toneMappingExposure = 0.48 + day * 0.18 + dusk * 0.04 - wet * 0.02;
+    this.renderer.toneMappingExposure = 0.46 + day * 0.14 + dusk * 0.035 - wet * 0.02;
     this.scene.environmentIntensity = 0.30 + day * 0.12 + night * 0.14 + wet * 0.08;
     if (this.gradePass) {
       this.gradePass.uniforms.amount.value = night * 0.58 + dusk * 0.34 + wet * 0.14;

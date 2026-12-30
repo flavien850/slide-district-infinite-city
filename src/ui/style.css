@@ -395,3 +395,18 @@ button:disabled{cursor:not-allowed}
 .car-preview .preview-label{z-index:2;bottom:9px;left:13px;right:13px;text-align:center;color:#8aa4af;font-size:7px;letter-spacing:.22em;pointer-events:none;}
 .car-preview .preview-ring{display:none;}
 @media(max-width:700px){.car-preview{min-height:245px}#garage-preview-canvas{min-height:245px}.garage-preview-bottom{bottom:28px;font-size:6px;}}
+
+
+/* Larger and clearer 3D garage stage */
+#garage .dialog-card{width:min(1120px,97vw)}
+#garage .garage-layout{grid-template-columns:minmax(0,1.18fr) minmax(315px,.82fr);gap:28px}
+#garage .car-preview{min-height:460px}
+#garage .garage-controls{max-height:68vh;overflow-y:auto;padding-right:5px;scrollbar-color:#3a7180 #0b1c25;scrollbar-width:thin}
+#garage .garage-preview-top span:last-child{max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#garage .garage-preview-bottom span:last-child{color:#7ee3ec}
+#garage-preview-status{color:#83f0bd}
+@media(max-width:700px){
+  #garage .garage-layout{grid-template-columns:1fr;gap:18px}
+  #garage .car-preview{min-height:285px}
+  #garage .garage-controls{max-height:none;overflow:visible}
+}

@@ -166,7 +166,7 @@ test('le monde réel utilise un ciel atmosphérique dynamique et un brouillard q
   assert.ok(renderer.includes('skyUniforms.sunPosition.value.copy(this.skySunPosition)'));
   assert.ok(renderer.includes('skyUniforms.turbidity.value'));
   assert.ok(renderer.includes('this.sky.position.copy(this.camera.position)'));
-  assert.ok(renderer.includes('0.00008 + night * 0.00007 + wet * 0.00004'));
+  assert.ok(renderer.includes('0.000045 + night * 0.00006 + wet * 0.00003'));
   assert.ok(renderer.includes('this.sky.geometry.dispose()'));
 });
 
@@ -180,4 +180,23 @@ test('la qualité Auto se base sur les ressources mesurées et la capture QA vé
   assert.ok(browser.includes("selectOption('high')"));
   assert.ok(browser.includes('high-LOD tiles settle'));
   assert.ok(html.includes('Auto selon le matériel'));
+});
+
+
+test('le showroom du garage affiche le GLB réel sous éclairage de studio et mesure le rendu', async () => {
+  const preview = await read('src/ui/GarageCarPreview.js');
+  assert.ok(preview.includes('new RoomEnvironment()'));
+  assert.ok(preview.includes('new THREE.PMREMGenerator(this.renderer)'));
+  assert.ok(preview.includes('this.renderedFrames++'));
+  assert.ok(preview.includes('this.triangleCount=metrics.triangles'));
+  assert.ok(preview.includes('this.vehicleImported=Boolean(vehicle.imported)'));
+  assert.ok(preview.includes('this.controls.autoRotate=true'));
+});
+test('les nouveaux modèles du garage ont des sources CC0 et sont disponibles localement après le build', async () => {
+  const cars = await read('src/vehicle/CarModel.js');
+  const downloader = await read('scripts/download-assets.mjs');
+  for (const id of ['driftClassic', 'redCoupe', 'retroWedge']) assert.ok(cars.includes(id), id);
+  for (const file of ['blue-hatchback-car.glb','black-sedan-car.glb','jdm-tuner-sports-car.glb',
+    'silver-sedan-car.glb','black-suv.glb','luxury-convertible.glb','1990s-tuner-coupe.glb',
+    'red-sports-car.glb','1980s-wedge-sports-car.glb']) assert.ok(downloader.includes(file), file);
 });

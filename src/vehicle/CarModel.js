@@ -5,13 +5,16 @@ import { loadGLTFWithStatus } from '../core/AssetLoading.js';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
 
 export const CAR_CATALOG = {
-  sports: { label: 'Coupé sportif', price: 0, localUrl: `${import.meta.env.BASE_URL}assets/models/sports-car.glb`, url: 'https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb', forwardAxis: '+X', mass: 1320, power: 310000, torque: 470, drive: 'RWD', wheelbase: 2.64, track: 1.68, asset: 'Spectral GT RS · cockpit, mécanique, freins et animations · CC0 1.0' },
-  hatch: { label: 'Compacte sportive', price: 12000, localUrl: `${import.meta.env.BASE_URL}assets/models/sport-hatch.glb`, url: 'https://cdn.3dassets.dev/assets/32494/v1/model.glb', mass: 1240, power: 225000, torque: 365, drive: 'RWD', wheelbase: 2.55, track: 1.58, asset: 'Hot hatch · 31.5k triangles · CC0' },
-  sedan: { label: 'Berline premium', price: 18000, localUrl: `${import.meta.env.BASE_URL}assets/models/premium-sedan.glb`, url: 'https://cdn.3dassets.dev/assets/32492/v1/model.glb', mass: 1510, power: 285000, torque: 430, drive: 'RWD', wheelbase: 2.95, track: 1.62, asset: 'Executive saloon · 31.2k triangles · CC0' },
-  gt: { label: 'Coupé grand tourisme', price: 22000, localUrl: `${import.meta.env.BASE_URL}assets/models/gt-coupe.glb`, url: 'https://cdn.3dassets.dev/assets/32488/v1/model.glb', mass: 1450, power: 335000, torque: 510, drive: 'RWD', wheelbase: 2.82, track: 1.62, asset: 'Grand touring coupe · 30.1k triangles · CC0' },
-  sportSedan: { label: 'Berline sportive', price: 28000, localUrl: `${import.meta.env.BASE_URL}assets/models/sport-sedan.glb`, url: 'https://cdn.3dassets.dev/assets/32514/v1/model.glb', mass: 1580, power: 365000, torque: 520, drive: 'RWD', wheelbase: 2.88, track: 1.64, asset: 'Sports saloon · 31.5k triangles · CC0' },
-  suv: { label: 'SUV coupé', price: 25000, localUrl: `${import.meta.env.BASE_URL}assets/models/coupe-suv.glb`, url: 'https://cdn.3dassets.dev/assets/32518/v1/model.glb', mass: 1840, power: 275000, torque: 470, drive: 'AWD', wheelbase: 2.91, track: 1.68, asset: 'Coupe SUV · 31.5k triangles · CC0' },
-  convertible: { label: 'Cabriolet sportif', price: 24000, localUrl: `${import.meta.env.BASE_URL}assets/models/convertible.glb`, url: 'https://cdn.3dassets.dev/assets/32491/v1/model.glb', mass: 1490, power: 265000, torque: 395, drive: 'RWD', wheelbase: 2.67, track: 1.58, asset: 'Convertible · 29.1k triangles · CC0' },
+  sports: { label: 'Coupé sportif · Spectral GT RS', price: 0, localUrl: import.meta.env.BASE_URL + 'assets/models/sports-car.glb', url: 'https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb', forwardAxis: '+X', mass: 1320, power: 310000, torque: 470, drive: 'RWD', wheelbase: 2.64, track: 1.68, asset: 'Spectral GT RS · cockpit, mécanique, freins et animations · CC0 1.0' },
+  hatch: { label: 'Compacte sportive bleue', price: 12000, localUrl: import.meta.env.BASE_URL + 'assets/models/sport-hatch.glb', url: 'https://mint.gg/free-3d-models/download/blue-hatchback-car.glb', mass: 1240, power: 230000, torque: 370, drive: 'RWD', wheelbase: 2.55, track: 1.58, asset: 'Blue Hatchback Car · 19.2k triangles · CC0 1.0' },
+  sedan: { label: 'Berline premium noire', price: 18000, localUrl: import.meta.env.BASE_URL + 'assets/models/premium-sedan.glb', url: 'https://mint.gg/free-3d-models/download/black-sedan-car.glb', mass: 1510, power: 285000, torque: 430, drive: 'RWD', wheelbase: 2.95, track: 1.62, asset: 'Black Sedan Car · 19.8k triangles · CC0 1.0' },
+  gt: { label: 'Coupé JDM widebody', price: 22000, localUrl: import.meta.env.BASE_URL + 'assets/models/gt-coupe.glb', url: 'https://mint.gg/free-3d-models/download/jdm-tuner-sports-car.glb', mass: 1450, power: 355000, torque: 520, drive: 'RWD', wheelbase: 2.82, track: 1.62, asset: 'JDM Tuner Sports Car · 19.6k triangles · CC0 1.0' },
+  sportSedan: { label: 'Berline sportive argentée', price: 28000, localUrl: import.meta.env.BASE_URL + 'assets/models/sport-sedan.glb', url: 'https://mint.gg/free-3d-models/download/silver-sedan-car.glb', mass: 1580, power: 365000, torque: 520, drive: 'RWD', wheelbase: 2.88, track: 1.64, asset: 'Silver Sedan Car · 19.7k triangles · CC0 1.0' },
+  suv: { label: 'SUV noir', price: 25000, localUrl: import.meta.env.BASE_URL + 'assets/models/coupe-suv.glb', url: 'https://mint.gg/free-3d-models/download/black-suv.glb', mass: 1840, power: 275000, torque: 470, drive: 'AWD', wheelbase: 2.91, track: 1.68, asset: 'Black SUV · 19.9k triangles · CC0 1.0' },
+  convertible: { label: 'Cabriolet grand tourisme', price: 24000, localUrl: import.meta.env.BASE_URL + 'assets/models/convertible.glb', url: 'https://mint.gg/free-3d-models/download/luxury-convertible.glb', mass: 1490, power: 285000, torque: 405, drive: 'RWD', wheelbase: 2.67, track: 1.58, asset: 'Luxury Convertible · 19.6k triangles · CC0 1.0' },
+  driftClassic: { label: 'Coupé tuner des années 90', price: 26000, localUrl: import.meta.env.BASE_URL + 'assets/models/drift-classic-coupe.glb', url: 'https://mint.gg/free-3d-models/download/1990s-tuner-coupe.glb', mass: 1380, power: 365000, torque: 505, drive: 'RWD', wheelbase: 2.68, track: 1.66, asset: '1990s Tuner Coupe · widebody · 19.4k triangles · CC0 1.0' },
+  redCoupe: { label: 'Coupé sport rouge', price: 23000, localUrl: import.meta.env.BASE_URL + 'assets/models/red-sports-coupe.glb', url: 'https://mint.gg/free-3d-models/download/red-sports-car.glb', mass: 1360, power: 345000, torque: 490, drive: 'RWD', wheelbase: 2.7, track: 1.62, asset: 'Red Sports Car · 19.4k triangles · CC0 1.0' },
+  retroWedge: { label: 'Sportive rétro · années 80', price: 21000, localUrl: import.meta.env.BASE_URL + 'assets/models/retro-wedge.glb', url: 'https://mint.gg/free-3d-models/download/1980s-wedge-sports-car.glb', mass: 1300, power: 330000, torque: 450, drive: 'RWD', wheelbase: 2.48, track: 1.60, asset: '1980s Wedge Sports Car · 19.9k triangles · CC0 1.0' },
 };
 
 const rubber = new THREE.MeshStandardMaterial({ color: 0x111315, roughness: 0.96 });
@@ -176,7 +179,7 @@ export class CarModel {
   constructor(scene, { id='sports', color='#16b9c9', onModelChanged = null } = {}) {
     this.scene=scene;this.id=id;this.color=color;this.group=new THREE.Group();this.scene.add(this.group);this.disposed=false;
     this.onModelChanged=onModelChanged;
-    this.wheelLayout=[];this.wheelSpinAxis='x';this.panelAnimationProfiles=new Map();
+    this.wheelLayout=[];this.wheelSpinAxis='x';this.wheelNodesAreVirtual=false;this.panelAnimationProfiles=new Map();
     this.animationClips=new Map();this.animationActions=new Map();this.panelState={doors:false,bonnet:false,boot:false};
     this.loader=new GLTFLoader();this.model=null;this.wheelNodes=[];this.wheelBase=[];this.paintMaterials=[];this.mixer=null;this.rollAction=null;this.steerAction=null;this.imported=false;this.fallbackParts=null;this.damageOverlays=[];
     // The fallback car is installed synchronously. A slow or blocked model host
@@ -194,6 +197,7 @@ export class CarModel {
     this.group.add(this.model);
     this.captureDamageMeshes();
     this.wheelNodes=this.fallbackParts.wheels;
+    this.wheelNodesAreVirtual=false;
     this.wheelBase=this.wheelNodes.map((node)=>({position:node.position.clone(),rotation:node.rotation.clone()}));
     this.refreshWheelLayout();
     this.paintMaterials=this.fallbackParts.paintMaterials;
@@ -230,7 +234,7 @@ export class CarModel {
     const validBounds = [size.x,size.y,size.z].every(Number.isFinite)
       && size.x > 0.55 && size.y > 0.45 && size.z > 1.35
       && size.x < 8 && size.y < 5 && size.z < 18
-      && meshCount.length >= 3;
+      && meshCount.length >= 1;
     if(!validBounds){
       disposeObject3D(model);
       loadDiagnostics.fallback('player-car-quality','Modèle de voiture détaillé','Le fichier 3D reçu ne contient pas une carrosserie complète exploitable ; la voiture de secours est conservée.');
@@ -304,9 +308,26 @@ export class CarModel {
       if(object.isMesh&&tireMatch)spectralWheels.set(tireMatch[1]+'_'+tireMatch[2],object);
     });
     const wheelNames=['wheel-front-left','wheel-front-right','wheel-rear-left','wheel-rear-right'];
-    const wheelNodes=catalogSpec.forwardAxis === '+X'
+    const detectedWheelNodes=catalogSpec.forwardAxis === '+X'
       ? ['front_left','front_right','rear_left','rear_right'].map(name=>spectralWheels.get(name)).filter(Boolean)
       : wheelNames.map(name=>pivots.get(name)).filter(Boolean);
+    const wheelNodesAreVirtual=detectedWheelNodes.length!==4;
+    let wheelNodes=detectedWheelNodes;
+    if(wheelNodesAreVirtual){
+      // Some CC0 street-car GLBs merge body, tyres and windows in one mesh.
+      // Keep four tyre-contact points for physics without pretending the visible wheels can rotate.
+      const halfTrack=Math.max(.28,Math.min(size.x*.37,.92));
+      const wheelY=bounds.min.y+size.y*.205;
+      const frontZ=bounds.max.z-size.z*.235;
+      const rearZ=bounds.min.z+size.z*.235;
+      const wheelPoints=[[-halfTrack,wheelY,frontZ],[halfTrack,wheelY,frontZ],[-halfTrack,wheelY,rearZ],[halfTrack,wheelY,rearZ]];
+      wheelNodes=wheelPoints.map((point,index)=>{
+        const pivot=new THREE.Object3D();
+        pivot.name='slide-district-physics-wheel-'+wheelNames[index];
+        pivot.userData.physicsOnlyPivot=true;
+        pivot.position.set(...point);model.add(pivot);return pivot;
+      });
+    }
     const wheelBase=wheelNodes.map((node)=>({position:node.position.clone(),rotation:node.rotation.clone()}));
 
     // Install first, then dispose the previous model. The player always has a
@@ -318,12 +339,14 @@ export class CarModel {
     const previousWheelLayout=this.wheelLayout;
     const previousDamageMeshes=this.damageMeshes;
     const previousWheelSpinAxis=this.wheelSpinAxis;
+    const previousWheelNodesAreVirtual=this.wheelNodesAreVirtual;
     this.wheelSpinAxis=catalogSpec.forwardAxis === '+X'?'z':'x';
     this.group.add(model);
     this.model=model;
     this.paintMaterials=candidatePaintMaterials;
     this.wheelNodes=wheelNodes;
     this.wheelBase=wheelBase;
+    this.wheelNodesAreVirtual=wheelNodesAreVirtual;
     try{
       this.captureDamageMeshes();
       this.refreshWheelLayout();
@@ -337,6 +360,7 @@ export class CarModel {
       this.wheelLayout=previousWheelLayout;
       this.damageMeshes=previousDamageMeshes;
       this.wheelSpinAxis=previousWheelSpinAxis;
+      this.wheelNodesAreVirtual=previousWheelNodesAreVirtual;
       loadDiagnostics.fallback('player-car-quality','Modèle de voiture détaillé',`Préparation du modèle impossible : ${error?.message||error}. La voiture de secours est conservée.`);
       return false;
     }
@@ -349,7 +373,8 @@ export class CarModel {
     this.imported=true;
     this.setupModelAnimations(model, animations);
     this.panelState={doors:false,bonnet:false,boot:false};
-    loadDiagnostics.done('player-car-quality','Modèle de voiture détaillé',`${wheelNodes.length} pivots de roues et ${this.animationClips.size} animations chargés.`);
+    const wheelDetail=wheelNodesAreVirtual?'4 points de contact physiques · roues du GLB fusionnées':'4 pivots de roues 3D séparés';
+    loadDiagnostics.done('player-car-quality','Modèle de voiture détaillé',`${wheelDetail} · ${this.animationClips.size} animations chargées.`);
     this.onModelChanged?.(this);
     return true;
   }

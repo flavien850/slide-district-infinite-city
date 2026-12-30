@@ -55,6 +55,22 @@ async function screenshot(name, quality = 32) {
   return path;
 }
 
+async function clickStartGame() {
+  await page.waitForFunction(() => {
+    const button=document.querySelector('#start-game');
+    const panel=document.querySelector('#menu-session-panel');
+    const menu=document.querySelector('#main-menu');
+    const rect=button?.getBoundingClientRect();
+    const game=window.slideDistrict;
+    return button && !button.disabled && rect?.width>0 && rect?.height>0
+      && panel && !panel.classList.contains('hidden')
+      && menu && !menu.classList.contains('hidden')
+      && !game?.loadingStart && !game?.started;
+  }, null, { timeout: 12000 });
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await page.locator('#start-game').click({timeout:15000});
+}
+
 async function returnToRaceMenu() {
   await page.waitForTimeout(700);
   const pauseTarget = await page.locator('#pause-open').evaluate((button) => {
@@ -142,7 +158,7 @@ try {
   await screenshot('menu', 36);
   report.journeys.push({ name: 'Menu race-first, sélection voiture et carrière', status: 'passed', observed: 'Navigation Cars/Race/Options/Career, garage et solde du pilote contrôlés.' });
 
-  await page.locator('#start-game').click();
+  await clickStartGame();
   await page.waitForFunction(() => Boolean(window.slideDistrict?.started), null, { timeout: 25000 });
   await page.waitForFunction(() => Boolean(window.slideDistrict?.world?.realDataReady), null, { timeout: 16000 }).catch(() => {});
   // Let high-LOD tiles settle before inspecting the final image.
@@ -314,12 +330,48 @@ try {
   await page.waitForFunction(() => window.slideDistrict?.car?.id === 'sports', null, { timeout: 5000 });
   await page.waitForTimeout(350);
   await page.waitForFunction(() => window.slideDistrict?.car?.imported === true, null, { timeout: 20000 });
+  await page.waitForFunction(() => {
+    const preview=window.slideDistrict?.garagePreview;
+    return preview && preview.renderedFrames>=2 && preview.lastWidth>=160 && preview.lastHeight>=120
+      && preview.triangleCount>100 && preview.vehicleId==='sports' && preview.vehicleImported===true;
+  }, null, {timeout:15000});
+  const previewMetrics=await page.evaluate(()=>{
+    const preview=window.slideDistrict.garagePreview;
+    preview.controls.autoRotate=false;
+    return {
+      renderedFrames:preview.renderedFrames,
+      triangles:preview.triangleCount,
+      meshes:preview.meshCount,
+      width:preview.lastWidth,
+      height:preview.lastHeight,
+      vehicleId:preview.vehicleId,
+      imported:preview.vehicleImported,
+      wheelCount:preview.wheelCount,
+      virtualWheelContacts:preview.wheelNodesAreVirtual,
+      initialAzimuth:preview.controls.getAzimuthalAngle(),
+    };
+  });
+  const canvasBox=await page.locator('#garage-preview-canvas').boundingBox();
+  if(!canvasBox)throw new Error('Le canvas du showroom 3D n’a pas de dimensions visibles.');
+  await page.mouse.move(canvasBox.x+canvasBox.width*.5,canvasBox.y+canvasBox.height*.52);
+  await page.mouse.down();
+  await page.mouse.move(canvasBox.x+canvasBox.width*.72,canvasBox.y+canvasBox.height*.52,{steps:8});
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const orbitAfter=await page.evaluate(()=>window.slideDistrict.garagePreview.controls.getAzimuthalAngle());
+  const orbitDelta=Math.abs(Math.atan2(Math.sin(orbitAfter-previewMetrics.initialAzimuth),Math.cos(orbitAfter-previewMetrics.initialAzimuth)));
+  report.garagePreview={...previewMetrics,orbitDelta};
+  if(orbitDelta<.08)throw new Error('Le showroom 3D ne répond pas au glisser-déposer : '+JSON.stringify(report.garagePreview));
+  report.journeys.push({name:'Showroom 3D · GLB réel et rotation interactive',status:'passed',
+    observed:previewMetrics.triangles.toLocaleString('fr-FR')+' triangles affichés · '+previewMetrics.width+'×'+previewMetrics.height+' · rotation '+orbitDelta.toFixed(2)+' rad.'});
+
   const vehicle = await page.evaluate(() => ({
     id: window.slideDistrict.car.id,
     imported: window.slideDistrict.car.imported,
     wheelNodes: window.slideDistrict.car.wheelNodes.length,
     wheelLayout: window.slideDistrict.car.getWheelLayout?.().length ?? 0,
     animations: [...(window.slideDistrict.car.animationClips?.keys?.() ?? [])],
+    wheelNodesAreVirtual: window.slideDistrict.car.wheelNodesAreVirtual,
   }));
   report.vehicle = safeJSON(vehicle);
   if (!vehicle.imported || vehicle.wheelNodes !== 4 || vehicle.wheelLayout !== 4) {
@@ -328,7 +380,7 @@ try {
   report.journeys.push({
     name: 'Garage et changement de voiture',
     status: 'passed',
-    observed: vehicle.id + ' · quatre roues reliées à la physique · modèle GLB importé : ' + vehicle.imported + '.',
+    observed: vehicle.id + ' · quatre contacts physiques · modèle GLB importé : ' + vehicle.imported + (vehicle.wheelNodesAreVirtual ? ' · roues fusionnées/non animées.' : ' · pivots de roues 3D séparés.'),
   });
 
   const doorsButton = page.locator('#garage-doors-toggle');
@@ -353,7 +405,7 @@ try {
   await returnToRaceMenu();
   await page.locator('#mode-select').selectOption('campaign');
   await page.locator('#track-select').selectOption('paris-ring');
-  await page.locator('#start-game').click();
+  await clickStartGame();
   await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.mode === 'campaign' && window.slideDistrict?.track === 'paris-ring' && Boolean(window.slideDistrict?.world?.ready), null, { timeout: 15000 });
   await page.waitForFunction(() => (window.slideDistrict?.world?.trackCheckpoints?.length ?? 0) >= 5, null, { timeout: 10000 });
   const circuit = await page.evaluate(() => {
@@ -379,7 +431,7 @@ try {
 
   await returnToRaceMenu();
   await page.locator('#mode-select').selectOption('openworld');
-  await page.locator('#start-game').click();
+  await clickStartGame();
   await page.waitForFunction(() => {
     const game = window.slideDistrict;
     return game?.started && game.mode === 'openworld' && game.city === 'tokyo'
@@ -404,7 +456,7 @@ try {
 
   await returnToRaceMenu();
   await page.locator('#mode-select').selectOption('highway');
-  await page.locator('#start-game').click();
+  await clickStartGame();
   await page.waitForFunction(() => {
     const game = window.slideDistrict;
     return game?.started && game.mode === 'highway' && game.city === 'tokyo'

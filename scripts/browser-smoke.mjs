@@ -520,6 +520,45 @@ try {
   report.journeys.push({name:'Drift Arena · Ebisu East',status:'passed',observed:'Piste forestière de '+Math.round(driftArena.trackLength)+' m, largeur 11,6 m, départ à '+driftArena.nearestTrackDistance.toFixed(2)+' m de la spline, '+driftArena.checkpoints+' portiques et paddock.'});
   await screenshot('drift-arena',42);
 
+
+  await returnToRaceMenu();
+  await page.locator('#mode-select').selectOption('race');
+  await page.locator('#track-select').selectOption('le-mans-24h');
+  await clickStartGame();
+  await page.waitForFunction(() => {
+    const game=window.slideDistrict;
+    return game?.started&&game.mode==='race'&&game.track==='le-mans-24h'&&game.world?.ready
+      &&game.world?.trackCurve&&game.world?.trackGroup;
+  },null,{timeout:45000});
+  const leMans=await page.evaluate(()=>{
+    const game=window.slideDistrict,world=game.world,curve=world.trackCurve,spawn=world.spawnPoint;
+    let nearest=Infinity;
+    for(let i=0;i<=1200;i++){const p=curve.getPointAt(i/1200);nearest=Math.min(nearest,Math.hypot(p.x-spawn.x,p.z-spawn.z));}
+    const objects=[];world.trackGroup.traverse(object=>{if(object.name)objects.push(object.name);});
+    const urbanChunkNames=[...world.chunks.values()].filter(chunk=>/city-sector-/.test(chunk.group.name)).length;
+    const urbanBuildings=[...world.chunks.values()].reduce((sum,chunk)=>{
+      let found=0;chunk.group.traverse(object=>{if(object.name.includes('city-building')||object.name.includes('city-facade'))found++;});
+      return sum+found;
+    },0);
+    return {started:game.started,mode:game.mode,track:game.track,city:game.city,worldMode:world.mode,
+      curveLength:curve.getLength(),spawn,nearestTrackDistance:nearest,checkpoints:world.trackCheckpoints.length,
+      urbanChunkNames,urbanBuildings,terrainChunks:[...world.chunks.values()].filter(chunk=>chunk.group.name.startsWith('circuit-land-sector-')).length,
+      pitBuilding:objects.includes('le-mans-pit-complex'),grandstand:objects.includes('le-mans-grandstand'),
+      bridge:objects.includes('le-mans-dunlop-footbridge'),kerbs:objects.includes('le-mans-red-kerb-slabs'),
+      fence:objects.includes('le-mans-high-safety-fence-mesh'),runoff:objects.includes('le-mans-gravel-runoff'),
+      marshalPosts:objects.filter(name=>name==='le-mans-marshal-post').length};
+  });
+  report.leMans=safeJSON(leMans);
+  if(!leMans.started||leMans.mode!=='race'||leMans.track!=='le-mans-24h'||leMans.city!=='lemans'
+    ||leMans.worldMode!=='circuit'||leMans.curveLength<13620||leMans.curveLength>13632
+    ||leMans.nearestTrackDistance>2||leMans.checkpoints!==9||leMans.urbanChunkNames!==0||leMans.urbanBuildings!==0
+    ||leMans.terrainChunks===0||!leMans.pitBuilding||!leMans.grandstand||!leMans.bridge||!leMans.kerbs||!leMans.fence||!leMans.runoff||leMans.marshalPosts<8){
+    throw new Error('Circuit du Mans incomplet : '+JSON.stringify(leMans));
+  }
+  report.journeys.push({name:'Le Mans · Circuit des 24 Heures',status:'passed',
+    observed:Math.round(leMans.curveLength)+' m · départ sur spline · 9 secteurs · terrain rural sans ville · paddock, tribunes, Dunlop, vibreurs, clôtures et dégagements.'});
+  await screenshot('le-mans-24h',44);
+
   await returnToRaceMenu();
   await page.locator('#mode-select').selectOption('openworld');
   await clickStartGame();

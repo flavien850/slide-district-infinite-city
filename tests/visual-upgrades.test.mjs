@@ -350,3 +350,17 @@ test('les coordonnées négatives sélectionnent le secteur centré le plus proc
   assert.ok(!prepare.includes('Math.floor(x / CHUNK)'));
   assert.ok(!update.includes('Math.floor(x / CHUNK)'));
 });
+
+test('Le Mans assemble une piste PBR, un environnement rural et des infrastructures de course détaillées', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('makeCircuitGrassTexture'));
+  assert.ok(world.includes('circuitGrass: new THREE.MeshStandardMaterial'));
+  assert.ok(world.includes('circuit-land-tree-trunks'));
+  assert.ok(world.includes('circuit-land-deciduous-canopies'));
+  assert.ok(world.includes('circuit-land-pine-canopies'));
+  assert.ok(world.includes('le-mans-pit-complex'));
+  assert.ok(world.includes('le-mans-grandstand'));
+  assert.ok(world.includes('le-mans-dunlop-footbridge'));
+  assert.ok(world.includes('le-mans-safety-fence-posts'));
+  assert.ok(world.includes('le-mans-stacked-tyre-barriers'));
+});

@@ -45,7 +45,7 @@ test('la Free Zone possède huit environnements sélectionnables et des monument
   const facades = await read('src/world/CityFacadeMaterial.js');
   for (const token of ['london-westminster-clock-tower','seoul-gangnam-elevated-metro','dubai-marina-signature-spire','neo-tokyo-neon-portal']) assert.ok(world.includes(token),token);
   for (const city of ['london','seoul','dubai','neo']) assert.ok(facades.includes(city),city);
-  assert.ok(html.includes('30 CIRCUITS · 6 MODES · 8 VILLES'));
+  assert.ok(html.includes('31 CIRCUITS · 6 MODES · 8 VILLES'));
   assert.ok(world.includes("'tsukuba-circuit'"));
   assert.ok(world.includes("'volcano-ridge'"));
 });
@@ -287,7 +287,7 @@ test('les quatre nouveaux circuits offrent des parcours longs et distincts', asy
   for (const label of ['PACIFIC COAST · CLIFFSIDE RING','TOKYO PORT · CONTAINER YARD','AIRPORT LOOP · NIGHT RUNWAY','MOUNTAIN PASS · HAIRPIN DESCENT']) {
     assert.ok(world.includes(label),label);
   }
-  assert.ok(html.includes('30 CIRCUITS · 6 MODES · 8 VILLES'));
+  assert.ok(html.includes('31 CIRCUITS · 6 MODES · 8 VILLES'));
 });
 
 test('les circuits de drift et les nouveaux tracés sont tous sélectionnables', async () => {
@@ -300,7 +300,7 @@ test('les circuits de drift et les nouveaux tracés sont tous sélectionnables',
     assert.ok(html.includes('value="' + id + '"'),id);
     assert.ok(game.includes("TRACKS[selector?.value??track]?.label"),id);
   }
-  assert.ok(html.includes('30 CIRCUITS · 6 MODES · 8 VILLES'));
+  assert.ok(html.includes('31 CIRCUITS · 6 MODES · 8 VILLES'));
 });
 
 test('un circuit alpin utilise uniquement sa piste sélectionnée sans ajouter la route sinueuse générique ni une grille urbaine', async () => {
@@ -329,10 +329,11 @@ test('les circuits sont classés par discipline et Drift Arena expose ses parcs 
   const html = await read('index.html');
   assert.ok(html.includes('DRIFT PARKS · TECHNICAL ARENAS'));
   assert.ok(html.includes('TOUGE · MOUNTAIN ROADS'));
+  assert.ok(html.includes('ENDURANCE · CIRCUITS MYTHIQUES'));
   assert.ok(html.includes('COMPETITION · GRAND PRIX CIRCUITS'));
   const selector=html.split('id="track-select"')[1]?.split('</select>')[0]??'';
   const ids=[...selector.matchAll(/<option value="([^"]+)"/g)].map(match=>match[1]);
-  assert.equal(ids.length,30);
+  assert.equal(ids.length,31);
   assert.equal(new Set(ids).size,30);
   for(const id of ['ebisu-east','port-drift','tsukuba-circuit','osaka-docklands']) assert.ok(ids.includes(id),id);
 });
@@ -361,4 +362,45 @@ test('tous les circuits fermés évitent les points de fermeture dupliqués et l
   }
   assert.ok(game.includes('trackSpec.start[0] * trackScale'));
   assert.ok(game.includes('trackSpec.start[1] * trackScale'));
+});
+
+test('Le Mans possède un circuit d’endurance fermé de 13 625,7 m avec chicanes, Mulsanne et Porsche', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const html = await read('index.html');
+  const game = await read('src/core/Game.js');
+  assert.ok(world.includes("'le-mans-24h': {"));
+  assert.ok(world.includes('targetLength: 13625.7'));
+  assert.ok(world.includes('const checkpointParameters = track.checkpointT'));
+  assert.ok(world.includes('DUNLOP CHICANE'));
+  assert.ok(world.includes('TERTRE ROUGE'));
+  assert.ok(world.includes('DAYTONA CHICANE'));
+  assert.ok(world.includes('MICHELIN CHICANE'));
+  assert.ok(world.includes('MULSANNE CORNER'));
+  assert.ok(world.includes('INDIANAPOLIS'));
+  assert.ok(world.includes('ARNAGE'));
+  assert.ok(world.includes('PORSCHE CURVES'));
+  assert.ok(world.includes('FORD CHICANES'));
+  assert.ok(html.includes('value="le-mans-24h"'));
+  assert.ok(game.includes('getTrackWorldScale(trackSpec)'));
+});
+
+test('les circuits utilisent un monde rural dédié sans bâtiments, voirie ou trafic de ville', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const game = await read('src/core/Game.js');
+  assert.ok(world.includes("this.mode === 'circuit' && !this.urbanEnvironment"));
+  assert.ok(world.includes('this.addCircuitEnvironmentChunk(props, rnd)'));
+  assert.ok(world.includes('circuit-land-sector-'));
+  assert.ok(world.includes('le-mans-grass-field-terrain'));
+  assert.ok(world.includes('this.pedestrians = this.usesUrbanWorld ? new PedestrianSystem'));
+  assert.ok(world.includes('this.pedestrians?.update(dt, state.x, state.z)'));
+  assert.ok(game.includes("urbanEnvironment: mode === 'highway'"));
+});
+
+test('les circuits utilisent une échelle partagée entre la piste, la voiture et la minimap', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const game = await read('src/core/Game.js');
+  assert.ok(world.includes('export function getTrackWorldScale(trackOrId)'));
+  assert.ok(world.includes('const layoutScale = getTrackWorldScale(track)'));
+  assert.ok(world.includes('const layoutScale=getTrackWorldScale(track)'));
+  assert.ok(game.includes('const trackScale = getTrackWorldScale(trackSpec)'));
 });

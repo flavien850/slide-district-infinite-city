@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GameRenderer } from './Renderer.js';
 import { loadDiagnostics } from './LoadDiagnostics.js';
 import { ShinjukuWorld } from '../world/ShinjukuWorld.js';
-import { WorldStreamer, TRACKS } from '../world/WorldStreamer.js';
+import { WorldStreamer, TRACKS, getTrackWorldScale } from '../world/WorldStreamer.js';
 import { TrafficSystem } from '../world/TrafficSystem.js';
 import { loadCareerProfile, saveCareerProfile, calculateSessionRewardBreakdown } from '../career/CareerProfile.js';
 import { CarModel, CAR_CATALOG } from '../vehicle/CarModel.js';
@@ -534,7 +534,7 @@ export class Game {
       : (TRACKS[selectedTrack] ? selectedTrack : 'tokyo-expressway');
     const trackSpec = TRACKS[trackId];
     const city = mode === 'openworld' ? (FREE_CITIES.has(selectedCity) ? selectedCity : 'tokyo') : mode === 'highway' ? 'tokyo' : (trackSpec.city || 'tokyo');
-    const trackScale = trackSpec.layoutScale ?? 1;
+    const trackScale = getTrackWorldScale(trackSpec);
     const spawn = mode === 'openworld'
       ? { x: 0, z: 0, yaw: 0 }
       : { x: trackSpec.start[0] * trackScale, z: trackSpec.start[1] * trackScale, yaw: trackSpec.startYaw || 0 };
@@ -546,6 +546,7 @@ export class Game {
       quality: this.renderer.profile,
       weather: this.weather,
       diagnostics: this.diagnostics,
+      urbanEnvironment: mode === 'highway',
     });
     nextWorld.spawnPoint = spawn;
 

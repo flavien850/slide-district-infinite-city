@@ -35,7 +35,47 @@ export const TRACKS = {
   'fuji-touge-xl': { label: 'FUJI TOUGE XL · MOUNTAIN DESCENT', code: 'JPN / FJX', city: 'alps', closed: false, start: [-236,-214], startYaw: 0.68, points: [[-236,-214],[-192,-158],[-214,-112],[-162,-76],[-121,-104],[-82,-56],[-35,-21],[24,4],[76,19],[126,58],[175,104],[214,162],[174,202],[120,172],[66,187],[18,151],[-24,177],[-78,151],[-134,126],[-184,78],[-220,28]] },
   'harbor-grand-prix': { label: 'YOKOHAMA HARBOR · GRAND PRIX', code: 'JPN / YHG', city: 'port', closed: true, start: [-222,-138], startYaw: 2.42, points: [[-222,-138],[-154,-214],[-42,-226],[92,-210],[194,-154],[224,-48],[181,54],[212,157],[112,222],[-28,205],[-164,174],[-224,82],[-172,2],[-98,-28],[-67,48],[12,75],[85,27],[154,73],[129,136],[42,151],[-49,124],[-101,63],[-155,29],[-222,-20]] },
   'forest-endurance': { label: 'FOREST RIDGE · ENDURANCE LOOP', code: 'FRA / FRX', city: 'forest', closed: true, start: [-230,-184], startYaw: 1.12, points: [[-230,-184],[-142,-228],[-28,-220],[94,-206],[205,-142],[226,-38],[182,74],[216,180],[116,228],[-8,218],[-126,188],[-222,108],[-208,-8],[-142,-76],[-54,-52],[24,-87],[106,-36],[168,36],[118,112],[21,147],[-88,124],[-172,52],[-184,-66]] },
-  // Real-world-inspired layouts: adapted for the game's scale, not survey-accurate replicas.
+  'le-mans-24h': {
+    label: 'LE MANS · CIRCUIT DES 24 HEURES', code: 'FRA / LMS', city: 'lemans',
+    closed: true, start: [0, 0], startYaw: 0, targetLength: 13625.7, halfWidth: 6,
+    landscape: 'sarthe', circuitType: 'endurance', roadTextureScale: 12,
+    checkpointT: [.10,.20,.31,.42,.53,.64,.74,.85,.95],
+    kerbZones: [[.075,.115,1],[.135,.185,-1],[.305,.355,1],[.445,.49,-1],[.56,.62,1],[.69,.735,-1],[.76,.81,1],[.94,.985,-1]],
+    runoffZones: [[.075,.12],[.14,.19],[.30,.36],[.43,.50],[.56,.63],[.69,.74],[.76,.82],[.86,.92],[.94,.99]],
+    fenceZones: [[.015,.16],[.21,.34],[.39,.60],[.68,.82],[.84,.995]],
+    floodlightZones: [[.0,.22],[.30,.60],[.70,.995]],
+    pitLaneRange: [.012,.105], pitSide: 1,
+    landmarks: [
+      {t:.018,label:'PIT STRAIGHT',detail:'START / FINISH'},
+      {t:.105,label:'DUNLOP CHICANE',detail:'DUNLOP BRIDGE'},
+      {t:.158,label:'ESSES DE LA FORET',detail:'FOREST ESSES'},
+      {t:.205,label:'TERTRE ROUGE',detail:'MULSANNE ENTRY'},
+      {t:.335,label:'DAYTONA CHICANE',detail:'MULSANNE STRAIGHT'},
+      {t:.475,label:'MICHELIN CHICANE',detail:'MULSANNE STRAIGHT'},
+      {t:.625,label:'MULSANNE CORNER',detail:'HAIRPIN'},
+      {t:.715,label:'INDIANAPOLIS',detail:'HIGH SPEED ENTRY'},
+      {t:.785,label:'ARNAGE',detail:'SLOW CORNER'},
+      {t:.875,label:'PORSCHE CURVES',detail:'FAST SWEEPERS'},
+      {t:.958,label:'FORD CHICANES',detail:'FINAL SEQUENCE'}
+    ],
+    points: [
+      [0,0],[0,520],[0,980],[-48,1160],[-205,1270],[-420,1240],[-585,1080],
+      [-625,860],[-760,660],[-940,585],[-1125,635],[-1270,810],[-1320,1045],
+      [-1260,1270],[-1110,1435],[-880,1530],[-560,1565],[-160,1570],
+      [350,1560],[900,1540],[1460,1520],[2020,1510],[2520,1490],
+      [2880,1470],[3030,1530],[3150,1490],[3300,1470],[3900,1460],
+      [4550,1440],[5150,1410],[5600,1360],[5880,1260],[5980,1070],
+      [5900,870],[5690,770],[5470,820],[5300,970],[5120,1080],
+      [4920,1090],[4740,1010],[4560,830],[4380,580],[4210,330],
+      [4090,70],[4140,-180],[4350,-390],[4490,-610],[4440,-835],
+      [4260,-1010],[4020,-1040],[3800,-895],[3620,-675],[3410,-520],
+      [3170,-470],[2960,-540],[2780,-720],[2600,-925],[2400,-1050],
+      [2200,-1020],[2020,-860],[1870,-640],[1710,-430],[1510,-345],
+      [1290,-360],[1100,-485],[930,-675],[730,-790],[535,-760],
+      [365,-610],[220,-420],[90,-245],[-30,-85]
+    ]
+  },
+  // Real-world-inspired layouts: adapted for the game's scale, not survey-accurate replicas.  // Real-world-inspired layouts: adapted for the game's scale, not survey-accurate replicas.
   'tsukuba-circuit': { label: 'TSUKUBA CIRCUIT · TECHNICAL DRIFT', code: 'JPN / TSK', city: 'tokyo', closed: true, start: [-48,-32], startYaw: 1.38, halfWidth: 6.4, points: [[-48,-32],[-22,-46],[14,-46],[38,-32],[46,-8],[28,4],[8,4],[4,24],[32,36],[16,49],[-16,44],[-44,26],[-48,1],[-28,-12],[-2,-4],[8,15],[-14,12],[-34,-4]] },
   'fuji-speedway': { label: 'FUJI SPEEDWAY · GRAND PRIX', code: 'JPN / FSW', city: 'tokyo', closed: true, start: [-236,-130], startYaw: 1.05, layoutScale: 1.1, halfWidth: 7.8, points: [[-236,-130],[-152,-194],[-30,-205],[84,-182],[180,-120],[214,-34],[186,58],[112,122],[22,136],[-64,112],[-144,76],[-202,24],[-216,-54],[-152,-92],[-72,-70],[8,-82],[84,-42],[104,22],[48,70],[-30,68],[-100,28],[-152,-12]] },
   'monaco-street-circuit': { label: 'MONACO · STREET GRAND PRIX', code: 'MCO / MNC', city: 'paris', closed: true, start: [-116,-82], startYaw: 1.12, halfWidth: 6.0, points: [[-116,-82],[-58,-114],[18,-108],[78,-68],[104,-8],[82,46],[40,78],[-22,92],[-84,60],[-110,16],[-84,-24],[-28,-28],[12,2],[44,34],[12,46],[-42,30],[-72,-8]] },
@@ -45,7 +85,32 @@ export const TRACKS = {
   'dragon-coast': { label: 'DRAGON COAST · CLIFFSIDE RUN', code: 'SD / DGC', city: 'la', closed: true, start: [-160,-70], startYaw: .82, layoutScale: 1.1, halfWidth: 7.0, points: [[-160,-70],[-108,-142],[-18,-174],[82,-146],[150,-88],[170,-8],[136,74],[62,130],[-26,144],[-116,102],[-174,34],[-138,-18],[-66,-28],[8,8],[64,54],[18,82],[-62,46],[-112,0]] },
   'volcano-ridge': { label: 'VOLCANO RIDGE · LAVA LOOP', code: 'SD / VOL', city: 'desert', closed: true, start: [-140,-140], startYaw: .72, layoutScale: 1.12, halfWidth: 7.8, points: [[-140,-140],[-62,-192],[34,-176],[126,-126],[174,-42],[142,48],[76,126],[-8,170],[-104,126],[-166,52],[-144,-22],[-86,-60],[-22,-28],[28,24],[0,78],[-70,58],[-122,0]] },
 };
-const CITY = {
+const TRACK_SCALE_CACHE = new Map();
+
+export function getTrackWorldScale(trackOrId) {
+  const trackId = typeof trackOrId === 'string' ? trackOrId : null;
+  const track = trackId ? TRACKS[trackId] : trackOrId;
+  if (!track?.points?.length) return 1;
+  const cacheKey = trackId ?? track;
+  if (TRACK_SCALE_CACHE.has(cacheKey)) return TRACK_SCALE_CACHE.get(cacheKey);
+  const basePoints = [];
+  for (const point of track.points) {
+    const x = Number(point?.[0]), z = Number(point?.[1]);
+    if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error('Point de piste non fini dans ' + (track.label ?? 'circuit'));
+    const next = new THREE.Vector3(x, 0, z);
+    if (!basePoints.length || basePoints[basePoints.length - 1].distanceToSquared(next) > .04) basePoints.push(next);
+  }
+  if (track.closed && basePoints.length > 4 && basePoints[0].distanceToSquared(basePoints[basePoints.length - 1]) <= .04) basePoints.pop();
+  if (basePoints.length < (track.closed ? 4 : 3)) throw new Error('Le tracé ne contient pas assez de points distincts.');
+  const curve = new THREE.CatmullRomCurve3(basePoints, track.closed, 'centripetal', .45);
+  const baseLength = curve.getLength();
+  if (!Number.isFinite(baseLength) || baseLength < 1) throw new Error('Longueur de piste invalide.');
+  const scale = (track.layoutScale ?? 1) * (track.targetLength ? track.targetLength / baseLength : 1);
+  TRACK_SCALE_CACHE.set(cacheKey, scale);
+  return scale;
+}
+
+const CITY = {const CITY = {
   tokyo: { label: 'TOKYO · SHINJUKU', height: [24, 76], mats: [0x273440, 0x3e4a55, 0x5b4b42, 0x344653], neon: 0x20d8ef, style: 'glass', tree: 0x315e4d },
   paris: { label: 'PARIS · RIVE DROITE', height: [14, 42], mats: [0xc1ab8c, 0x9d8c78, 0xd0c1a8, 0x7d7770], neon: 0xf0b875, style: 'stone', tree: 0x476947 },
   la: { label: 'LOS ANGELES · DOWNTOWN', height: [12, 38], mats: [0x9b8068, 0x8c9498, 0xb5a58b, 0x565e66], neon: 0xff8a55, style: 'concrete', tree: 0x4c754b },
@@ -57,6 +122,7 @@ const CITY = {
   seoul: { label: 'SEOUL · GANGNAM', height: [20, 62], mats: [0x273b4d, 0x40576b, 0x647d8e, 0x172b3b], neon: 0x55aaff, style: 'glass', tree: 0x44694f },
   dubai: { label: 'DUBAI · MARINA', height: [20, 74], mats: [0x8a806f, 0xb2a58f, 0xd4c5ab, 0x46525c], neon: 0xffc36b, style: 'glass', tree: 0x53744d },
   neo: { label: 'NEO TOKYO · FUTURE DISTRICT', height: [24, 82], mats: [0x211d3c, 0x36315a, 0x4c4874, 0x111a31], neon: 0xff4de1, style: 'glass', tree: 0x355d64 },
+  lemans: { label: 'CIRCUIT DES 24 HEURES · SARTHE', height: [2, 9], mats: [0x405b36, 0x526a3e, 0x394f31, 0x63764a], neon: 0xffc857, style: 'stone', tree: 0x315338 },
 };
 
 function makeSoftTexture() {
@@ -68,25 +134,46 @@ function makeSoftTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
-export class WorldStreamer {
-  constructor(scene, { city = 'tokyo', mode = 'free', track = 'tokyo-expressway', quality, weather = 'dry', diagnostics = loadDiagnostics } = {}) {
+function makeCircuitGrassTexture() {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d'); ctx.fillStyle = '#5d7146'; ctx.fillRect(0,0,512,512);
+  let seed = 0x24a11;
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const palette = ['#344b2e','#49613a','#5b7043','#293f2b','#65774b','#3c5835'];
+  for(let i=0;i<14500;i++){
+    const x=random()*512,y=random()*512;ctx.strokeStyle=palette[Math.floor(random()*palette.length)];
+    ctx.globalAlpha=.22+random()*.34;ctx.lineWidth=.4+random()*1.2;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(random()-.5)*2.4,y-1.5-random()*4.5);ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(2,2);texture.anisotropy=8;
+  return texture;
+}
+
+export class WorldStreamer {export class WorldStreamer {
+  constructor(scene, { city = 'tokyo', mode = 'free', track = 'tokyo-expressway', quality, weather = 'dry', diagnostics = loadDiagnostics, urbanEnvironment = false } = {}) {
     this.scene = scene;
     this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.track = track; this.profile = quality; this.weather = weather;
-    this.chunks = new Map(); this.colliders = []; this.trackColliders = []; this.trackGroup = null; this.trackLayoutBuilt = false; this.trackCorridorChunks = new Set(); this.lastCenter = null; this.lastRadius = null; this.disposed = false; this.ready = false; this.trackCheckpoints = []; this.trackCurve = null;
+    this.urbanEnvironment = urbanEnvironment === true;
+    this.usesUrbanWorld = this.mode === 'free' || this.urbanEnvironment;
+    this.chunks = new Map(); this.colliders = []; this.trackColliders = []; this.trackGroup = null; this.trackLayoutBuilt = false; this.trackCorridorChunks = new Set(); this.trackSpatialSamples = []; this.trackLayoutScale = 1; this.lastCenter = null; this.lastRadius = null; this.disposed = false; this.ready = false; this.trackCheckpoints = []; this.trackCurve = null;
     this.lastWeatherApplied = null; this.lastNightFactor = -1; this.environmentClock = 0; this.chunkProcessClock = 0;
     this.makeMaterials();
     this.buildSharedGeometries();
     this.externalPbrTextures = [];
     this.loadPhotogrammetryRoad();
     this.loadAdditionalPhotogrammetry();
-    this.pedestrians = new PedestrianSystem(scene, Math.min(quality.pedestrians, 22));
+    this.pedestrians = this.usesUrbanWorld ? new PedestrianSystem(scene, Math.min(quality.pedestrians, 22)) : null;
     this.softTexture = makeSoftTexture();
     this.rain = this.createRain();
     this.rain.visible = weather === 'rain';
     this.assetLoader = new GLTFLoader();
     this.detailTemplates = new Map();
-    this.loadConstructionAsset();
-    this.loadDetailedWorldAssets();
+    if (this.usesUrbanWorld) {
+      this.loadConstructionAsset();
+      this.loadDetailedWorldAssets();
+    }
   }
 
   makeMaterials() {
@@ -99,9 +186,10 @@ export class WorldStreamer {
     const metal = createPBRTextures('metal', [2, 2], mapSize);
     const asphaltAlt = createPBRTextures('asphalt', [5, 5], mapSize);
     const constructionGround = createPBRTextures('concrete', [7, 7], mapSize);
+    const circuitGrassTexture = makeCircuitGrassTexture();
     const facade = createCityFacadeMaterial(this.city);
     this.facadeTextures = facade.textures;
-    this.pbrMaps = [asphalt, concrete, brick, sidewalk, metal, asphaltAlt, constructionGround];
+    this.pbrMaps = [asphalt, concrete, brick, sidewalk, metal, asphaltAlt, constructionGround, circuitGrassTexture];
     this.materials = {
       cityFacade: facade.material,
       asphalt: new THREE.MeshPhysicalMaterial({ map: asphalt.map, normalMap: asphalt.normalMap, roughnessMap: asphalt.roughnessMap, roughness: this.weather === 'rain' ? 0.22 : 0.88, metalness: 0.025, clearcoat: this.weather === 'rain' ? 0.98 : 0.12, clearcoatRoughness: this.weather === 'rain' ? 0.065 : 0.55 }),
@@ -140,6 +228,20 @@ export class WorldStreamer {
       puddle: new THREE.MeshPhysicalMaterial({ color: 0x9db8c8, roughness: 0.075, metalness: 0.28, clearcoat: 1, clearcoatRoughness: 0.035, transparent: true, opacity: this.weather === 'rain' ? 0.68 : 0.0, depthWrite: false, side: THREE.DoubleSide }),
       roadPatch: new THREE.MeshStandardMaterial({ color: 0x252a2d, roughness: 0.96, polygonOffset: true, polygonOffsetFactor: -1 }),
       constructionGround: new THREE.MeshStandardMaterial({ map: constructionGround.map, normalMap: constructionGround.normalMap, roughnessMap: constructionGround.roughnessMap, roughness: 0.94 }),
+      circuitGrass: new THREE.MeshStandardMaterial({ map: circuitGrassTexture, color: 0xffffff, roughness: 1, metalness: 0, vertexColors: true }),
+      circuitSoil: new THREE.MeshStandardMaterial({ color: 0x594a35, roughness: 1 }),
+      circuitGravel: new THREE.MeshStandardMaterial({ color: 0x9a927b, roughness: 1 }),
+      circuitRunoff: new THREE.MeshStandardMaterial({ color: 0x44784e, roughness: .96 }),
+      circuitConcrete: new THREE.MeshStandardMaterial({ color: 0x7d8587, roughness: .9 }),
+      circuitWhitePaint: new THREE.MeshStandardMaterial({ color: 0xf1f0e8, roughness: .88 }),
+      circuitRedPaint: new THREE.MeshStandardMaterial({ color: 0xc84436, roughness: .86 }),
+      circuitYellowPaint: new THREE.MeshStandardMaterial({ color: 0xe7bc38, roughness: .82 }),
+      circuitTire: new THREE.MeshStandardMaterial({ color: 0x151719, roughness: .94 }),
+      circuitFence: new THREE.MeshStandardMaterial({ color: 0x45535a, metalness: .72, roughness: .48 }),
+      circuitSeat: new THREE.MeshStandardMaterial({ color: 0x22445b, roughness: .82 }),
+      circuitRoof: new THREE.MeshStandardMaterial({ color: 0x28343b, metalness: .62, roughness: .44 }),
+      circuitGlass: new THREE.MeshPhysicalMaterial({ color: 0x72909b, metalness: .25, roughness: .18, clearcoat: .9, transparent: true, opacity: .76 }),
+      circuitSign: new THREE.MeshStandardMaterial({ color: 0x172b37, metalness: .18, roughness: .6 }),
       manhole: new THREE.MeshStandardMaterial({ color: 0x4c555a, metalness: 0.82, roughness: 0.58 }),
       manholeInset: new THREE.MeshStandardMaterial({ color: 0x23292d, metalness: 0.35, roughness: 0.86 }),
       roadCrack: new THREE.LineBasicMaterial({ color: 0x202426, transparent: true, opacity: 0.62 }),
@@ -463,7 +565,80 @@ export class WorldStreamer {
     return props;
   }
 
-  async loadConstructionAsset() {
+  addCircuitEnvironmentChunk(chunk, rnd) {
+    const { group, gx, gz, colliders } = chunk;
+    const track = TRACKS[this.track] ?? TRACKS['tokyo-expressway'];
+    const isSarthe = track.landscape === 'sarthe';
+    const divisions = isSarthe ? 18 : 12;
+    const positions = [], colors = [], indices = [];
+    const vertexTint = new THREE.Color();
+    const palette = isSarthe ? [0xd4ddbe,0xe3e3c2,0xc0d0a6,0xe7e1c4] : [0xe3e4d7,0xd7e2cc,0xf0e3c8,0xc9d5bd];
+    const noise = (x,z) => Math.sin((x+31)*.071+z*.037)*.34 + Math.cos(x*.029-(z-11)*.083)*.22 + Math.sin((x+z)*.013)*.18;
+    for(let iz=0;iz<=divisions;iz++){
+      for(let ix=0;ix<=divisions;ix++){
+        const lx=-CHUNK*.5+ix*CHUNK/divisions,lz=-CHUNK*.5+iz*CHUNK/divisions;
+        const wx=gx*CHUNK+lx,wz=gz*CHUNK+lz,n=noise(wx,wz);
+        positions.push(lx,-1.05+n*(isSarthe?.72:1.55),lz);
+        vertexTint.setHex(palette[Math.abs(Math.floor(n*11+wx*.01+wz*.02))%palette.length]);
+        vertexTint.multiplyScalar(.92+rnd()*.12);colors.push(vertexTint.r,vertexTint.g,vertexTint.b);
+        if(ix<divisions&&iz<divisions){const a=iz*(divisions+1)+ix,b=a+1,c=a+divisions+1,d=c+1;indices.push(a,c,b,b,c,d);}
+      }
+    }
+    const terrainGeometry=new THREE.BufferGeometry();
+    terrainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    terrainGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    terrainGeometry.setIndex(indices);terrainGeometry.computeVertexNormals();
+    const terrain=new THREE.Mesh(terrainGeometry,this.materials.circuitGrass);
+    terrain.name=isSarthe?'le-mans-grass-field-terrain':'circuit-rural-grass-terrain';terrain.receiveShadow=true;group.add(terrain);
+    const earth=new THREE.Mesh(new THREE.BoxGeometry(CHUNK,.24,CHUNK),this.materials.circuitSoil);
+    earth.name='circuit-earth-subgrade';earth.position.y=-1.28;earth.receiveShadow=true;group.add(earth);
+
+    const candidates=isSarthe?34:22;
+    const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.29,isSarthe?5.4:6.4,10),this.materials.trunk,candidates);
+    const crowns=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(isSarthe?2.45:3,1),this.materials.foliage,candidates);
+    const pines=new THREE.InstancedMesh(new THREE.ConeGeometry(2.55,8.2,10),this.materials.foliage,candidates);
+    const hedges=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.92,1),this.materials.foliage,candidates*2);
+    trunks.name='circuit-land-tree-trunks';crowns.name='circuit-land-deciduous-canopies';
+    pines.name='circuit-land-pine-canopies';hedges.name='circuit-land-hedgerow-shrubs';
+    const dummy=new THREE.Object3D();let treeCount=0,pineCount=0,hedgeCount=0;
+    for(let i=0;i<candidates;i++){
+      const x=(rnd()-.5)*(CHUNK-12),z=(rnd()-.5)*(CHUNK-12),wx=gx*CHUNK+x,wz=gz*CHUNK+z;
+      if(this.isNearTrack(wx,wz,(track.halfWidth??7)+(isSarthe?25:20)))continue;
+      const size=.72+rnd()*.72,yaw=rnd()*Math.PI*2;
+      if(rnd()>(isSarthe?.38:.66)){
+        dummy.position.set(x,2.05*size,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(size,size,size);dummy.updateMatrix();trunks.setMatrixAt(treeCount,dummy.matrix);
+        dummy.position.set(x,(isSarthe?5.05:6)*size,z);dummy.scale.set(size*1.1,size*1.24,size*1.1);dummy.updateMatrix();crowns.setMatrixAt(treeCount,dummy.matrix);treeCount++;
+      }else{
+        dummy.position.set(x,4*size,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(size,size,size);dummy.updateMatrix();pines.setMatrixAt(pineCount++,dummy.matrix);
+      }
+      if(isSarthe&&rnd()>.64)colliders.push({minX:wx-.34,maxX:wx+.34,minZ:wz-.34,maxZ:wz+.34,type:'circuit-tree-trunk'});
+    }
+    for(let i=0;i<candidates*2;i++){
+      const x=(rnd()-.5)*(CHUNK-8),z=(rnd()-.5)*(CHUNK-8);
+      if(this.isNearTrack(gx*CHUNK+x,gz*CHUNK+z,(track.halfWidth??7)+13))continue;
+      const size=.6+rnd()*.8;dummy.position.set(x,size*.38,z);
+      dummy.rotation.set(.04,rnd()*Math.PI,.05);dummy.scale.set(size*1.5,size*.72,size);dummy.updateMatrix();hedges.setMatrixAt(hedgeCount++,dummy.matrix);
+    }
+    trunks.count=treeCount;crowns.count=treeCount;pines.count=pineCount;hedges.count=hedgeCount;
+    for(const mesh of [trunks,crowns,pines,hedges]){mesh.instanceMatrix.needsUpdate=true;if(mesh.count)group.add(mesh);}
+    if(isSarthe&&Math.abs(gx*7+gz*13)%3===0){
+      const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,1.35,.13),this.materials.circuitFence,12);
+      const rails=new THREE.InstancedMesh(new THREE.BoxGeometry(10,.075,.075),this.materials.circuitFence,24);
+      let pi=0,ri=0;
+      for(const side of [-1,1])for(let i=0;i<6;i++){
+        const x=-52+i*20,z=side*54;dummy.position.set(x,.35,z);dummy.updateMatrix();posts.setMatrixAt(pi++,dummy.matrix);
+        for(const y of [.22,.72,1.17]){dummy.position.set(x+5,y,z);dummy.updateMatrix();rails.setMatrixAt(ri++,dummy.matrix);}
+      }
+      posts.instanceMatrix.needsUpdate=true;rails.instanceMatrix.needsUpdate=true;group.add(posts,rails);
+    }
+  }
+
+  isNearTrack(x,z,minimumDistance=25){
+    for(const point of this.trackSpatialSamples??[]){const dx=point.x-x,dz=point.z-z;if(dx*dx+dz*dz<minimumDistance*minimumDistance)return true;}
+    return false;
+  }
+
+  async loadConstructionAsset() {  async loadConstructionAsset() {
     const candidates = [
       { url: `${import.meta.env.BASE_URL}assets/models/construction-kit.glb`, id: 'construction-kit-local', label: 'Kit de chantier local', timeoutMs: 6500 },
     ];
@@ -1918,7 +2093,8 @@ export class WorldStreamer {
     this.scene.add(this.trackGroup);
     const group = this.trackGroup;
     this.trackColliders = [];
-    const layoutScale = track.layoutScale ?? 1;
+    const layoutScale = getTrackWorldScale(track);
+    this.trackLayoutScale = layoutScale;
     // Closed Catmull-Rom curves close themselves. A repeated last point causes a
     // zero-length seam and unstable tangents, so discard duplicates and bad knots.
     const route = [];
@@ -1933,14 +2109,17 @@ export class WorldStreamer {
     const curve = new THREE.CatmullRomCurve3(route, track.closed, 'centripetal', .45);
     this.trackLayoutBuilt = true;
     this.trackCurve = curve;
+    this.trackLayoutScale = layoutScale;
+    const spatialCount = Math.max(900, Math.ceil(curve.getLength() / 16));
+    this.trackSpatialSamples = Array.from({ length: spatialCount }, (_, index) => curve.getPointAt(index / spatialCount));
     const halfWidth = track.halfWidth ?? 6.6;
     this.buildCircuitCorridorMask(curve, halfWidth);
-    const checkpointParameters=[.14,.28,.42,.56,.70,.84];
+    const checkpointParameters = track.checkpointT ?? [.14,.28,.42,.56,.70,.84];
     this.trackCheckpoints=checkpointParameters.map((t,index)=>{
       const point=curve.getPointAt(t), tangent=curve.getTangentAt(t).normalize();
       return {id:index+1,x:point.x,z:point.z,tangentX:tangent.x,tangentZ:tangent.z};
     });
-    const segments = Math.min(720, Math.max(280, Math.ceil(curve.getLength() / 3.2)));
+    const segments = Math.min(4096, Math.max(720, Math.ceil(curve.getLength() / (track.circuitType === 'endurance' ? 4.2 : 3.2)));
     const positions = [];
     const uvs = [];
     const indices = [];
@@ -1957,7 +2136,8 @@ export class WorldStreamer {
       const left=new THREE.Vector3(point.x+nx*halfWidth,0.035,point.z+nz*halfWidth);
       const right=new THREE.Vector3(point.x-nx*halfWidth,0.035,point.z-nz*halfWidth);
       positions.push(left.x,left.y,left.z,right.x,right.y,right.z);
-      uvs.push(0,t*18,1,t*18);
+      const textureDistance = curve.getLength() * t / (track.roadTextureScale ?? 12);
+      uvs.push(0,textureDistance,1,textureDistance);
       leftEdge.push(new THREE.Vector3(point.x+nx*(halfWidth+1.45),0.92,point.z+nz*(halfWidth+1.45)));
       rightEdge.push(new THREE.Vector3(point.x-nx*(halfWidth+1.45),0.92,point.z-nz*(halfWidth+1.45)));
       samples.push({point,tangent,nx,nz});
@@ -1974,7 +2154,7 @@ export class WorldStreamer {
     roadGeometry.setIndex(indices);
     roadGeometry.computeVertexNormals();
     const road=new THREE.Mesh(roadGeometry,this.materials.asphaltAlt);
-    road.name='district-grand-prix-closed-circuit';
+    road.name = track.circuitType === 'endurance' ? 'le-mans-main-asphalt' : 'district-grand-prix-closed-circuit';
     road.receiveShadow=true;
     group.add(road);
 
@@ -1992,12 +2172,13 @@ export class WorldStreamer {
     edgeLines.name='circuit-white-boundary-lines';
     group.add(edgeLines);
 
-    const kerbCount=120;
+    const kerbStride = track.circuitType === 'endurance' ? 24 : 8;
+    const kerbCount = Math.ceil(segments / kerbStride) * 2 + 2;
     const kerbs=new THREE.InstancedMesh(this.geos.trackKerb,this.materials.trackKerb,kerbCount);
     kerbs.name='real-circuit-inspired-apex-kerbs';
     const dummy=new THREE.Object3D();
     let index=0;
-    for(let i=4;i<segments;i+=8){
+    for(let i=4;i<segments;i+=kerbStride){
       const sample=samples[i];
       for(const side of [-1,1]){
         const x=sample.point.x+sample.nx*side*(halfWidth-.42);
@@ -2146,6 +2327,10 @@ export class WorldStreamer {
 
   addCircuitTracksideDressing(curve,track,halfWidth){
     const group=this.trackGroup;
+    if(this.track==='le-mans-24h'){
+      this.addLeMansTracksideDressing(curve,track,halfWidth);
+      return;
+    }
     const length=curve.getLength();
     const forestTrack = this.city === 'forest';
     const sampleCount = Math.max(forestTrack ? 16 : 10, Math.min(forestTrack ? 42 : 22, Math.floor(length / (forestTrack ? 48 : 82))));
@@ -2393,7 +2578,264 @@ export class WorldStreamer {
     }
   }
 
-  addCircuitNightDetails(points,halfWidth){
+  addLeMansTracksideDressing(curve,track,halfWidth){
+    const group=this.trackGroup,length=curve.getLength();
+    const pointAt=t=>{
+      const p=curve.getPointAt(THREE.MathUtils.clamp(t,0,1));
+      const tangent=curve.getTangentAt(THREE.MathUtils.clamp(t,0,1)).normalize();
+      const normal=new THREE.Vector3(-tangent.z,0,tangent.x);
+      return {point:p,tangent,normal,yaw:Math.atan2(-tangent.z,tangent.x)};
+    };
+    const positionAt=(t,side,offset,along=0)=>{
+      const p=pointAt(t);
+      return new THREE.Vector3(p.point.x+p.normal.x*side*offset+p.tangent.x*along,0,
+        p.point.z+p.normal.z*side*offset+p.tangent.z*along);
+    };
+    const makeBoardTexture=(title,subtitle)=>{
+      const canvas=document.createElement('canvas');canvas.width=768;canvas.height=192;
+      const ctx=canvas.getContext('2d'),gradient=ctx.createLinearGradient(0,0,768,0);
+      gradient.addColorStop(0,'#101a21');gradient.addColorStop(.52,'#263b47');gradient.addColorStop(1,'#101a21');
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,768,192);ctx.fillStyle='#e7bb46';ctx.fillRect(0,0,15,192);ctx.fillRect(753,0,15,192);
+      ctx.fillStyle='#f6f7f4';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 48px Arial';
+      ctx.fillText(title.toUpperCase(),384,74);ctx.fillStyle='#b8c5cb';ctx.font='700 21px Arial';ctx.fillText(subtitle.toUpperCase(),384,139);
+      const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
+    };
+    const boardMaterial=(title,subtitle)=>new THREE.MeshBasicMaterial({map:makeBoardTexture(title,subtitle),toneMapped:false,side:THREE.DoubleSide});
+    const addSign=(t,title,subtitle,side=1,offset=halfWidth+23)=>{
+      const at=positionAt(t,side,offset),p=pointAt(t),sign=new THREE.Group();
+      sign.name='le-mans-landmark-sign';sign.position.copy(at);sign.rotation.y=p.yaw;
+      for(const x of [-3.1,3.1]){
+        const post=new THREE.Mesh(new THREE.BoxGeometry(.16,3.8,.16),this.materials.circuitFence);
+        post.position.set(x,1.9,0);post.castShadow=true;sign.add(post);
+        const foot=new THREE.Mesh(new THREE.BoxGeometry(.62,.16,.62),this.materials.circuitConcrete);foot.position.set(x,.08,0);sign.add(foot);
+      }
+      const board=new THREE.Mesh(new THREE.BoxGeometry(7.2,1.72,.22),boardMaterial(title,subtitle));
+      board.position.set(0,3.18,-.12);sign.add(board);group.add(sign);
+      this.trackColliders.push({minX:at.x-4,maxX:at.x+4,minZ:at.z-1.2,maxZ:at.z+1.2,type:'le-mans-landmark-sign'});
+    };
+    const createRibbon=(startT,endT,side,offset,width,material,name,steps=110,y=.072)=>{
+      const vertices=[],uvs=[],indices=[];
+      for(let i=0;i<=steps;i++){
+        const t=startT+(endT-startT)*i/steps,p=pointAt(t);
+        const center=p.point.clone().addScaledVector(p.normal,side*offset);
+        const left=center.clone().addScaledVector(p.normal,side*width*.5);
+        const right=center.clone().addScaledVector(p.normal,-side*width*.5);
+        left.y=y;right.y=y;vertices.push(left.x,left.y,left.z,right.x,right.y,right.z);
+        uvs.push(0,(t-startT)*length/12,1,(t-startT)*length/12);
+        if(i<steps){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
+      }
+      const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+      geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();
+      const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.receiveShadow=true;group.add(mesh);return mesh;
+    };
+
+    // Pit lane and wall.
+    const pitRange=track.pitLaneRange??[.012,.105],pitSide=track.pitSide??1;
+    createRibbon(pitRange[0],pitRange[1],pitSide,halfWidth+12,8.5,this.materials.asphalt,'le-mans-pit-lane',190,.061);
+    createRibbon(.04,.095,pitSide,halfWidth+19,2.4,this.materials.circuitConcrete,'le-mans-pit-apron',100,.052);
+    const wallGeo=new THREE.BoxGeometry(1.7,1.1,1.35);
+    const wall=new THREE.InstancedMesh(wallGeo,this.materials.circuitConcrete,180);
+    const dummy=new THREE.Object3D();
+    for(let i=0;i<180;i++){
+      const t=pitRange[0]+(pitRange[1]-pitRange[0])*i/179,p=pointAt(t),at=positionAt(t,pitSide,halfWidth+7);
+      dummy.position.set(at.x,.58,at.z);dummy.rotation.y=p.yaw;dummy.updateMatrix();wall.setMatrixAt(i,dummy.matrix);
+    }
+    wall.instanceMatrix.needsUpdate=true;wall.name='le-mans-pit-wall';group.add(wall);
+
+    // Large multi-storey pit complex with 28 garage bays, glazing and rooftop plant.
+    const pitCenter=positionAt(.056,pitSide,halfWidth+30),pitYaw=pointAt(.056).yaw;
+    const pit=new THREE.Group();pit.name='le-mans-pit-complex';pit.position.set(pitCenter.x,0,pitCenter.z);pit.rotation.y=pitYaw;
+    const foundation=new THREE.Mesh(new THREE.BoxGeometry(460,.72,42),this.materials.circuitConcrete);
+    foundation.position.y=.36;foundation.receiveShadow=true;pit.add(foundation);
+    const shell=new THREE.Mesh(new THREE.BoxGeometry(452,13,38),this.materials.concrete);
+    shell.position.set(0,7.05,0);shell.castShadow=true;pit.add(shell);
+    const glazing=new THREE.Mesh(new THREE.BoxGeometry(446,3.2,.22),this.materials.circuitGlass);
+    glazing.position.set(0,10.12,-19.45);pit.add(glazing);
+    const shutters=new THREE.InstancedMesh(new THREE.BoxGeometry(10.8,4.2,.18),this.materials.black,28);
+    const frames=new THREE.InstancedMesh(new THREE.BoxGeometry(11.25,4.52,.22),this.materials.circuitFence,28);
+    for(let i=0;i<28;i++){
+      const x=-202.5+i*15;
+      dummy.position.set(x,2.55,-19.55);dummy.updateMatrix();shutters.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(x,2.55,-19.42);dummy.updateMatrix();frames.setMatrixAt(i,dummy.matrix);
+      for(let rib=0;rib<6;rib++){
+        const slat=new THREE.Mesh(new THREE.BoxGeometry(10.1,.035,.05),this.materials.metal);
+        slat.position.set(x,.8+rib*.52,-19.68);pit.add(slat);
+      }
+      const header=new THREE.Mesh(new THREE.BoxGeometry(10.4,.15,.24),this.materials.circuitYellowPaint);
+      header.position.set(x,4.86,-19.48);pit.add(header);
+      const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,.16),new THREE.MeshBasicMaterial({color:0xffe6a4}));
+      lamp.position.set(x,5.25,-19.65);pit.add(lamp);
+    }
+    shutters.instanceMatrix.needsUpdate=true;frames.instanceMatrix.needsUpdate=true;pit.add(shutters,frames);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(458,.68,42),this.materials.circuitRoof);roof.position.set(0,13.8,0);pit.add(roof);
+    for(let i=0;i<18;i++){
+      const x=-210+i*24,hvac=new THREE.Group();
+      const body=new THREE.Mesh(new THREE.BoxGeometry(8,1.7,5),this.materials.metal);body.position.y=.85;hvac.add(body);
+      for(let fan=0;fan<2;fan++){
+        const disc=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,.12,16),this.materials.black);disc.position.set(-2+fan*4,1.8,0);hvac.add(disc);
+      }
+      hvac.position.set(x,14.18,7);pit.add(hvac);
+    }
+    const fascia=new THREE.Mesh(new THREE.PlaneGeometry(340,3.8),boardMaterial('CIRCUIT DES 24 HEURES','PIT BUILDING'));
+    fascia.position.set(0,11.9,-19.6);pit.add(fascia);group.add(pit);
+    this.trackColliders.push({minX:pitCenter.x-232,maxX:pitCenter.x+232,minZ:pitCenter.z-23,maxZ:pitCenter.z+23,type:'le-mans-pit-complex'});
+
+    // Start grid and grandstand with seating, roof trusses and crowd.
+    const gridBoxes=new THREE.InstancedMesh(new THREE.BoxGeometry(2.6,.018,8),this.materials.circuitWhitePaint,48);
+    for(let i=0;i<48;i++){
+      const row=Math.floor(i/2),side=i%2===0?-1:1,t=.002+row*.00084,p=pointAt(t),at=positionAt(t,side,2.35);
+      dummy.position.set(at.x,.105,at.z);dummy.rotation.y=p.yaw;dummy.updateMatrix();gridBoxes.setMatrixAt(i,dummy.matrix);
+    }
+    gridBoxes.instanceMatrix.needsUpdate=true;gridBoxes.name='le-mans-start-grid-boxes';group.add(gridBoxes);
+    const standCenter=positionAt(.022,-1,halfWidth+39),stand=new THREE.Group();
+    stand.name='le-mans-grandstand';stand.position.set(standCenter.x,0,standCenter.z);stand.rotation.y=pointAt(.022).yaw;
+    const standBase=new THREE.Mesh(new THREE.BoxGeometry(245,1.4,36),this.materials.circuitConcrete);standBase.position.y=.7;stand.add(standBase);
+    const rows=12,columns=48,capacity=rows*columns,dummyCrowd=new THREE.Object3D();
+    const risers=new THREE.InstancedMesh(new THREE.BoxGeometry(4,.55,2.25),this.materials.circuitConcrete,capacity);
+    const seats=new THREE.InstancedMesh(new THREE.BoxGeometry(3.65,.42,1.05),this.materials.circuitSeat,capacity);
+    const crowdColors=[0xefe7d4,0xc74e3d,0x296287,0x202c36,0x9c9b8a,0xd0b04c];
+    const crowdMeshes=crowdColors.map(color=>new THREE.InstancedMesh(new THREE.SphereGeometry(.24,7,6),new THREE.MeshStandardMaterial({color,roughness:.9}),capacity));
+    const crowdCounts=crowdMeshes.map(()=>0);
+    for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+      const x=-116+col*4.9,z=-14+row*2.5,y=1.6+row*.78;
+      dummyCrowd.position.set(x,y,z);dummyCrowd.scale.set(1,1,1);dummyCrowd.updateMatrix();risers.setMatrixAt(row*columns+col,dummyCrowd.matrix);
+      dummyCrowd.position.set(x,y+.38,z-.34);dummyCrowd.updateMatrix();seats.setMatrixAt(row*columns+col,dummyCrowd.matrix);
+      const colourIndex=(col*7+row*11)%crowdMeshes.length;
+      dummyCrowd.position.set(x,y+1.1,z+.18);dummyCrowd.scale.set(.72,.72,.72);dummyCrowd.updateMatrix();
+      crowdMeshes[colourIndex].setMatrixAt(crowdCounts[colourIndex]++,dummyCrowd.matrix);
+    }
+    risers.instanceMatrix.needsUpdate=true;seats.instanceMatrix.needsUpdate=true;stand.add(risers,seats);
+    crowdMeshes.forEach((mesh,index)=>{mesh.count=crowdCounts[index];mesh.instanceMatrix.needsUpdate=true;if(mesh.count)stand.add(mesh);});
+    const canopy=new THREE.Mesh(new THREE.BoxGeometry(252,.75,40),this.materials.circuitRoof);canopy.position.set(0,14.5,2);canopy.castShadow=true;stand.add(canopy);
+    const trusses=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,11,.5),this.materials.circuitFence,18);
+    for(let i=0;i<18;i++){dummy.position.set(-120+i*14,8.7,16);dummy.updateMatrix();trusses.setMatrixAt(i,dummy.matrix);}
+    trusses.instanceMatrix.needsUpdate=true;stand.add(trusses);
+    const standSign=new THREE.Mesh(new THREE.PlaneGeometry(86,2.1),boardMaterial('TRIBUNES','CIRCUIT DES 24 HEURES'));
+    standSign.position.set(0,12.8,-18.22);stand.add(standSign);group.add(stand);
+    this.trackColliders.push({minX:standCenter.x-130,maxX:standCenter.x+130,minZ:standCenter.z-20,maxZ:standCenter.z+20,type:'le-mans-grandstand'});
+
+    // Dunlop pedestrian bridge with spans and supporting pylons.
+    const bridgePoint=pointAt(.105),bridge=new THREE.Group();bridge.name='le-mans-dunlop-footbridge';
+    bridge.position.set(bridgePoint.point.x,0,bridgePoint.point.z);bridge.rotation.y=bridgePoint.yaw;
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(6.6,.48,34),this.materials.circuitConcrete);deck.position.y=8;deck.castShadow=true;bridge.add(deck);
+    const top=new THREE.Mesh(new THREE.BoxGeometry(.32,.34,34),this.materials.circuitYellowPaint);top.position.y=9.15;bridge.add(top);
+    for(const side of [-1,1]){
+      const pillar=new THREE.Mesh(new THREE.BoxGeometry(1.1,8.2,1.1),this.materials.circuitConcrete);pillar.position.set(0,4.1,side*17);bridge.add(pillar);
+      const brace=new THREE.Mesh(new THREE.BoxGeometry(.55,5.5,.4),this.materials.metal);brace.position.set(0,3.15,side*12.6);brace.rotation.x=side*.28;bridge.add(brace);
+    }
+    const bridgeSign=new THREE.Mesh(new THREE.PlaneGeometry(25,1.2),boardMaterial('DUNLOP CHICANE','CIRCUIT DES 24 HEURES'));
+    bridgeSign.rotation.y=Math.PI/2;bridgeSign.position.set(0,8.95,-.62);bridge.add(bridgeSign);group.add(bridge);
+    this.trackColliders.push({minX:bridgePoint.point.x-3,maxX:bridgePoint.point.x+3,minZ:bridgePoint.point.z-19,maxZ:bridgePoint.point.z+19,type:'le-mans-dunlop-bridge'});
+
+    // Kerbs.
+    const kerbZones=track.kerbZones??[];let curbCapacity=0;
+    for(const [a,b] of kerbZones)curbCapacity+=Math.ceil((b-a)*length/2.35);
+    const whiteKerbs=new THREE.InstancedMesh(new THREE.BoxGeometry(2.25,.17,1),this.materials.circuitWhitePaint,Math.max(1,curbCapacity));
+    const redKerbs=new THREE.InstancedMesh(new THREE.BoxGeometry(2.25,.17,1),this.materials.circuitRedPaint,Math.max(1,curbCapacity));
+    whiteKerbs.name='le-mans-white-kerb-slabs';redKerbs.name='le-mans-red-kerb-slabs';
+    let wi=0,ri=0;
+    for(const [a,b,side] of kerbZones){
+      const count=Math.ceil((b-a)*length/2.35);
+      for(let j=0;j<count;j++){
+        const t=a+(j+.5)/count*(b-a),p=pointAt(t),at=positionAt(t,side,halfWidth-.12);
+        dummy.position.set(at.x,.15,at.z);dummy.rotation.y=p.yaw;dummy.updateMatrix();
+        if(j%2===0)whiteKerbs.setMatrixAt(wi++,dummy.matrix);else redKerbs.setMatrixAt(ri++,dummy.matrix);
+      }
+    }
+    whiteKerbs.count=wi;redKerbs.count=ri;whiteKerbs.instanceMatrix.needsUpdate=true;redKerbs.instanceMatrix.needsUpdate=true;
+    group.add(whiteKerbs,redKerbs);
+
+    // Gravel/grass run-off and high safety fencing around selected zones.
+    for(const [a,b] of track.runoffZones??[])for(const side of [-1,1]){
+      const steps=36,width=side===1?10:7,inner=halfWidth+1.2,vertices=[],indices=[];
+      for(let i=0;i<=steps;i++){
+        const t=a+(b-a)*i/steps,p=pointAt(t),origin=p.point.clone().addScaledVector(p.normal,side*inner);
+        const outer=origin.clone().addScaledVector(p.normal,side*width);
+        vertices.push(origin.x,.05,origin.z,outer.x,.05,outer.z);
+        if(i<steps){const k=i*2;indices.push(k,k+2,k+1,k+1,k+2,k+3);}
+      }
+      const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+      geometry.setIndex(indices);geometry.computeVertexNormals();
+      const material=(a>.29&&a<.52)||(a>.68&&a<.83)?this.materials.circuitGravel:this.materials.circuitRunoff;
+      const mesh=new THREE.Mesh(geometry,material);mesh.name='le-mans-gravel-runoff';mesh.receiveShadow=true;group.add(mesh);
+    }
+    const fenceRecords=[];
+    for(const [a,b] of track.fenceZones??[]){
+      const steps=Math.max(2,Math.floor((b-a)*length/16));
+      for(const side of [-1,1])for(let i=0;i<=steps;i++){const t=a+(b-a)*i/steps,p=pointAt(t);fenceRecords.push({p:positionAt(t,side,halfWidth+16),yaw:p.yaw});}
+    }
+    const fencePosts=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,3,.12),this.materials.circuitFence,fenceRecords.length);
+    fencePosts.name='le-mans-safety-fence-posts';
+    fenceRecords.forEach((record,index)=>{dummy.position.set(record.p.x,1.45,record.p.z);dummy.rotation.y=record.yaw;dummy.updateMatrix();fencePosts.setMatrixAt(index,dummy.matrix);});
+    fencePosts.instanceMatrix.needsUpdate=true;group.add(fencePosts);
+    const wirePositions=[];
+    for(const [a,b] of track.fenceZones??[]){
+      const steps=Math.max(2,Math.floor((b-a)*length/16));
+      for(const side of [-1,1])for(const y of [.55,1.25,2,2.75]){
+        let previous=null;
+        for(let i=0;i<=steps;i++){
+          const t=a+(b-a)*i/steps,f=positionAt(t,side,halfWidth+16),vertex=new THREE.Vector3(f.x,f.y+y,f.z);
+          if(previous)wirePositions.push(previous.x,previous.y,previous.z,vertex.x,vertex.y,vertex.z);previous=vertex;
+        }
+      }
+    }
+    const wireGeometry=new THREE.BufferGeometry();wireGeometry.setAttribute('position',new THREE.Float32BufferAttribute(wirePositions,3));
+    const wires=new THREE.LineSegments(wireGeometry,new THREE.LineBasicMaterial({color:0x87969a,transparent:true,opacity:.62}));
+    wires.name='le-mans-high-safety-fence-mesh';group.add(wires);
+
+    // Floodlights, brake-distance markers and marshal stations.
+    for(const [a,b] of track.floodlightZones??[]){
+      const steps=Math.max(2,Math.floor((b-a)*length/180));
+      for(let i=0;i<=steps;i++){
+        const t=a+(b-a)*i/steps,side=i%2===0?1:-1,p=positionAt(t,side,halfWidth+30),yaw=pointAt(t).yaw;
+        const mast=new THREE.Group();mast.name='le-mans-floodlight-mast';mast.position.set(p.x,0,p.z);mast.rotation.y=yaw;
+        const pole=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,16,10),this.materials.circuitFence);pole.position.y=8;mast.add(pole);
+        const cross=new THREE.Mesh(new THREE.BoxGeometry(7,.45,.5),this.materials.metal);cross.position.y=15.7;mast.add(cross);
+        for(let lamp=0;lamp<5;lamp++){
+          const housing=new THREE.Mesh(new THREE.BoxGeometry(.82,.36,.56),this.materials.circuitWhitePaint);housing.position.set(-2.8+lamp*1.4,15.35,-.3);mast.add(housing);
+          const emitter=new THREE.Mesh(new THREE.BoxGeometry(.62,.12,.35),new THREE.MeshBasicMaterial({color:0xffe2b4}));emitter.position.set(-2.8+lamp*1.4,15.12,-.55);mast.add(emitter);
+        }
+        group.add(mast);
+        this.trackColliders.push({minX:p.x-.45,maxX:p.x+.45,minZ:p.z-.45,maxZ:p.z+.45,type:'le-mans-floodlight-mast'});
+      }
+    }
+    const brakeBoards=[[.295,'300 M','DAYTONA CHICANE'],[.315,'200 M','DAYTONA CHICANE'],[.335,'100 M','DAYTONA CHICANE'],
+      [.435,'300 M','MICHELIN CHICANE'],[.455,'200 M','MICHELIN CHICANE'],[.475,'100 M','MICHELIN CHICANE'],
+      [.595,'200 M','MULSANNE CORNER'],[.615,'100 M','MULSANNE CORNER']];
+    for(const [t,distance,section] of brakeBoards)addSign(t,distance,section,1,halfWidth+20);
+    for(const landmark of track.landmarks??[])addSign(landmark.t,landmark.label,landmark.detail,-1,halfWidth+24);
+    const marshalTs=[.07,.145,.22,.34,.47,.62,.72,.79,.875,.965];
+    marshalTs.forEach(t=>{
+      const p=positionAt(t,-1,halfWidth+20),post=new THREE.Group();post.name='le-mans-marshal-post';
+      post.position.set(p.x,0,p.z);post.rotation.y=pointAt(t).yaw;
+      const cabin=new THREE.Mesh(new THREE.BoxGeometry(3.1,2.65,2.4),this.materials.circuitYellowPaint);cabin.position.y=1.32;post.add(cabin);
+      const window=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.05,.08),this.materials.circuitGlass);window.position.set(0,1.82,-1.24);post.add(window);
+      const roof=new THREE.Mesh(new THREE.BoxGeometry(3.45,.2,2.75),this.materials.circuitRoof);roof.position.y=2.7;post.add(roof);
+      const extinguisher=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.82,10),this.materials.red);extinguisher.position.set(1.25,.55,-1.18);post.add(extinguisher);group.add(post);
+    });
+    const tireGeo=new THREE.TorusGeometry(.43,.13,9,20),tires=new THREE.InstancedMesh(tireGeo,this.materials.circuitTire,200);
+    tires.name='le-mans-stacked-tyre-barriers';let tireIndex=0;
+    for(const t of [.335,.475,.625,.785,.925]){
+      const p=pointAt(t);
+      for(const side of [-1,1]){
+        const center=positionAt(t,side,halfWidth+9);
+        for(let stack=0;stack<4;stack++)for(let layer=0;layer<5;layer++){
+          dummy.position.set(center.x+(stack-1.5)*.62,layer*.27+.2,center.z);dummy.rotation.set(Math.PI/2,p.yaw,0);dummy.updateMatrix();tires.setMatrixAt(tireIndex++,dummy.matrix);
+        }
+      }
+    }
+    tires.count=tireIndex;tires.instanceMatrix.needsUpdate=true;group.add(tires);
+    for(const t of [.012,.062,.105]){
+      const p=positionAt(t,-1,halfWidth+31),tower=new THREE.Group();tower.name='le-mans-timing-and-service-tower';
+      tower.position.set(p.x,0,p.z);tower.rotation.y=pointAt(t).yaw;
+      const base=new THREE.Mesh(new THREE.BoxGeometry(9,8,8),this.materials.circuitConcrete);base.position.y=4;tower.add(base);
+      const upper=new THREE.Mesh(new THREE.BoxGeometry(8.4,5.6,7.4),this.materials.circuitGlass);upper.position.y=10.8;tower.add(upper);
+      const roof=new THREE.Mesh(new THREE.BoxGeometry(9.4,.45,8.2),this.materials.circuitRoof);roof.position.y=13.8;tower.add(roof);
+      group.add(tower);
+    }
+  }
+
+  addCircuitNightDetails(points,halfWidth){  addCircuitNightDetails(points,halfWidth){
     const group=this.trackGroup;
     if(!group)return;
     if(['alps','forest','desert'].includes(this.city)){
@@ -2829,7 +3271,7 @@ export class WorldStreamer {
 
     if (this.mode === 'circuit') {
       const track=TRACKS[this.track]??TRACKS['tokyo-expressway'];
-      const layoutScale=track.layoutScale??1;
+      const layoutScale=getTrackWorldScale(track);
       const route=track.points.map(([x,z])=>[x*layoutScale,z*layoutScale]);
       ctx.strokeStyle='#65747a';ctx.lineWidth=large?15:6;ctx.lineCap='round';
       ctx.beginPath();

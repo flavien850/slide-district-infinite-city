@@ -98,3 +98,12 @@ test('le showroom principal affiche la voiture 3D sélectionnée et suit les cha
   assert.ok(game.includes('this.menuCarPreview?.dispose()'));
   assert.ok(css.includes('.menu-car-preview'));
 });
+
+test('le smoke Chromium valide que le modèle GLB réel est visible dans le menu avant le garage', async () => {
+  const browser = await read('scripts/browser-smoke.mjs');
+  assert.ok(browser.includes('window.slideDistrict?.menuCarPreview'));
+  assert.ok(browser.includes('preview.vehicleId===\'gt\''));
+  assert.ok(browser.includes('preview.vehicleImported===true'));
+  assert.ok(browser.includes('preview.triangleCount>100'));
+  assert.ok(browser.includes('Sélection voiture · aperçu GLB 3D du menu'));
+});

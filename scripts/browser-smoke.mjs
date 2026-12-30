@@ -150,6 +150,20 @@ try {
   await page.waitForFunction(() => window.slideDistrict?.car?.id === 'gt', null, { timeout: 10000 });
   const menuCarLabel = (await page.locator('#menu-car-name').textContent()) || '';
   if (!menuCarLabel.includes('GRAND TOURISME')) throw new Error('La fiche voiture du menu ne suit pas la sélection : ' + menuCarLabel);
+  await page.waitForFunction(() => {
+    const preview=window.slideDistrict?.menuCarPreview;
+    return preview&&preview.renderedFrames>=2&&preview.lastWidth>=100&&preview.lastHeight>=60
+      && preview.vehicleId==='gt'&&preview.vehicleImported===true&&preview.triangleCount>100;
+  },null,{timeout:20000});
+  const mainPreview=await page.evaluate(()=>{
+    const preview=window.slideDistrict.menuCarPreview;
+    return {frames:preview.renderedFrames,triangles:preview.triangleCount,meshes:preview.meshCount,
+      width:preview.lastWidth,height:preview.lastHeight,vehicleId:preview.vehicleId,imported:preview.vehicleImported};
+  });
+  report.menuCarPreview=mainPreview;
+  report.journeys.push({name:'Sélection voiture · aperçu GLB 3D du menu',status:'passed',
+    observed:mainPreview.vehicleId+' · '+mainPreview.triangles.toLocaleString('fr-FR')+' triangles · '+mainPreview.width+'×'+mainPreview.height+'.'});
+
   await page.locator('[data-menu-action="garage"]').first().click();
   await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('#garage button[data-close="garage"]').click();

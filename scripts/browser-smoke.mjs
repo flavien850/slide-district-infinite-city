@@ -10,6 +10,7 @@ await mkdir(artifactDir, { recursive: true });
 let server;
 let browser;
 let page;
+let browserGuard;
 const pageErrors = [];
 const consoleErrors = [];
 const failedRequests = [];
@@ -46,7 +47,7 @@ async function waitForServer(url, timeoutMs = 30000) {
 
 async function screenshot(name, quality = 32) {
   const path = artifactDir + '/' + name + '.jpg';
-  const buffer = await page.screenshot({ path, type: 'jpeg', quality, animations: 'disabled' });
+  const buffer = await page.screenshot({ path, type: 'jpeg', quality, animations: 'disabled', timeout: 15000 });
   report.screenshots.push(path);
   if (name === 'gameplay' || name === 'failure') {
     console.log('BROWSER_QA_IMAGE_' + name.toUpperCase() + '=' + buffer.toString('base64'));
@@ -71,6 +72,8 @@ try {
   ], { stdio: 'ignore' });
   await waitForServer(baseURL);
 
+  browserGuard = setTimeout(() => { console.error('BROWSER_QA_HARD_TIMEOUT=180000ms'); process.exit(1); }, 180000);
+  browserGuard.unref?.();
   browser = await chromium.launch({
     headless: true,
     args: [
@@ -85,6 +88,8 @@ try {
   });
   report.browser = { version: browser.version(), engine: 'Chromium / Playwright' };
   page = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
+  page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(20000);
   page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 600));
@@ -390,6 +395,7 @@ try {
   console.error(report.failure);
   process.exitCode = 1;
 } finally {
+  if (browserGuard) clearTimeout(browserGuard);
   await browser?.close().catch(() => {});
   if (server && !server.killed) server.kill('SIGTERM');
 }

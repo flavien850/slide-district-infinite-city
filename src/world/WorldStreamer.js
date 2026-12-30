@@ -949,6 +949,37 @@ function makeSoftTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
+function makeCircuitGravelTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#817b6a';
+  ctx.fillRect(0, 0, 512, 512);
+  let seed = 0x51a7e;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const stones = ['#b2aa95', '#6c695e', '#d0c7b1', '#565b57', '#928b79', '#c0b79e'];
+  for (let i = 0; i < 28000; i++) {
+    const x = random() * 512;
+    const y = random() * 512;
+    const radius = 0.35 + random() * 2.25;
+    ctx.globalAlpha = 0.18 + random() * 0.38;
+    ctx.fillStyle = stones[Math.floor(random() * stones.length)];
+    ctx.beginPath();
+    ctx.ellipse(x, y, radius, radius * (0.42 + random() * 0.72), random() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 3);
+  texture.anisotropy = 8;
+  return texture;
+}
+
 function makeCircuitGrassTexture() {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 512;
   const ctx = canvas.getContext('2d'); ctx.fillStyle = '#5d7146'; ctx.fillRect(0,0,512,512);
@@ -1002,9 +1033,10 @@ export class WorldStreamer {
     const asphaltAlt = createPBRTextures('asphalt', [5, 5], mapSize);
     const constructionGround = createPBRTextures('concrete', [7, 7], mapSize);
     const circuitGrassTexture = makeCircuitGrassTexture();
+    const circuitGravelTexture = makeCircuitGravelTexture();
     const facade = createCityFacadeMaterial(this.city);
     this.facadeTextures = facade.textures;
-    this.pbrMaps = [asphalt, concrete, brick, sidewalk, metal, asphaltAlt, constructionGround, circuitGrassTexture];
+    this.pbrMaps = [asphalt, concrete, brick, sidewalk, metal, asphaltAlt, constructionGround, circuitGrassTexture, circuitGravelTexture];
     this.materials = {
       cityFacade: facade.material,
       asphalt: new THREE.MeshPhysicalMaterial({ map: asphalt.map, normalMap: asphalt.normalMap, roughnessMap: asphalt.roughnessMap, roughness: this.weather === 'rain' ? 0.22 : 0.88, metalness: 0.025, clearcoat: this.weather === 'rain' ? 0.98 : 0.12, clearcoatRoughness: this.weather === 'rain' ? 0.065 : 0.55 }),
@@ -1045,7 +1077,8 @@ export class WorldStreamer {
       constructionGround: new THREE.MeshStandardMaterial({ map: constructionGround.map, normalMap: constructionGround.normalMap, roughnessMap: constructionGround.roughnessMap, roughness: 0.94 }),
       circuitGrass: new THREE.MeshStandardMaterial({ map: circuitGrassTexture, color: 0xffffff, roughness: 1, metalness: 0, vertexColors: true }),
       circuitSoil: new THREE.MeshStandardMaterial({ color: 0x594a35, roughness: 1 }),
-      circuitGravel: new THREE.MeshStandardMaterial({ color: 0x9a927b, roughness: 1 }),
+      circuitGravel: new THREE.MeshStandardMaterial({ map: circuitGravelTexture, color: 0xffffff, roughness: 1, metalness: 0, side: THREE.DoubleSide }),
+      circuitRubber: new THREE.MeshStandardMaterial({ color: 0x1b2022, roughness: .98, metalness: 0, transparent: true, opacity: .34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }),
       circuitRunoff: new THREE.MeshStandardMaterial({ color: 0x44784e, roughness: .96 }),
       circuitConcrete: new THREE.MeshStandardMaterial({ color: 0x7d8587, roughness: .9 }),
       circuitWhitePaint: new THREE.MeshStandardMaterial({ color: 0xf1f0e8, roughness: .88 }),
@@ -3108,26 +3141,61 @@ export class WorldStreamer {
     checkerLine.position.set(startPoint.x, .09, startPoint.z);
     group.add(checkerLine);
 
-    // Continuous outer safety rails make the track perimeter readable at speed.
-    for(const edge of [leftEdge,rightEdge]){
-      const barrierCurve=new THREE.CatmullRomCurve3(edge,track.closed,'centripetal',.45);
-      const barrier=new THREE.Mesh(new THREE.TubeGeometry(barrierCurve,segments,.105,8,false),this.materials.metal);
-      barrier.name='circuit-metal-safety-barrier';
-      barrier.castShadow=true;
-      group.add(barrier);
-      for(let i=6;i<segments;i+=8){
-        const p=edge[i];
-        const tangent=samples[i].tangent;
-        const nx=samples[i].nx,nz=samples[i].nz;
-        const halfLength=1.5,halfThickness=.42;
-        const extentX=Math.abs(tangent.x)*halfLength+Math.abs(nx)*halfThickness;
-        const extentZ=Math.abs(tangent.z)*halfLength+Math.abs(nz)*halfThickness;
+    // Keep Armco outside the gravel on mountain/forest/desert circuits.
+    // City tracks retain close barriers; rural routes get a visible triple rail.
+    const ruralBarrier = ['alps', 'forest', 'desert'].includes(track.city) && track.landscape !== 'sarthe';
+    const barrierOffset = halfWidth + (ruralBarrier ? 9.1 : 1.45);
+    const barrierEdges = [-1, 1].map((side) => samples.map(({ point, nx, nz }) =>
+      new THREE.Vector3(point.x + nx * side * barrierOffset, 0, point.z + nz * side * barrierOffset)
+    ));
+    const railHeights = ruralBarrier ? [.48, .97, 1.46] : [.92];
+    const barrierPosts = ruralBarrier
+      ? new THREE.InstancedMesh(new THREE.BoxGeometry(.15, 1.65, .15), this.materials.metal, Math.ceil(segments / 18) * 2 + 4)
+      : null;
+    let barrierPostIndex = 0;
+    for (const edge of barrierEdges) {
+      const railRoute = track.closed ? edge.slice(0, -1) : edge;
+      for (const height of railHeights) {
+        const railPoints = railRoute.map((point) => new THREE.Vector3(point.x, height, point.z));
+        const barrierCurve = new THREE.CatmullRomCurve3(railPoints, track.closed, 'centripetal', .45);
+        const barrier = new THREE.Mesh(
+          new THREE.TubeGeometry(barrierCurve, segments, ruralBarrier ? .075 : .105, 8, false),
+          this.materials.metal
+        );
+        barrier.name = ruralBarrier ? 'circuit-triple-rail-armco' : 'circuit-metal-safety-barrier';
+        barrier.castShadow = true;
+        group.add(barrier);
+      }
+      if (ruralBarrier) {
+        for (let i = 9; i < segments; i += 18) {
+          const point = edge[i];
+          const tangent = samples[i].tangent;
+          dummy.position.set(point.x, .82, point.z);
+          dummy.rotation.set(0, Math.atan2(-tangent.z, tangent.x), 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          barrierPosts.setMatrixAt(barrierPostIndex++, dummy.matrix);
+        }
+      }
+      for (let i = 6; i < segments; i += 8) {
+        const point = edge[i];
+        const tangent = samples[i].tangent;
+        const nx = samples[i].nx, nz = samples[i].nz;
+        const halfLength = 1.5, halfThickness = .42;
+        const extentX = Math.abs(tangent.x) * halfLength + Math.abs(nx) * halfThickness;
+        const extentZ = Math.abs(tangent.z) * halfLength + Math.abs(nz) * halfThickness;
         this.trackColliders.push({
-          minX:p.x-extentX,maxX:p.x+extentX,
-          minZ:p.z-extentZ,maxZ:p.z+extentZ,
-          type:'circuit-safety-barrier',
+          minX: point.x - extentX, maxX: point.x + extentX,
+          minZ: point.z - extentZ, maxZ: point.z + extentZ,
+          type: 'circuit-safety-barrier',
         });
       }
+    }
+    if (barrierPosts) {
+      barrierPosts.count = barrierPostIndex;
+      barrierPosts.instanceMatrix.needsUpdate = true;
+      barrierPosts.name = 'circuit-guardrail-support-posts';
+      group.add(barrierPosts);
     }
 
     // Broken centre markers, set flush to the racing surface.
@@ -3146,7 +3214,124 @@ export class WorldStreamer {
     const markers=new THREE.LineSegments(markerGeometry,new THREE.LineBasicMaterial({color:0xf4f3e8,transparent:true,opacity:.72}));
     markers.name='circuit-centre-dashes';
     group.add(markers);
+    this.addCircuitSurfaceDetails(curve, track, halfWidth);
     this.addCircuitTracksideDressing(curve,track,halfWidth);
+  }
+
+  addCircuitUrbanBuildings(points, halfWidth) {
+    const urbanCities = ['tokyo', 'paris', 'la', 'london', 'seoul', 'dubai', 'neo'];
+    if (!urbanCities.includes(this.city) || !this.trackGroup || !points?.length) return;
+
+    const economy = this.profile.name === 'ÉCONOMIE';
+    const stride = economy ? 2 : 1;
+    const entries = points.filter((_, index) => index % stride === 0);
+    const buildingCount = entries.length * 2;
+    if (!buildingCount) return;
+
+    const unitBox = new THREE.BoxGeometry(1, 1, 1);
+    const shells = new THREE.InstancedMesh(unitBox, this.materials.cityFacade ?? this.materials.concrete, buildingCount);
+    const roofs = new THREE.InstancedMesh(unitBox, this.materials.metal, buildingCount);
+    const neonSigns = new THREE.InstancedMesh(unitBox, this.materials.cityNeon, buildingCount);
+    const maxWindows = buildingCount * 8 * 19;
+    const windowGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const litWindows = new THREE.InstancedMesh(windowGeometry, this.materials.windowLit, maxWindows);
+    const darkWindows = new THREE.InstancedMesh(windowGeometry, this.materials.windowDark, maxWindows);
+    const dummy = new THREE.Object3D();
+    const foliage = this.city === 'neo' ? 0x29354d
+      : this.city === 'tokyo' || this.city === 'seoul' ? 0x334a58
+      : this.city === 'dubai' ? 0x887b69 : 0x77736a;
+    const facadePalette = [0x6a7074, 0x39454d, 0x6d6258, 0x303b49, 0x85817a, 0x47535c];
+    const litPalette = [0xffd69a, 0xffe6c2, 0x9de8ef, 0xffb7e7];
+    let litCount = 0, darkCount = 0, windowCapacity = 0, signCount = 0;
+
+    entries.forEach((entry, entryIndex) => {
+      const yaw = Math.atan2(-entry.tangent.z, entry.tangent.x);
+      for (const side of [-1, 1]) {
+        const sideIndex = side === -1 ? 0 : 1;
+        const width = 15.5 + (entryIndex % 4) * 2.6;
+        const depth = 15 + (entryIndex % 3) * 2.2;
+        const height = 22 + ((entryIndex * 7 + sideIndex * 3) % 8) * 5.4;
+        const offset = halfWidth + 37 + (entryIndex % 3) * 3.2;
+        const x = entry.point.x + entry.normal.x * side * offset;
+        const z = entry.point.z + entry.normal.z * side * offset;
+        dummy.position.set(x, height / 2, z);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.scale.set(width, height, depth);
+        dummy.updateMatrix();
+        shells.setMatrixAt(entryIndex * 2 + sideIndex, dummy.matrix);
+        shells.setColorAt(entryIndex * 2 + sideIndex, new THREE.Color(facadePalette[(entryIndex * 3 + sideIndex) % facadePalette.length]));
+
+        dummy.position.set(x, height + .16, z);
+        dummy.scale.set(width + .7, .32, depth + .7);
+        dummy.updateMatrix();
+        roofs.setMatrixAt(entryIndex * 2 + sideIndex, dummy.matrix);
+
+        const roadFace = -side;
+        const facadeX = x + entry.normal.x * roadFace * (depth / 2 + .055);
+        const facadeZ = z + entry.normal.z * roadFace * (depth / 2 + .055);
+        const facadeYaw = yaw + (side === 1 ? 0 : Math.PI);
+        const columns = Math.max(4, Math.floor(width / 2.35));
+        const rows = Math.max(5, Math.min(19, Math.floor((height - 5) / 2.7)));
+        for (let row = 0; row < rows; row++) {
+          const y = 3.6 + row * 2.68;
+          for (let column = 0; column < columns; column++) {
+            const localX = -width / 2 + (column + .5) * width / columns;
+            const wx = facadeX + entry.tangent.x * localX;
+            const wz = facadeZ + entry.tangent.z * localX;
+            const on = (entryIndex * 17 + sideIndex * 11 + row * 7 + column * 5) % 13 < 7;
+            dummy.position.set(wx, y, wz);
+            dummy.rotation.set(0, facadeYaw, 0);
+            dummy.scale.set(1.03, 1.52, .075);
+            dummy.updateMatrix();
+            if (on) {
+              if (litCount >= maxWindows) continue;
+              litWindows.setMatrixAt(litCount, dummy.matrix);
+              litWindows.setColorAt(litCount, new THREE.Color(litPalette[(entryIndex + row + column) % litPalette.length]));
+              litCount++;
+            } else {
+              if (darkCount >= maxWindows) continue;
+              darkWindows.setMatrixAt(darkCount++, dummy.matrix);
+            }
+          }
+        }
+
+        if (entryIndex % 3 === 0) {
+          const signY = Math.min(height - 4, 7 + (entryIndex % 4) * 3.2);
+          dummy.position.set(facadeX, signY, facadeZ + entry.normal.z * roadFace * .08);
+          dummy.rotation.set(0, facadeYaw, 0);
+          dummy.scale.set(width * .68, .68, .16);
+          dummy.updateMatrix();
+          neonSigns.setMatrixAt(signCount++, dummy.matrix);
+        }
+
+        const tangentHalf = width / 2 + 1.1;
+        const normalHalf = depth / 2 + 1.1;
+        const extentX = Math.abs(entry.tangent.x) * tangentHalf + Math.abs(entry.normal.x) * normalHalf;
+        const extentZ = Math.abs(entry.tangent.z) * tangentHalf + Math.abs(entry.normal.z) * normalHalf;
+        this.trackColliders.push({
+          minX: x - extentX, maxX: x + extentX,
+          minZ: z - extentZ, maxZ: z + extentZ,
+          type: 'circuit-urban-building',
+        });
+      }
+    });
+
+    shells.name = 'night-city-trackside-building-facades';
+    roofs.name = 'night-city-trackside-rooftops';
+    litWindows.name = 'night-city-illuminated-windows';
+    darkWindows.name = 'night-city-dark-window-glass';
+    neonSigns.name = 'night-city-trackside-neon-signs';
+    shells.instanceMatrix.needsUpdate = true;
+    roofs.instanceMatrix.needsUpdate = true;
+    litWindows.count = litCount;
+    darkWindows.count = darkCount;
+    neonSigns.count = signCount;
+    litWindows.instanceMatrix.needsUpdate = true;
+    darkWindows.instanceMatrix.needsUpdate = true;
+    neonSigns.instanceMatrix.needsUpdate = true;
+    if (shells.instanceColor) shells.instanceColor.needsUpdate = true;
+    if (litWindows.instanceColor) litWindows.instanceColor.needsUpdate = true;
+    this.trackGroup.add(shells, roofs, litWindows, darkWindows, neonSigns);
   }
 
   addCircuitTracksideDressing(curve,track,halfWidth){
@@ -3168,6 +3353,7 @@ export class WorldStreamer {
     }
     this.addCircuitNightDetails(points,halfWidth);
     this.addCircuitPitBuilding(curve,halfWidth);
+    this.addCircuitUrbanBuildings(points, halfWidth);
 
     if(this.city==='port'){
       const bodyGeo=new THREE.BoxGeometry(12.2,2.62,2.52);

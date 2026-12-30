@@ -28,9 +28,9 @@ export class GarageCarPreview {
     this.ownedEnvironmentObjects=[];this.ownedStageObjects=[];
     this.renderer=new THREE.WebGLRenderer({canvas,antialias:!this.performanceMode,alpha:false,powerPreference:this.performanceMode?'low-power':'high-performance',preserveDrawingBuffer:false});
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,this.performanceMode?1:1.65));this.renderer.outputColorSpace=THREE.SRGBColorSpace;
-    this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=this.performanceMode?.92:1.02;
+    this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=this.performanceMode ? 0.92 : 1.02;
     this.renderer.shadowMap.enabled=!this.performanceMode;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-    this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x09131c);this.scene.fog=new THREE.Fog(0x09131c,48,105);this.scene.environmentIntensity=this.performanceMode?0:.1;
+    this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x09131c);this.scene.fog=new THREE.Fog(0x09131c,48,105);this.scene.environmentIntensity=this.performanceMode ? 0 : 1.35;
     this.pmrem=null;this.environmentTarget=null;
     if(!this.performanceMode){
       this.pmrem=new THREE.PMREMGenerator(this.renderer);this.pmrem.compileEquirectangularShader();

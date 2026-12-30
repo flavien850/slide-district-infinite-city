@@ -253,11 +253,12 @@ export class Game {
   async startFromMenu() {
     if(this.loadingStart)return;
     this.loadingStart=true;
+    this.sessionWorldReady=false;
     this.diagnostics.start('session-start','Préparation de la session','Chargement du monde, du circuit et des véhicules.');
     this.diagnostics.setLoadingVisible(true,'Préparation de la session');
     const progressTimer=setInterval(()=>{
-      const ready=Boolean(this.world?.ready || this.world?.usingFallback || this.world?.chunks?.size > 0);
-      this.diagnostics.progress('session-start','Préparation de la session',ready?'Environnement jouable prêt.':'Construction de l’environnement…',ready?96:35);
+      const ready=Boolean(this.sessionWorldReady);
+      this.diagnostics.progress('session-start','Préparation de la session',ready?'Environnement jouable prêt.':'Construction de l’environnement…',ready?100:35);
     },350);
     try {
       const mode=$('mode-select').value;
@@ -282,6 +283,8 @@ export class Game {
       this.weatherClock=0;
       if(timeMode==='day')this.time=13.2;else if(timeMode==='sunset')this.time=19.0;else if(timeMode==='night')this.time=22.3;
       await this.prepareSessionWorld(mode,selectedTrack);
+      this.sessionWorldReady=true;
+      this.diagnostics.progress('session-start','Préparation de la session','Circuit et zone de départ prêts.',100);
       this.resetCar();
       this.state.gearboxMode=this.gearboxMode;this.bestCombo=1;this.sessionDistanceStart=this.state.totalDistance??0;this.sessionStartedAt=performance.now();this.sessionPaid=false;
       this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.campaignGateSample=null;
@@ -300,7 +303,7 @@ export class Game {
       const message=error?.message||String(error);
       this.diagnostics.error('start-sequence','Démarrage de la partie',message);this.diagnostics.showPanel(true);
       $('main-menu').classList.remove('hidden');this.toast('Chargement interrompu · '+message.slice(0,90));
-    } finally {clearInterval(progressTimer);this.loadingStart=false;this.diagnostics.setLoadingVisible(false);}
+    } finally {clearInterval(progressTimer);this.loadingStart=false;this.sessionWorldReady=false;this.diagnostics.setLoadingVisible(false);}
   }
 
   async prepareSessionWorld(mode, selectedTrack) {

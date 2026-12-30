@@ -227,8 +227,10 @@ export class WorldStreamer {
 
   chunkKey(x, z) { return `${x},${z}`; }
 
-  chunkTargets(cx, cz) {
-    const radius = this.profile.far > 450 ? 2 : 1;
+  chunkTargets(cx, cz, radiusOverride = null) {
+    const radius = Number.isInteger(radiusOverride)
+      ? Math.max(0, Math.min(2, radiusOverride))
+      : (this.profile.far > 450 ? 2 : 1);
     const targets = [];
     for (let dz = -radius; dz <= radius; dz++) {
       for (let dx = -radius; dx <= radius; dx++) {
@@ -239,8 +241,8 @@ export class WorldStreamer {
     return targets.sort((a, b) => a.distance - b.distance);
   }
 
-  scheduleChunks(cx, cz) {
-    const targets = this.chunkTargets(cx, cz);
+  scheduleChunks(cx, cz, radiusOverride = null) {
+    const targets = this.chunkTargets(cx, cz, radiusOverride);
     const wanted = new Set(targets.map(({ gx, gz }) => this.chunkKey(gx, gz)));
     for (const [key, chunk] of this.chunks) {
       if (!wanted.has(key)) {
@@ -280,7 +282,9 @@ export class WorldStreamer {
     if (this.disposed) throw new Error('La ville a été détruite avant la fin du chargement.');
     const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
     this.lastCenter = { x: cx, z: cz };
-    const total = this.scheduleChunks(cx, cz);
+    // Build a compact playable bubble first. Higher quality presets stream
+    // the wider 5x5 ring once the session is live, instead of blocking the start.
+    const total = this.scheduleChunks(cx, cz, 1);
     let completed = this.chunks.size;
     onProgress(completed, total);
     while (this.pendingChunkJobs.length) {

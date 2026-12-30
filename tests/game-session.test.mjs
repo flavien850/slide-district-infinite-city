@@ -45,3 +45,11 @@ test('la distance de carrière ajoute uniquement la distance de la session en co
   assert.ok(game.includes('sessionDistanceStart=this.state.totalDistance??0'));
   assert.ok(game.includes('(this.state?.totalDistance || 0) - (this.sessionDistanceStart || 0)'));
 });
+
+test('la zone initiale des circuits reste compacte même avec un preset graphique élevé', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('chunkTargets(cx, cz, radiusOverride = null)'));
+  assert.ok(world.includes('scheduleChunks(cx, cz, radiusOverride = null)'));
+  assert.ok(world.includes('this.scheduleChunks(cx, cz, 1)'));
+  assert.ok(world.includes('this.profile.far > 450 ? 2 : 1'));
+});

@@ -242,9 +242,9 @@ try {
   await page.locator('#garage-open').click();
   await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), { timeout: 5000 });
   await page.locator('#garage-car').selectOption('sports');
-  await page.waitForFunction(() => window.slideDistrict?.car?.id === 'sports', { timeout: 5000 });
+  await page.waitForFunction(() => window.slideDistrict?.car?.id === 'sports', null, { timeout: 5000 });
   await page.waitForTimeout(350);
-  await page.waitForFunction(() => window.slideDistrict?.car?.imported === true, { timeout: 10000 }).catch(() => {});
+  await page.waitForFunction(() => window.slideDistrict?.car?.imported === true, null, { timeout: 10000 }).catch(() => {});
   const vehicle = await page.evaluate(() => ({
     id: window.slideDistrict.car.id,
     imported: window.slideDistrict.car.imported,
@@ -288,8 +288,8 @@ try {
   await page.locator('#mode-select').selectOption('campaign');
   await page.locator('#track-select').selectOption('paris-ring');
   await page.locator('#start-game').click();
-  await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.world?.constructor?.name === 'WorldStreamer', { timeout: 15000 });
-  await page.waitForFunction(() => (window.slideDistrict?.world?.trackCheckpoints?.length ?? 0) >= 5, { timeout: 10000 });
+  await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.world?.constructor?.name === 'WorldStreamer', null, { timeout: 15000 });
+  await page.waitForFunction(() => (window.slideDistrict?.world?.trackCheckpoints?.length ?? 0) >= 5, null, { timeout: 10000 });
   const circuit = await page.evaluate(() => ({
     mode: window.slideDistrict.mode, track: window.slideDistrict.track,
     city: window.slideDistrict.city, checkpoints: window.slideDistrict.world.trackCheckpoints.length,
@@ -308,7 +308,7 @@ try {
   await page.locator('[data-menu-tab="race"]').click();
   await page.locator('#mode-select').selectOption('openworld');
   await page.locator('#start-game').click();
-  await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.mode === 'openworld' && Boolean(window.slideDistrict?.traffic), { timeout: 15000 });
+  await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.mode === 'openworld' && Boolean(window.slideDistrict?.traffic), null, { timeout: 15000 });
   report.journeys.push({ name: 'Open World · trafic IA', status: 'passed', observed: 'Ville procédurale et système de trafic attaché.' });
 
   if (pageErrors.length) throw new Error('Erreurs JavaScript non gérées : ' + pageErrors.join(' | '));

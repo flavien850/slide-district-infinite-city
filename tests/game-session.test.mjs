@@ -86,14 +86,24 @@ test('les circuits utilisent un tracé global complet au-delà des limites d un 
   assert.ok(world.includes("if(!this.trackLayoutBuilt)this.addCircuitLayout(chunk)"));
 });
 
-test('la collection expose trois circuits XL avec des trajectoires distinctes', async () => {
+test('la collection expose les circuits XL et deux nouveaux tracés', async () => {
   const world = await read('src/world/WorldStreamer.js');
   const html = await read('index.html');
-  for (const id of ['fuji-touge-xl','harbor-grand-prix','forest-endurance']) {
+  for (const id of ['fuji-touge-xl','harbor-grand-prix','forest-endurance','miami-bayside-gp','yokohama-night-dock']) {
     assert.ok(world.includes("'" + id + "'"),id);
     assert.ok(html.includes('value="' + id + '"'),id);
   }
-  assert.ok(html.includes('20 CIRCUITS · 4 MODES'));
+  assert.ok(html.includes('22 CIRCUITS · 5 MODES'));
+});
+
+test('la course chronométrée valide trois tours et conserve le système de secteurs', async () => {
+  const game = await read('src/core/Game.js');
+  const html = await read('index.html');
+  const career = await read('src/career/CareerProfile.js');
+  assert.ok(html.includes('value="race"'));
+  assert.ok(game.includes('const targetLaps = raceMode ? 3 : 2'));
+  assert.ok(game.includes('formatRaceTime(performance.now() - this.sessionStartedAt)'));
+  assert.ok(career.includes("mode==='race'?320"));
 });
 
 test('Shinjuku garde des arbres et du mobilier lorsque les couches PLATEAU complémentaires sont vides', async () => {

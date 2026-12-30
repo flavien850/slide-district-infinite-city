@@ -30,8 +30,8 @@ test('le menu expose des modes et des circuits réellement reliés au moteur', a
   const game = await read('src/core/Game.js');
   const html = await read('index.html');
   const world = await read('src/world/WorldStreamer.js');
-  for (const mode of ['freestyle','campaign','openworld','highway']) assert.ok(html.includes('value="'+mode+'"'),mode);
-  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','alpine-touge','forest-park','desert-park','coastal-ring','port-drift','airport-loop','mountain-pass','ebisu-east','hakone-touge','akina-pass','osaka-docklands','nevada-desert','red-rock-canyon','alpine-sprint','fuji-touge-xl','harbor-grand-prix','forest-endurance']) assert.ok(html.includes('value="'+track+'"'),track);
+  for (const mode of ['freestyle','campaign','race','openworld','highway']) assert.ok(html.includes('value="'+mode+'"'),mode);
+  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','miami-bayside-gp','yokohama-night-dock','alpine-touge','forest-park','desert-park','coastal-ring','port-drift','airport-loop','mountain-pass','ebisu-east','hakone-touge','akina-pass','osaka-docklands','nevada-desert','red-rock-canyon','alpine-sprint','fuji-touge-xl','harbor-grand-prix','forest-endurance']) assert.ok(html.includes('value="'+track+'"'),track);
   assert.ok(game.includes('prepareSessionWorld'));
   assert.ok(game.includes('new WorldStreamer'));
   assert.ok(world.includes('this.trackCheckpoints=checkpointParameters.map'));
@@ -42,6 +42,9 @@ test('les façades instancient vitrines, cadres, auvents et corniches', async ()
   assert.ok(world.includes('addDistrictArchitecture(props)'));
   assert.ok(world.includes('new THREE.InstancedMesh(this.geos.shopGlass'));
   assert.ok(world.includes('new THREE.InstancedMesh(this.geos.shopAwning'));
+  assert.ok(world.includes('const storefrontFaceZ = slot.bz + slot.d * 0.5 + 0.15'));
+  assert.ok(world.includes('storefrontFaceZ + 0.045'));
+  assert.ok(world.includes('storefrontFaceZ + 0.065'));
   assert.ok(world.includes("this.city === 'paris'"));
 });
 

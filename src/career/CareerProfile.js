@@ -27,7 +27,7 @@ export function normalizeCareerProfile(value) {
     lastRewardBreakdown:(()=>{const v=value.lastRewardBreakdown&&typeof value.lastRewardBreakdown==='object'?value.lastRewardBreakdown:{};return {score:number(v.score,0,0,999999),combo:number(v.combo,0,0,999999),sectors:number(v.sectors,0,0,999999),drift:number(v.drift,0,0,999999),time:number(v.time,0,0,999999),mode:number(v.mode,0,0,999999),completion:number(v.completion,0,0,999999),total:number(v.total,0,0,999999)};})(),
     ownedCars:owned,
     selectedCar:typeof value.selectedCar==='string'&&owned.includes(value.selectedCar)?value.selectedCar:'sports',
-    selectedMode:['freestyle','campaign','openworld','highway'].includes(value.selectedMode)?value.selectedMode:'freestyle',
+    selectedMode:['freestyle','campaign','race','openworld','highway'].includes(value.selectedMode)?value.selectedMode:'freestyle',
     selectedTrack:typeof value.selectedTrack==='string'?value.selectedTrack:'shinjuku-real',
     performanceTier:['stock','street','sport','racing','ultra'].includes(value.performanceTier)&&Array.isArray(value.ownedUpgrades)&&value.ownedUpgrades.includes(value.performanceTier)?value.performanceTier:'stock',
     ownedUpgrades:Array.isArray(value.ownedUpgrades)?[...new Set(value.ownedUpgrades.filter(id=>['stock','street','sport','racing','ultra'].includes(id)))].concat(value.ownedUpgrades.includes('stock')?[]:['stock']):['stock'],
@@ -63,7 +63,7 @@ export function calculateSessionRewardBreakdown({score=0,combo=1,checkpoints=0,m
   const sectorBonus=safeCheckpoints*420;
   const driftBonus=Math.min(650,Math.floor(safeDrift*4));
   const timeBonus=Math.min(300,Math.floor(safeElapsed/60)*35);
-  const modeBonus=mode==='campaign'?275:mode==='highway'?225:mode==='openworld'?160:100;
+  const modeBonus=mode==='race'?320:mode==='campaign'?275:mode==='highway'?225:mode==='openworld'?160:100;
   const completionBonus=completed?900:0;
   const total=Math.min(99999,Math.max(100,scoreBonus+comboBonus+sectorBonus+driftBonus+timeBonus+modeBonus+completionBonus));
   return {score:scoreBonus,combo:comboBonus,sectors:sectorBonus,drift:driftBonus,time:timeBonus,mode:modeBonus,completion:completionBonus,total};

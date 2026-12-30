@@ -223,21 +223,23 @@ export class Game {
 
   updateModeSummary() {
     const mode=$('mode-select')?.value??'freestyle', track=$('track-select')?.value??'shinjuku-real', selector=$('track-select');
+    const circuitMode=mode==='campaign'||mode==='race';
     if(selector){
       selector.disabled=mode==='openworld'||mode==='highway';
-      const real=selector.querySelector('option[value="shinjuku-real"]');if(real)real.disabled=mode==='campaign';
-      if(mode==='campaign'&&track==='shinjuku-real')selector.value='tokyo-expressway';
+      const real=selector.querySelector('option[value="shinjuku-real"]');if(real)real.disabled=circuitMode;
+      if(circuitMode&&track==='shinjuku-real')selector.value='tokyo-expressway';
     }
     const desc={
       freestyle:'Sessions libres : explore Shinjuku réel ou enchaîne les virages sur les circuits.',
       campaign:'Défi de secteur : franchis les portiques, enchaîne les passages et vise le meilleur score.',
+      race:'Course chronométrée : 3 tours, six secteurs et un temps à battre.',
       openworld:'Ville ouverte : trafic IA, piétons et circulation urbaine sur une carte procédurale.',
       highway:'Highway : boucle rapide, trafic dense et dépassements à haute vitesse.',
     };
     if($('mode-description'))$('mode-description').textContent=desc[mode]??desc.freestyle;
-    const labels={'shinjuku-real':'SHINJUKU · TOKYO — VILLE RÉELLE','tokyo-expressway':TRACKS['tokyo-expressway'].label,'paris-ring':TRACKS['paris-ring'].label,'la-grand-prix':TRACKS['la-grand-prix'].label,'alpine-touge':TRACKS['alpine-touge'].label,'forest-park':TRACKS['forest-park'].label,'desert-park':TRACKS['desert-park'].label,'coastal-ring':TRACKS['coastal-ring'].label,'port-drift':TRACKS['port-drift'].label,'airport-loop':TRACKS['airport-loop'].label,'mountain-pass':TRACKS['mountain-pass'].label,'ebisu-east':TRACKS['ebisu-east'].label,'hakone-touge':TRACKS['hakone-touge'].label,'akina-pass':TRACKS['akina-pass'].label,'osaka-docklands':TRACKS['osaka-docklands'].label,'nevada-desert':TRACKS['nevada-desert'].label,'red-rock-canyon':TRACKS['red-rock-canyon'].label,'alpine-sprint':TRACKS['alpine-sprint'].label,'fuji-touge-xl':TRACKS['fuji-touge-xl'].label,'harbor-grand-prix':TRACKS['harbor-grand-prix'].label,'forest-endurance':TRACKS['forest-endurance'].label};
+    const labels={'shinjuku-real':'SHINJUKU · TOKYO — VILLE RÉELLE','tokyo-expressway':TRACKS['tokyo-expressway'].label,'paris-ring':TRACKS['paris-ring'].label,'la-grand-prix':TRACKS['la-grand-prix'].label,'miami-bayside-gp':TRACKS['miami-bayside-gp'].label,'yokohama-night-dock':TRACKS['yokohama-night-dock'].label,'alpine-touge':TRACKS['alpine-touge'].label,'forest-park':TRACKS['forest-park'].label,'desert-park':TRACKS['desert-park'].label,'coastal-ring':TRACKS['coastal-ring'].label,'port-drift':TRACKS['port-drift'].label,'airport-loop':TRACKS['airport-loop'].label,'mountain-pass':TRACKS['mountain-pass'].label,'ebisu-east':TRACKS['ebisu-east'].label,'hakone-touge':TRACKS['hakone-touge'].label,'akina-pass':TRACKS['akina-pass'].label,'osaka-docklands':TRACKS['osaka-docklands'].label,'nevada-desert':TRACKS['nevada-desert'].label,'red-rock-canyon':TRACKS['red-rock-canyon'].label,'alpine-sprint':TRACKS['alpine-sprint'].label,'fuji-touge-xl':TRACKS['fuji-touge-xl'].label,'harbor-grand-prix':TRACKS['harbor-grand-prix'].label,'forest-endurance':TRACKS['forest-endurance'].label};
     if($('track-description'))$('track-description').textContent=labels[selector?.value??track]??'Circuit de drift';
-    if($('start-game'))$('start-game').innerHTML=(mode==='openworld'?'EXPLORER LA VILLE':mode==='highway'?'PRENDRE L’AUTOROUTE':mode==='campaign'?'LANCER LA CAMPAGNE':'DÉMARRER LA SESSION')+' <span>→</span>';
+    if($('start-game'))$('start-game').innerHTML=(mode==='openworld'?'EXPLORER LA VILLE':mode==='highway'?'PRENDRE L’AUTOROUTE':mode==='campaign'?'LANCER LA CAMPAGNE':mode==='race'?'LANCER LA COURSE':'DÉMARRER LA SESSION')+' <span>→</span>';
     this.profile.selectedMode=mode;this.profile.selectedTrack=selector?.value??track;saveCareerProfile(this.profile);
   }
 
@@ -327,7 +329,7 @@ export class Game {
     try {
       const mode=$('mode-select').value;
       let selectedTrack=$('track-select')?.value??'shinjuku-real';
-      if(mode==='campaign'&&selectedTrack==='shinjuku-real')selectedTrack='tokyo-expressway';
+      if((mode==='campaign'||mode==='race')&&selectedTrack==='shinjuku-real')selectedTrack='tokyo-expressway';
       const carId=$('car-select').value;
       const quality=$('quality-select').value;
       const weather=$('weather-select').value;
@@ -360,8 +362,12 @@ export class Game {
       this.canvas?.focus?.({ preventScroll: true });
       const location=mode==='openworld'?'TOKYO · OPEN WORLD':mode==='highway'?'TOKYO · EXPRESSWAY':this.world instanceof ShinjukuWorld?'TOKYO · SHINJUKU 2025':(TRACKS[this.track]?.label??this.track).replace(' · ',' / ');
       $('location-label').textContent=location;
+      const hasRaceProgress=mode==='campaign'||mode==='race';
       const campaign=$('campaign-progress');
-      if(campaign){campaign.classList.toggle('hidden',mode!=='campaign');campaign.textContent='SECTEUR 1/6 · TOUR 1/2';}
+      if(campaign){
+        campaign.classList.toggle('hidden',!hasRaceProgress);
+        campaign.textContent=mode==='race'?'TOUR 1/3 · SECTEUR 1/6 · 00:00.00':'SECTEUR 1/6 · TOUR 1/2';
+      }
       this.toast(this.world instanceof ShinjukuWorld&&this.world.usingFallback?'Rue de démarrage temporaire · Shinjuku continue de charger':'SESSION PRÊTE · '+mode.toUpperCase());
       this.updateCareerUI();
     } catch(error) {
@@ -436,7 +442,7 @@ export class Game {
         const percent = 20 + Math.min(75, done / Math.max(1, total) * 75);
         this.diagnostics.progress('session-start', 'Construction du terrain', String(done) + '/' + String(total) + ' secteurs 3D préparés', percent);
       });
-      if (mode === 'campaign' && nextWorld.trackCheckpoints.length === 0) {
+      if ((mode === 'campaign' || mode === 'race') && nextWorld.trackCheckpoints.length === 0) {
         throw new Error('Les portiques de campagne n’ont pas été générés sur ce circuit.');
       }
     } catch (error) {
@@ -505,7 +511,16 @@ export class Game {
 
   updateCampaignProgress() {
     const checkpoints = this.world?.trackCheckpoints;
-    if (this.mode !== 'campaign' || !Array.isArray(checkpoints) || checkpoints.length === 0 || this.campaignComplete) return;
+    const raceMode = this.mode === 'race';
+    if ((!raceMode && this.mode !== 'campaign') || !Array.isArray(checkpoints) || checkpoints.length === 0 || this.campaignComplete) return;
+    const targetLaps = raceMode ? 3 : 2;
+    const formatRaceTime = (milliseconds) => {
+      const centisecondsTotal = Math.floor(Math.max(0, milliseconds) / 10);
+      const minutes = Math.floor(centisecondsTotal / 6000);
+      const seconds = Math.floor(centisecondsTotal / 100) % 60;
+      const centiseconds = centisecondsTotal % 100;
+      return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0') + '.' + String(centiseconds).padStart(2, '0');
+    };
     const checkpoint = checkpoints[this.campaignCheckpointIndex];
     if (!checkpoint) return;
 
@@ -525,13 +540,19 @@ export class Game {
       if (this.campaignCheckpointIndex >= checkpoints.length) {
         this.campaignCheckpointIndex = 0;
         this.campaignLaps += 1;
-        if (this.campaignLaps >= 2) {
+        if (this.campaignLaps >= targetLaps) {
           this.campaignComplete = true;
-          if ($('campaign-progress')) $('campaign-progress').textContent = 'CAMPAGNE TERMINÉE';
-          this.toast('CAMPAGNE TERMINÉE · tous les secteurs validés');
+          if (raceMode) {
+            const finalTime = formatRaceTime(performance.now() - this.sessionStartedAt);
+            if ($('campaign-progress')) $('campaign-progress').textContent = 'COURSE TERMINÉE · ' + finalTime;
+            this.toast('COURSE TERMINÉE · ' + finalTime);
+          } else {
+            if ($('campaign-progress')) $('campaign-progress').textContent = 'CAMPAGNE TERMINÉE';
+            this.toast('CAMPAGNE TERMINÉE · tous les secteurs validés');
+          }
           return;
         }
-        this.toast('TOUR ' + this.campaignLaps + '/2 VALIDÉ');
+        this.toast('TOUR ' + this.campaignLaps + '/' + targetLaps + ' VALIDÉ');
       } else {
         this.toast('SECTEUR ' + this.campaignCheckpointIndex + '/' + checkpoints.length + ' VALIDÉ');
       }
@@ -541,7 +562,14 @@ export class Game {
 
     const progress = $('campaign-progress');
     if (progress) {
-      progress.textContent = 'SECTEUR ' + (this.campaignCheckpointIndex + 1) + '/' + checkpoints.length + ' · TOUR ' + (this.campaignLaps + 1) + '/2';
+      if (raceMode) {
+        const elapsed = formatRaceTime(performance.now() - this.sessionStartedAt);
+        const lap = Math.min(this.campaignLaps + 1, targetLaps);
+        const sector = Math.min(this.campaignCheckpointIndex + 1, checkpoints.length);
+        progress.textContent = 'TOUR ' + lap + '/' + targetLaps + ' · SECTEUR ' + sector + '/' + checkpoints.length + ' · ' + elapsed;
+      } else {
+        progress.textContent = 'SECTEUR ' + (this.campaignCheckpointIndex + 1) + '/' + checkpoints.length + ' · TOUR ' + (this.campaignLaps + 1) + '/' + targetLaps;
+      }
     }
   }
 

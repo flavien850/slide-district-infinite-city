@@ -16,6 +16,8 @@ export const TRACKS = {
   'tokyo-expressway': { label: 'TOKYO EXPRESSWAY · WANGAN', code: 'JPN / WGN', city: 'tokyo', closed: true, start: [7,-48], startYaw: 0, points: [[7,-53],[7,-21],[10,-12],[20,-7],[53,-7],[53,7],[20,7],[12,10],[7,21],[7,53],[-7,53],[-7,21],[-10,12],[-20,7],[-53,7],[-53,-7],[-20,-7],[-12,-10],[-7,-21],[-7,-53]] },
   'paris-ring': { label: 'PARIS RING · RIVE DROITE', code: 'FRA / PRX', city: 'paris', closed: true, start: [-42,-49], startYaw: Math.PI/2, points: [[-42,-49],[34,-49],[49,-36],[49,31],[37,48],[-38,48],[-51,33],[-51,-25],[-48,-39]] },
   'la-grand-prix': { label: 'LOS ANGELES · GRAND PRIX', code: 'USA / LAX', city: 'la', closed: true, start: [-36,-35], startYaw: Math.PI/2, points: [[-36,-35],[26,-35],[51,-22],[51,22],[36,35],[-28,35],[-52,20],[-52,-24]] },
+  'miami-bayside-gp': { label: 'MIAMI BAYSIDE · NIGHT GRAND PRIX', code: 'USA / MIA', city: 'la', closed: true, start: [-112,-96], startYaw: 2.58, halfWidth: 7.2, points: [[-112,-96],[-92,-128],[-48,-145],[4,-142],[54,-123],[96,-94],[124,-48],[132,4],[114,52],[78,88],[34,112],[-18,118],[-68,98],[-108,64],[-126,18],[-108,-16],[-68,-24],[-32,-2],[4,-18],[38,6],[24,42],[-12,56],[-48,36],[-80,8],[-102,-42]] },
+  'yokohama-night-dock': { label: 'YOKOHAMA NIGHT DOCK · SPRINT', code: 'JPN / YND', city: 'port', closed: true, start: [-118,-88], startYaw: 2.38, halfWidth: 7.6, points: [[-118,-88],[-82,-126],[-24,-142],[44,-128],[102,-96],[128,-44],[116,8],[138,56],[96,108],[34,126],[-32,112],[-96,84],[-130,32],[-118,-12],[-72,-38],[-24,-18],[18,10],[58,-4],[76,38],[38,68],[-14,58],[-60,26],[-92,-18]] },
   'alpine-touge': { label: 'ALPINE TOUGE · COL DE MONTAGNE', code: 'ALP / TOG', city: 'alps', closed: false, start: [alpineRoadCenter(-54),-54], startYaw: 0, points: [-54,-44,-34,-24,-14,-4,6,16,26,36,46,54].map((z)=>[alpineRoadCenter(z),z]) },
   'forest-park': { label: 'FOREST PARK · MOUNTAIN SPRINT', code: 'FRA / FST', city: 'forest', closed: true, start: [-28,-52], startYaw: 0, points: [[-28,-52],[-4,-48],[24,-34],[42,-14],[26,4],[39,25],[20,45],[-8,52],[-32,34],[-43,12],[-24,-9],[-44,-31]] },
   'desert-park': { label: 'DESERT PARK · SUNSET LOOP', code: 'USA / DST', city: 'desert', closed: true, start: [-44,-38], startYaw: Math.PI/2, points: [[-44,-38],[-16,-49],[24,-46],[48,-25],[45,22],[23,44],[-20,45],[-48,22]] },
@@ -1213,11 +1215,16 @@ export class WorldStreamer {
 
         const colsX = Math.max(2, Math.floor(mass.w / 2.8));
         const colsZ = Math.max(2, Math.floor(mass.d / 2.8));
+        const windowHalfHeight = 0.66;
+        const plinthTop = 2.3;
         const firstWindowY = mass.y + Math.min(2.1, mass.h * 0.38);
-        const rows = Math.max(1, Math.floor((mass.y + mass.h - firstWindowY - 0.55) / 3.25) + 1);
+        const windowStartY = mass.y === 0
+          ? Math.max(firstWindowY, plinthTop + windowHalfHeight + 0.12)
+          : firstWindowY;
+        const rows = Math.max(0, Math.floor((mass.y + mass.h - 0.2 - windowHalfHeight - windowStartY) / 3.25) + 1);
         for (let row = 0; row < rows; row++) {
-          const y = firstWindowY + row * 3.25;
-          if (y > mass.y + mass.h - 0.45) break;
+          const y = windowStartY + row * 3.25;
+          if (y + windowHalfHeight > mass.y + mass.h - 0.2) break;
           for (let col = 0; col < colsX; col++) {
             const x = mass.cx - mass.w / 2 + (col + 0.5) * mass.w / colsX;
             addWindow(x, y, mass.cz + mass.d / 2 + 0.045, 0, rnd() > (this.city === 'tokyo' ? 0.35 : 0.55));
@@ -1342,11 +1349,11 @@ export class WorldStreamer {
         new THREE.PlaneGeometry(Math.min(9, w * 0.72), 1.125),
         new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide })
       );
-      sign.position.set(bx, 3.55, bz + d / 2 + 0.14); buildingGroup.add(sign);
+      sign.position.set(bx, 3.55, bz + d / 2 + 0.18); buildingGroup.add(sign);
 
       if (this.city !== 'alps') {
         for (const side of [-1, 1]) {
-          neonTransform.position.set(bx + side * (w * 0.5 - 0.16), podium.h * 0.44, bz + d * 0.5 + 0.105);
+          neonTransform.position.set(bx + side * (w * 0.5 - 0.16), podium.h * 0.44, bz + d * 0.5 + 0.19);
           neonTransform.rotation.set(0, 0, 0);
           neonTransform.scale.set(1, podium.h * 0.76, 1);
           neonTransform.updateMatrix();
@@ -1392,7 +1399,7 @@ export class WorldStreamer {
     if(this.city==='port'){
       const slots=chunk.buildingSlots||[];
       for(const slot of slots){
-        const frontZ=slot.bz+slot.d*.5+.14;
+        const frontZ=slot.bz+slot.d*.5+.24;
         const width=Math.min(4.8,slot.w*.47);
         const doorHeight=Math.min(4.0,Math.max(2.6,slot.h*.24));
         const count=slot.w>15?2:1;
@@ -1446,21 +1453,22 @@ export class WorldStreamer {
       // Ground-floor glazing and metal mullions turn blank procedural boxes into street-level storefronts.
       const paneWidth = Math.min(5.4, slot.w * 0.245);
       const gap = paneWidth * 1.07;
+      const storefrontFaceZ = slot.bz + slot.d * 0.5 + 0.15;
       for (let column = -1; column <= 1; column++) {
         const x = slot.bx + column * gap;
-        dummy.position.set(x, 1.32, slot.bz + slot.d * 0.5 + 0.085);
+        dummy.position.set(x, 1.32, storefrontFaceZ + 0.045);
         dummy.scale.set(paneWidth, 1.95, 1);
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
         glass.setMatrixAt(glassIndex++, dummy.matrix);
       }
       for (let post = -2; post <= 1; post++) {
-        dummy.position.set(slot.bx + post * gap + gap * 0.5, 1.32, slot.bz + slot.d * 0.5 + 0.14);
+        dummy.position.set(slot.bx + post * gap + gap * 0.5, 1.32, storefrontFaceZ + 0.065);
         dummy.scale.set(1, 2.12, 1);
         dummy.updateMatrix();
         frames.setMatrixAt(frameIndex++, dummy.matrix);
       }
-      dummy.position.set(slot.bx, 2.47, slot.bz + slot.d * 0.5 + 0.42);
+      dummy.position.set(slot.bx, 2.47, storefrontFaceZ + 0.27);
       dummy.scale.set(slot.w * 0.78, 1, 1);
       dummy.updateMatrix();
       awnings.setMatrixAt(awningIndex++, dummy.matrix);

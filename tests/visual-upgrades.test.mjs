@@ -232,3 +232,14 @@ test('la ville réelle ajoute une végétation et un mobilier locaux si les couc
   assert.ok(shinjuku.includes('shinjuku-sidewalk-bench'));
   assert.ok(shinjuku.includes('shinjuku-local-parked-car'));
 });
+
+test('les vitrines restent devant le socle et les fenêtres dégagent le soubassement', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('const storefrontFaceZ = slot.bz + slot.d * 0.5 + 0.15'));
+  assert.ok(world.includes('storefrontFaceZ + 0.045'));
+  assert.ok(world.includes('storefrontFaceZ + 0.065'));
+  assert.ok(world.includes('const windowHalfHeight = 0.66'));
+  assert.ok(world.includes('const plinthTop = 2.3'));
+  assert.ok(world.includes('const windowStartY = mass.y === 0'));
+  assert.ok(world.includes('Math.max(0, Math.floor('));
+});

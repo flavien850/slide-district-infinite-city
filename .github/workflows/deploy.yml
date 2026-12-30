@@ -10,7 +10,7 @@ permissions:
   pages: write
 
 concurrency:
-  group: slide-district-publish-v2
+  group: slide-district-publish-v3
   cancel-in-progress: true
 
 jobs:

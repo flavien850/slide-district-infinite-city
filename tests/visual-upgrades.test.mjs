@@ -212,11 +212,16 @@ test('le showroom conserve les reflets HDRI en mode économique sans surexposer 
   assert.ok(preview.includes('garage-service-bay-floor-markings'));
 });
 
-test('les onglets de garage restent pilotables au clavier et par clic sur le panneau Carrosserie', async () => {
+test('les onglets de garage sont reliés directement aux quatre panneaux de personnalisation', async () => {
   const game=await readFile(new URL('../src/core/Game.js',import.meta.url),'utf8');
-  assert.ok(game.includes("const garageNav=$('#garage .garage-subnav')"));
-  assert.ok(game.includes("garageNav.addEventListener('click',action,true)"));
-  assert.ok(game.includes("panel.setAttribute('aria-hidden',selected?'false':'true')"));
+  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(game.includes("document.querySelectorAll('#garage [data-garage-tab]')"));
+  assert.ok(game.includes("button.addEventListener('click',action)"));
+  assert.ok(game.includes("panel.dataset.garagePanel===active"));
+  for(const tab of ['performance','stance','wheels','body']){
+    assert.ok(html.includes('data-garage-tab="'+tab+'"'),tab);
+    assert.ok(html.includes('data-garage-panel="'+tab+'"'),tab);
+  }
 });
 
 test('la ville réelle ajoute une végétation et un mobilier locaux si les couches PLATEAU complémentaires sont vides', async () => {

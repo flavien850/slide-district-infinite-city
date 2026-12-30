@@ -1697,7 +1697,7 @@ export class WorldStreamer {
     }
 
     // Alpine scenery receives extra rock faces and reflector chevrons around the pass.
-    if(this.city==='alps' && Math.abs(gx*7+gz*13)%3===0){
+    if(this.city==='alps' && this.mode!=='circuit' && Math.abs(gx*7+gz*13)%3===0){
       const cliff=new THREE.InstancedMesh(this.geos.rock,this.materials.rock,10);
       for(let i=0;i<10;i++){
         const z=-50+i*11;

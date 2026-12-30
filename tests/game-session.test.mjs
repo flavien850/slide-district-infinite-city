@@ -127,3 +127,11 @@ test('les grands circuits reçoivent un décor spécifique à leur environnement
   assert.ok(world.includes("if(this.city==='desert')"));
   assert.ok(world.includes("if(this.city==='port')"));
 });
+
+test('les décors de col alpin en mode circuit sont attachés à la nouvelle piste globale', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes("if(this.city==='alps' && this.mode!=='circuit' && Math.abs(gx*7+gz*13)%3===0)"));
+  assert.ok(world.includes("if(this.city==='alps'||this.city==='forest')"));
+  assert.ok(world.includes('addCircuitTracksideDressing(curve,track,halfWidth)'));
+  assert.ok(world.includes("if (this.city === 'alps') { if(this.mode!=='circuit')this.addAlpineRoadside(chunk,rnd); return; }"));
+});

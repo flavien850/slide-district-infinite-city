@@ -126,7 +126,7 @@ test('le cycle météo avance selon le temps réel et non le nombre d images', a
 
 
 
-test('l’aperçu du menu identifie Shinjuku comme seule ville réelle disponible', async () => {
+test('l’aperçu conserve Shinjuku réel et la Free Zone propose huit villes sélectionnables', async () => {
   const game = await read('src/core/Game.js');
   const html = await read('index.html');
   for (const id of ['world-preview-code', 'world-preview-kicker', 'world-preview-name', 'world-preview-detail']) {
@@ -136,10 +136,9 @@ test('l’aperçu du menu identifie Shinjuku comme seule ville réelle disponibl
   assert.ok(game.includes("name:'SHINJUKU · TOKYO'"));
   assert.ok(html.includes('PROJECT PLATEAU · DONNÉES 2025'));
   assert.ok(html.includes('id="city-select" disabled'));
-  assert.equal(html.includes('Paris — Rive droite'), false);
-  assert.equal(html.includes('Los Angeles — Downtown'), false);
-  assert.equal(html.includes('Alpine Pass — vallée'), false);
-  assert.equal(game.includes("on('city-select','change'"), false);
+  for (const city of ['tokyo','paris','la','port','london','seoul','dubai','neo']) assert.ok(html.includes('<option value="' + city + '">'),city);
+  assert.ok(game.includes("on('city-select','change'"));
+  assert.ok(game.includes("citySelector.disabled=mode!=='openworld'"));
 });
 
 test('un modèle 3D invalide ne remplace jamais la voiture de secours', async () => {
@@ -274,7 +273,7 @@ test('les quatre nouveaux circuits offrent des parcours longs et distincts', asy
   for (const label of ['PACIFIC COAST · CLIFFSIDE RING','TOKYO PORT · CONTAINER YARD','AIRPORT LOOP · NIGHT RUNWAY','MOUNTAIN PASS · HAIRPIN DESCENT']) {
     assert.ok(world.includes(label),label);
   }
-  assert.ok(html.includes('22 CIRCUITS · 5 MODES'));
+  assert.ok(html.includes('30 CIRCUITS · 5 MODES · 8 VILLES'));
 });
 
 test('les circuits de drift et les nouveaux tracés sont tous sélectionnables', async () => {
@@ -285,9 +284,9 @@ test('les circuits de drift et les nouveaux tracés sont tous sélectionnables',
   for (const id of ids) {
     assert.ok(world.includes("'" + id + "': {"),id);
     assert.ok(html.includes('value="' + id + '"'),id);
-    assert.ok(game.includes("'" + id + "':TRACKS['" + id + "'].label"),id);
+    assert.ok(game.includes("TRACKS[selector?.value??track]?.label"),id);
   }
-  assert.ok(html.includes('22 CIRCUITS · 5 MODES'));
+  assert.ok(html.includes('30 CIRCUITS · 5 MODES · 8 VILLES'));
 });
 
 test('un circuit alpin utilise uniquement sa piste sélectionnée sans ajouter la route sinueuse générique ni une grille urbaine', async () => {

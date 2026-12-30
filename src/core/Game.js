@@ -183,7 +183,7 @@ export class Game {
       highway:'Highway : boucle rapide, trafic dense et dépassements à haute vitesse.',
     };
     if($('mode-description'))$('mode-description').textContent=desc[mode]??desc.freestyle;
-    const labels={'shinjuku-real':'SHINJUKU · TOKYO — VILLE RÉELLE','tokyo-expressway':TRACKS['tokyo-expressway'].label,'paris-ring':TRACKS['paris-ring'].label,'la-grand-prix':TRACKS['la-grand-prix'].label,'alpine-touge':TRACKS['alpine-touge'].label,'forest-park':TRACKS['forest-park'].label,'desert-park':TRACKS['desert-park'].label};
+    const labels={'shinjuku-real':'SHINJUKU · TOKYO — VILLE RÉELLE','tokyo-expressway':TRACKS['tokyo-expressway'].label,'paris-ring':TRACKS['paris-ring'].label,'la-grand-prix':TRACKS['la-grand-prix'].label,'alpine-touge':TRACKS['alpine-touge'].label,'forest-park':TRACKS['forest-park'].label,'desert-park':TRACKS['desert-park'].label,'coastal-ring':TRACKS['coastal-ring'].label,'port-drift':TRACKS['port-drift'].label,'airport-loop':TRACKS['airport-loop'].label,'mountain-pass':TRACKS['mountain-pass'].label};
     if($('track-description'))$('track-description').textContent=labels[selector?.value??track]??'Circuit de drift';
     if($('start-game'))$('start-game').innerHTML=(mode==='openworld'?'EXPLORER LA VILLE':mode==='highway'?'PRENDRE L’AUTOROUTE':mode==='campaign'?'LANCER LA CAMPAGNE':'DÉMARRER LA SESSION')+' <span>→</span>';
     this.profile.selectedMode=mode;this.profile.selectedTrack=selector?.value??track;saveCareerProfile(this.profile);

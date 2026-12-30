@@ -168,6 +168,7 @@ test('les sons moteur CC0 sont liés au régime, au drift et à la vitesse', asy
   }
   assert.ok(installer.includes("license: 'CC0-1.0'"));
   assert.ok(credits.includes('domasx2'));
+  assert.ok(audio.includes('import.meta.env.BASE_URL'));
   assert.ok(audio.includes('state.rpm'));
   assert.ok(audio.includes('wheelSlipAngle'));
   assert.ok(audio.includes('windGain'));

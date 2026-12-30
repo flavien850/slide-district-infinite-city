@@ -70,7 +70,7 @@ const requiredChecks = [
   [packageData.scripts?.prebuild === 'node scripts/copy-draco-decoders.mjs' && packageData.scripts?.predev === 'node scripts/copy-draco-decoders.mjs' && dracoInstaller.includes('draco_decoder.wasm'), 'décodeurs Draco locaux copiés avant dev et build'],
   [game.includes('new ShinjukuWorld') && game.includes('new WorldStreamer') && game.includes('prepareSessionWorld'), 'quartier réel et circuits procéduraux sélectionnables'],
   [gameAudio.includes('ENGINE_FILES') && gameAudio.includes('state.rpm') && gameAudio.includes('wheelSlipAngle') && game.includes('new GameAudio()'), 'moteur audio WebAudio, transitions de régime et crissement de pneus'],
-  [installer.includes('racing-car-engine-sound-loops') && installer.includes('loop_5.wav') && installer.includes(\"category: 'audio'\"), 'six boucles moteur CC0 installables depuis OpenGameArt'],
+  [installer.includes('racing-car-engine-sound-loops') && installer.includes('loop_5.wav') && installer.includes("category: 'audio'"), 'six boucles moteur CC0 installables depuis OpenGameArt'],
   [renderer.includes('this.scaleTimer > 1.5') && game.includes('this.lightingClock>=.12') && game.includes('if(!menuVisible&&!garageVisible)this.renderer.render()'), 'rendu adaptatif et suspension du rendu 3D derrière les panneaux'],
   [game.includes('new TrafficSystem') && game.includes('resolvePlayerCollision') && game.includes('traffic?.update'), 'trafic IA branché aux modes Open World et Highway'],
   [game.includes('trackCheckpoints') && game.includes('updateCampaignProgress'), 'portiques et progression de campagne'],

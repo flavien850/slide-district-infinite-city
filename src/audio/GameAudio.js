@@ -1,4 +1,4 @@
-const ENGINE_FILES = Array.from({ length: 6 }, (_, index) => '/audio/engine/loop_' + index + '.wav');
+const ENGINE_FILES = Array.from({ length: 6 }, (_, index) => import.meta.env.BASE_URL + 'audio/engine/loop_' + index + '.wav');
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export class GameAudio {

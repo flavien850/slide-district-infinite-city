@@ -338,23 +338,23 @@ test('les circuits sont classés par discipline et Drift Arena expose ses parcs 
 test('tous les circuits fermés évitent les points de fermeture dupliqués et leurs départs respectent layoutScale', async () => {
   const world = await read('src/world/WorldStreamer.js');
   const game = await read('src/core/Game.js');
-  const matches = [...world.matchAll(/'([^']+)': \\{([^}]+)\\}/g)];
-  const definitions = matches.filter((match) => /points:\\s*\\[\\[/.test(match[2]));
+  const matches = [...world.matchAll(/'([^']+)': \{([^}]+)\}/g)];
+  const definitions = matches.filter((match) => /points:\s*\[\[/.test(match[2]));
   assert.ok(definitions.length >= 26, 'définitions de circuits trouvées');
   for (const [, id, body] of definitions) {
-    const pointsMatch = body.match(/points:\\s*(\\[\\[.*?\\]\\])/);
+    const pointsMatch = body.match(/points:\s*(\[\[.*?\]\])/);
     assert.ok(pointsMatch, id + ' possède des points');
-    const points = [...pointsMatch[1].matchAll(/\\[\\s*(-?[\\d.]+)\\s*,\\s*(-?[\\d.]+)\\s*\\]/g)]
+    const points = [...pointsMatch[1].matchAll(/\[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]/g)]
       .map((point) => [Number(point[1]), Number(point[2])]);
     assert.ok(points.length >= 4, id + ' possède assez de points');
     for (let index = 1; index < points.length; index++) {
       assert.ok(Math.hypot(points[index][0] - points[index-1][0], points[index][1] - points[index-1][1]) > .01, id + ' segment distinct ' + index);
     }
-    if (/closed:\\s*true/.test(body)) {
+    if (/closed:\s*true/.test(body)) {
       assert.ok(Math.hypot(points[0][0] - points.at(-1)[0], points[0][1] - points.at(-1)[1]) > .01, id + ' ne répète pas son premier point à la fin');
     }
-    const start = body.match(/start:\\s*\\[\\s*(-?[\\d.]+)\\s*,\\s*(-?[\\d.]+)\\s*\\]/);
-    const scale = Number(body.match(/layoutScale:\\s*([\\d.]+)/)?.[1] ?? 1);
+    const start = body.match(/start:\s*\[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]/);
+    const scale = Number(body.match(/layoutScale:\s*([\d.]+)/)?.[1] ?? 1);
     assert.ok(start, id + ' possède un départ');
     const departureGap = Math.hypot(Number(start[1]) - points[0][0] * scale, Number(start[2]) - points[0][1] * scale);
     assert.ok(departureGap <= .1, id + ' départ aligné avec la géométrie');

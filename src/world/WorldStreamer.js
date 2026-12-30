@@ -3219,7 +3219,7 @@ export class WorldStreamer {
       this.chunkProcessClock %= chunkInterval;
       this.processChunkQueue(1);
     }
-    this.pedestrians.update(dt, state.x, state.z);
+    this.pedestrians?.update(dt, state.x, state.z);
     if(this.lastWeatherApplied!==weather){
       const wetRoadFactor=weather==='rain'?1:0;this.rain.visible=wetRoadFactor>0;
       for(const [material,dryRoughness,wetRoughness,dryClearcoat] of [

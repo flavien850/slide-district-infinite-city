@@ -131,7 +131,7 @@ test('le showroom du menu utilise un rendu basse consommation alors que le garag
 test('le menu propose les modes Free Zone, Time Attack et Drift Trial avec synchronisation active', async () => {
   const html = await read('index.html');
   const game = await read('src/core/Game.js');
-  for (const [id,label] of [['openworld','FREE ZONE'],['race','TIME ATTACK'],['campaign','DRIFT TRIAL']]) {
+  for (const [id,label] of [['openworld','FREE ROAM'],['race','TIME CHALLENGE'],['campaign','COMBO TRIAL']]) {
     assert.ok(html.includes('data-mode-pick="' + id + '"'));
     assert.ok(html.includes('>' + label + '</strong>'));
   }

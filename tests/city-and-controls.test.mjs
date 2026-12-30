@@ -132,9 +132,10 @@ test('l’aperçu conserve Shinjuku réel et la Free Zone propose huit villes s�
   for (const id of ['world-preview-code', 'world-preview-kicker', 'world-preview-name', 'world-preview-detail']) {
     assert.ok(html.includes('id="' + id + '"'), id);
   }
-  assert.ok(game.includes("const district={"));
-  assert.ok(game.includes("name:'SHINJUKU · TOKYO'"));
-  assert.ok(html.includes('PROJECT PLATEAU · DONNÉES 2025'));
+  assert.ok(game.includes("const FREE_CITY_PREVIEWS = {"));
+  assert.ok(game.includes("name:'TOKYO · SHINJUKU'"));
+  assert.ok(game.includes("this.updateCityPreview(this.profile.selectedCity"));
+  assert.ok(html.includes('PROJECT PLATEAU · DONNÉES URBAINES 2025'));
   assert.ok(html.includes('id="city-select" disabled'));
   for (const city of ['tokyo','paris','la','port','london','seoul','dubai','neo']) assert.ok(html.includes('<option value="' + city + '">'),city);
   assert.ok(game.includes("on('city-select','change'"));

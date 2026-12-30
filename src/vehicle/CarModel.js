@@ -167,6 +167,7 @@ function buildFallbackCar(color = '#16b9c9', id = 'sports') {
     for(let i=0;i<10;i++){
       const angle=i/10*Math.PI*2;
       const spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,shape.wheelR*.62,.055),rimMat);
+      spoke.name='fallback-rim-spoke';spoke.userData.spokeIndex=i;
       spoke.position.set(0,Math.sin(angle)*shape.wheelR*.31,Math.cos(angle)*shape.wheelR*.31);
       spoke.rotation.x=-angle;pivot.add(spoke);
     }
@@ -180,6 +181,7 @@ export class CarModel {
     this.scene=scene;this.id=id;this.color=color;this.group=new THREE.Group();this.scene.add(this.group);this.disposed=false;
     this.onModelChanged=onModelChanged;
     this.wheelLayout=[];this.wheelSpinAxis='x';this.wheelNodesAreVirtual=false;this.panelAnimationProfiles=new Map();
+    this.stance={rideHeight:0,camber:0,offset:0};this.wheelStyle='multi-spoke';this.rimColor='#aeb8c2';
     this.animationClips=new Map();this.animationActions=new Map();this.panelState={doors:false,bonnet:false,boot:false};
     this.loader=new GLTFLoader();this.model=null;this.wheelNodes=[];this.wheelBase=[];this.paintMaterials=[];this.mixer=null;this.rollAction=null;this.steerAction=null;this.imported=false;this.fallbackParts=null;this.damageOverlays=[];
     // The fallback car is installed synchronously. A slow or blocked model host
@@ -199,6 +201,7 @@ export class CarModel {
     this.wheelNodes=this.fallbackParts.wheels;
     this.wheelNodesAreVirtual=false;
     this.wheelBase=this.wheelNodes.map((node)=>({position:node.position.clone(),rotation:node.rotation.clone()}));
+    this.setStance(this.stance);this.setWheelStyle(this.wheelStyle);this.setWheelColor(this.rimColor);
     this.refreshWheelLayout();
     this.paintMaterials=this.fallbackParts.paintMaterials;
     this.imported=false;
@@ -372,6 +375,7 @@ export class CarModel {
     this.fallbackParts=null;
     this.imported=true;
     this.setupModelAnimations(model, animations);
+    this.setStance(this.stance);this.setWheelStyle(this.wheelStyle);this.setWheelColor(this.rimColor);
     this.panelState={doors:false,bonnet:false,boot:false};
     const wheelDetail=wheelNodesAreVirtual?'4 points de contact physiques · roues du GLB fusionnées':'4 pivots de roues 3D séparés';
     loadDiagnostics.done('player-car-quality','Modèle de voiture détaillé',`${wheelDetail} · ${this.animationClips.size} animations chargées.`);
@@ -715,6 +719,56 @@ export class CarModel {
   }
 
   setColor(color){this.color=color;this.paintMaterials.forEach(m=>m.color?.set(color));}
+
+  setStance(values={}) {
+    this.stance={
+      rideHeight:Math.max(-.04,Math.min(.04,Number(values.rideHeight??this.stance.rideHeight)||0)),
+      camber:Math.max(-5,Math.min(5,Number(values.camber??this.stance.camber)||0)),
+      offset:Math.max(-.035,Math.min(.035,Number(values.offset??this.stance.offset)||0)),
+    };
+    this.wheelNodes.forEach((wheel,index)=>{
+      const base=this.wheelBase[index];if(!base)return;
+      const side=base.position.x<0?-1:1;
+      wheel.position.x=base.position.x+side*this.stance.offset;
+      wheel.position.y=base.position.y-this.stance.rideHeight;
+      wheel.rotation.copy(base.rotation);
+      wheel.rotation.z+=this.stance.camber*Math.PI/180*side;
+    });
+    this.refreshWheelLayout();
+    return {...this.stance};
+  }
+
+  setWheelStyle(style='multi-spoke') {
+    const allowed=['multi-spoke','turbofan','deep-dish'];
+    this.wheelStyle=allowed.includes(style)?style:'multi-spoke';
+    this.model?.traverse((object)=>{
+      if(object.name!=='fallback-rim-spoke')return;
+      const index=Number(object.userData.spokeIndex)||0;
+      object.visible=this.wheelStyle==='multi-spoke'
+        ||(this.wheelStyle==='turbofan'&&index%2===0);
+    });
+    return this.wheelStyle;
+  }
+
+  setWheelColor(color=this.rimColor) {
+    this.rimColor=String(color||'#aeb8c2');
+    const tint=new THREE.Color(this.rimColor);
+    this.model?.traverse((object)=>{
+      if(!object.isMesh)return;
+      const objectName=(object.name||'').toLowerCase();
+      const materialList=Array.isArray(object.material)?object.material:[object.material];
+      const isRim=objectName.includes('fallback-rim')||objectName.includes('alloy')||objectName.includes('spoke')
+        ||materialList.some(material=>/rim|alloy|spoke/i.test(material?.name||''));
+      if(!isRim)return;
+      materialList.forEach(material=>{
+        if(!material?.color)return;
+        material.color.copy(tint);
+        material.metalness=Math.max(material.metalness??0,.82);
+        material.roughness=Math.min(material.roughness??.35,.32);
+      });
+    });
+    return this.rimColor;
+  }
   setHeadlights(on){
     this.headlightsOn=Boolean(on);
     this.frontGlow?.forEach(light=>{light.intensity=this.headlightsOn?7.5:0;});
@@ -749,8 +803,11 @@ export class CarModel {
     this.wheelNodes.forEach((wheel,i)=>{
       const base=this.wheelBase[i];
       if(base){
-        wheel.position.y=base.position.y+((state.wheelCompression?.[i]??.11)-.11);
+        const side=base.position.x<0?-1:1;
+        wheel.position.x=base.position.x+side*this.stance.offset;
+        wheel.position.y=base.position.y+((state.wheelCompression?.[i]??.11)-.11)-this.stance.rideHeight;
         wheel.rotation.copy(base.rotation);
+        wheel.rotation.z+=this.stance.camber*Math.PI/180*side;
         wheel.rotation[this.wheelSpinAxis]-=(state.wheelOmega?.[i]??0)*dt;
         if(i<2)wheel.rotation.y=base.rotation.y+(state.wheelSteer?.[i]??0);
       }

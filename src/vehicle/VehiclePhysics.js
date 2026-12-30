@@ -95,6 +95,7 @@ export function createVehicleState(spec = {}) {
     gears: spec.gears ?? GEAR_RATIOS,
     gear: 1,
     reverseActive: false,
+    gearboxMode: spec.gearboxMode ?? 'auto',
     rpm: 950,
     clutchSlip: 0,
     x: 0,
@@ -189,13 +190,15 @@ export function stepVehiclePhysics(s, input, dt, surface = {}) {
   const kmh = Math.abs(forward) * 3.6;
   if (reverseEngaged) {
     s.gear = 1;
-  } else {
+  } else if (s.gearboxMode !== 'manual') {
     // Automatic gearbox: a vehicle-speed window prevents a burnout from causing instant upshifts.
     if (s.rpm > 7050 && kmh > 28 && s.gear < s.gears.length) s.gear++;
     else if (s.rpm < 2450 && s.gear > 1 && kmh < [0, 28, 48, 72, 96, 122, 150][s.gear]) s.gear--;
   }
+  s.clutchSlip=Math.max(0,(s.clutchSlip??0)-h*2.2);
+  const clutchEfficiency=s.clutchSlip>0?.42:1;
   const ratio = (reverseEngaged ? 2.85 : s.gears[s.gear - 1]) * s.finalDrive;
-  const engineTorque = torqueCurve(s.rpm, s.maxTorque) * engineLoad * (s.engineHealth ?? 1);
+  const engineTorque = torqueCurve(s.rpm, s.maxTorque) * engineLoad * (s.engineHealth ?? 1) * clutchEfficiency;
   const driveDirection = reverseEngaged ? -1 : 1;
   const driveTorqueTotal = driveDirection * engineTorque * ratio * 0.86 * clamp(1 - kmh / 285, 0.48, 1);
   const perDrivenWheel = driveTorqueTotal / drivenRear.length;

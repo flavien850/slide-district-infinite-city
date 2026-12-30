@@ -13,32 +13,20 @@ const alpineRoadCenter = (z) => 14 * Math.sin(z / 62) + 4 * Math.sin(z / 19);
 const alpineRoadSlope = (z) => (14 / 62) * Math.cos(z / 62) + (4 / 19) * Math.cos(z / 19);
 
 export const TRACKS = {
-  'tokyo-expressway': {
-    label: 'TOKYO EXPRESSWAY · WANGAN', code: 'JPN / WGN', closed: true,
-    start: [7, -48], startYaw: 0,
-    points: [[7,-53],[7,-21],[10,-12],[20,-7],[53,-7],[53,7],[20,7],[12,10],[7,21],[7,53],[-7,53],[-7,21],[-10,12],[-20,7],[-53,7],[-53,-7],[-20,-7],[-12,-10],[-7,-21],[-7,-53]],
-  },
-  'paris-ring': {
-    label: 'PARIS RING · RIVE DROITE', code: 'FRA / PRX', closed: true,
-    start: [-42, -49], startYaw: Math.PI / 2,
-    points: [[-42,-49],[34,-49],[49,-36],[49,31],[37,48],[-38,48],[-51,33],[-51,-25],[-48,-39]],
-  },
-  'la-grand-prix': {
-    label: 'LOS ANGELES · GRAND PRIX', code: 'USA / LAX', closed: true,
-    start: [-36, -35], startYaw: Math.PI / 2,
-    points: [[-36,-35],[26,-35],[51,-22],[51,22],[36,35],[-28,35],[-52,20],[-52,-24]],
-  },
-  'alpine-touge': {
-    label: 'ALPINE TOUGE · COL DE MONTAGNE', code: 'ALP / TOG', closed: false,
-    start: [alpineRoadCenter(-54), -54], startYaw: 0,
-    points: [-54,-44,-34,-24,-14,-4,6,16,26,36,46,54].map((z)=>[alpineRoadCenter(z),z]),
-  },
+  'tokyo-expressway': { label: 'TOKYO EXPRESSWAY · WANGAN', code: 'JPN / WGN', city: 'tokyo', closed: true, start: [7,-48], startYaw: 0, points: [[7,-53],[7,-21],[10,-12],[20,-7],[53,-7],[53,7],[20,7],[12,10],[7,21],[7,53],[-7,53],[-7,21],[-10,12],[-20,7],[-53,7],[-53,-7],[-20,-7],[-12,-10],[-7,-21],[-7,-53]] },
+  'paris-ring': { label: 'PARIS RING · RIVE DROITE', code: 'FRA / PRX', city: 'paris', closed: true, start: [-42,-49], startYaw: Math.PI/2, points: [[-42,-49],[34,-49],[49,-36],[49,31],[37,48],[-38,48],[-51,33],[-51,-25],[-48,-39]] },
+  'la-grand-prix': { label: 'LOS ANGELES · GRAND PRIX', code: 'USA / LAX', city: 'la', closed: true, start: [-36,-35], startYaw: Math.PI/2, points: [[-36,-35],[26,-35],[51,-22],[51,22],[36,35],[-28,35],[-52,20],[-52,-24]] },
+  'alpine-touge': { label: 'ALPINE TOUGE · COL DE MONTAGNE', code: 'ALP / TOG', city: 'alps', closed: false, start: [alpineRoadCenter(-54),-54], startYaw: 0, points: [-54,-44,-34,-24,-14,-4,6,16,26,36,46,54].map((z)=>[alpineRoadCenter(z),z]) },
+  'forest-park': { label: 'FOREST PARK · MOUNTAIN SPRINT', code: 'FRA / FST', city: 'forest', closed: true, start: [-28,-52], startYaw: 0, points: [[-28,-52],[-4,-48],[24,-34],[42,-14],[26,4],[39,25],[20,45],[-8,52],[-32,34],[-43,12],[-24,-9],[-44,-31]] },
+  'desert-park': { label: 'DESERT PARK · SUNSET LOOP', code: 'USA / DST', city: 'desert', closed: true, start: [-44,-38], startYaw: Math.PI/2, points: [[-44,-38],[-16,-49],[24,-46],[48,-25],[45,22],[23,44],[-20,45],[-48,22]] },
 };
 const CITY = {
   tokyo: { label: 'TOKYO · SHINJUKU', height: [24, 76], mats: [0x273440, 0x3e4a55, 0x5b4b42, 0x344653], neon: 0x20d8ef, style: 'glass', tree: 0x315e4d },
   paris: { label: 'PARIS · RIVE DROITE', height: [14, 42], mats: [0xc1ab8c, 0x9d8c78, 0xd0c1a8, 0x7d7770], neon: 0xf0b875, style: 'stone', tree: 0x476947 },
   la: { label: 'LOS ANGELES · DOWNTOWN', height: [12, 38], mats: [0x9b8068, 0x8c9498, 0xb5a58b, 0x565e66], neon: 0xff8a55, style: 'concrete', tree: 0x4c754b },
   alps: { label: 'ALPINE PASS · VALLÉE', height: [9, 28], mats: [0x847b71, 0x9d9587, 0x6d7777, 0xa59a84], neon: 0xffdf8a, style: 'stone', tree: 0x31553b },
+  forest: { label: 'FOREST PARK · PINE RIDGE', height: [7, 18], mats: [0x536d5b, 0x70826b, 0x405a4d, 0x8c8a73], neon: 0xa2d77a, style: 'stone', tree: 0x244d37 },
+  desert: { label: 'DESERT PARK · RED ROCK', height: [4, 15], mats: [0x9a8065, 0xb18f68, 0x7d6953, 0xc3a17a], neon: 0xffbd66, style: 'concrete', tree: 0x7b7f4e },
 };
 
 function makeSoftTexture() {
@@ -54,7 +42,7 @@ export class WorldStreamer {
   constructor(scene, { city = 'tokyo', mode = 'free', track = 'tokyo-expressway', quality, weather = 'dry', diagnostics = loadDiagnostics } = {}) {
     this.scene = scene;
     this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.track = track; this.profile = quality; this.weather = weather;
-    this.chunks = new Map(); this.colliders = []; this.lastCenter = null; this.disposed = false;
+    this.chunks = new Map(); this.colliders = []; this.lastCenter = null; this.disposed = false; this.trackCheckpoints = []; this.trackCurve = null;
     this.makeMaterials();
     this.buildSharedGeometries();
     this.externalPbrTextures = [];
@@ -403,9 +391,9 @@ export class WorldStreamer {
     this.addCityLandmarks(props, rnd);
     this.addTrackDetails(props);
     this.addStreetFurniture(props, rnd);
-    if (!alpine) this.addConstruction(props, rnd);
-    if (!alpine) this.addParkedCars(props, rnd);
-    if (!alpine) this.addTrafficSignals(props);
+    if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addConstruction(props, rnd);
+    if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addParkedCars(props, rnd);
+    if (!alpine && this.city !== 'forest' && this.city !== 'desert') this.addTrafficSignals(props);
     this.applyDetailedAssetsToChunk(props);
     return props;
   }
@@ -1026,6 +1014,24 @@ export class WorldStreamer {
   addBuildings(chunk, rnd) {
     const { group, gx, gz, colliders } = chunk;
     if (this.city === 'alps') { this.addAlpineCabins(chunk, rnd); return; }
+    if (this.city === 'forest') {
+      const trunkGeo=new THREE.CylinderGeometry(.22,.34,3.8,8), crownGeo=new THREE.ConeGeometry(2.15,6.6,8);
+      for(let i=0;i<18;i++){
+        const angle=i/18*Math.PI*2+rnd()*.18, radius=34+rnd()*18, x=Math.cos(angle)*radius, z=Math.sin(angle)*radius, h=3.2+rnd()*2.2;
+        const trunk=new THREE.Mesh(trunkGeo,this.materials.trunk);trunk.position.set(x,h*.5,z);trunk.castShadow=true;chunk.group.add(trunk);
+        const crown=new THREE.Mesh(crownGeo,this.materials.foliage);crown.position.set(x,h+1.6,z);crown.scale.setScalar(.85+rnd()*.55);crown.castShadow=true;chunk.group.add(crown);
+      }
+      return;
+    }
+    if (this.city === 'desert') {
+      const rockGeo=new THREE.DodecahedronGeometry(1,1);
+      for(let i=0;i<14;i++){
+        const angle=i/14*Math.PI*2+rnd()*.24, radius=34+rnd()*20;
+        const rock=new THREE.Mesh(rockGeo,this.materials.rock);rock.position.set(Math.cos(angle)*radius,.8+rnd()*1.3,Math.sin(angle)*radius);
+        rock.scale.set(2.2+rnd()*3,1.6+rnd()*2.8,2.4+rnd()*3.5);rock.rotation.set(rnd()*.22,rnd()*Math.PI,rnd()*.18);rock.castShadow=true;chunk.group.add(rock);
+      }
+      return;
+    }
     const style = CITY[this.city] ?? CITY.tokyo;
     const buildingMat = this.materials.cityFacade ?? (style.style === 'stone' ? this.materials.concrete : style.style === 'glass' ? this.materials.glass : this.materials.brick);
     chunk.buildingSlots = [];
@@ -1607,6 +1613,12 @@ export class WorldStreamer {
     // Each preset has a unique racing line and turn rhythm.
     const route=track.points.map(([x,z])=>new THREE.Vector3(x,0.035,z));
     const curve=new THREE.CatmullRomCurve3(route,track.closed,'centripetal',.45);
+    this.trackCurve=curve;
+    const checkpointParameters=[.14,.28,.42,.56,.70,.84];
+    this.trackCheckpoints=checkpointParameters.map((t,index)=>{
+      const point=curve.getPointAt(t), tangent=curve.getTangentAt(t).normalize();
+      return {id:index+1,x:point.x,z:point.z,tangentX:tangent.x,tangentZ:tangent.z};
+    });
     const segments = 240;
     const halfWidth = 6.6;
     const positions = [];
@@ -1689,6 +1701,15 @@ export class WorldStreamer {
     kerbs.instanceMatrix.needsUpdate=true;
     if(kerbs.instanceColor)kerbs.instanceColor.needsUpdate=true;
     group.add(kerbs);
+
+    // Visible sector gates give the campaign a physical route to follow.
+    const gatePostGeometry=new THREE.BoxGeometry(.20,3.8,.20), gateBeamGeometry=new THREE.BoxGeometry(13.2,.22,.24);
+    for(const checkpoint of this.trackCheckpoints){
+      const p=new THREE.Vector3(checkpoint.x,0,checkpoint.z), tangent=new THREE.Vector3(checkpoint.tangentX,0,checkpoint.tangentZ), normal=new THREE.Vector3(-tangent.z,0,tangent.x);
+      const gate=new THREE.Group();gate.name='campaign-sector-gate';
+      for(const side of [-1,1]){const post=new THREE.Mesh(gatePostGeometry,this.materials.cityNeon);post.position.set(p.x+normal.x*side*6.45,1.9,p.z+normal.z*side*6.45);post.castShadow=true;gate.add(post);}
+      const beam=new THREE.Mesh(gateBeamGeometry,this.materials.cityNeon);beam.position.set(p.x,3.8,p.z);beam.rotation.y=Math.atan2(tangent.x,tangent.z);gate.add(beam);group.add(gate);
+    }
 
     // Continuous outer safety rails make the track perimeter readable at speed.
     for(const edge of [leftEdge,rightEdge]){

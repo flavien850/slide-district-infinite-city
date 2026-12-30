@@ -39,3 +39,9 @@ test('WorldStreamer signale clairement la disponibilité du terrain', async () =
   assert.ok(world.includes('this.ready = true'));
   assert.ok(world.includes('this.ready = false;'));
 });
+
+test('la distance de carrière ajoute uniquement la distance de la session en cours', async () => {
+  const game = await read('src/core/Game.js');
+  assert.ok(game.includes('sessionDistanceStart=this.state.totalDistance??0'));
+  assert.ok(game.includes('(this.state?.totalDistance || 0) - (this.sessionDistanceStart || 0)'));
+});

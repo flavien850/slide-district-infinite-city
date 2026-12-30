@@ -283,7 +283,7 @@ export class Game {
       if(timeMode==='day')this.time=13.2;else if(timeMode==='sunset')this.time=19.0;else if(timeMode==='night')this.time=22.3;
       await this.prepareSessionWorld(mode,selectedTrack);
       this.resetCar();
-      this.state.gearboxMode=this.gearboxMode;this.bestCombo=1;this.sessionStartedAt=performance.now();this.sessionPaid=false;
+      this.state.gearboxMode=this.gearboxMode;this.bestCombo=1;this.sessionDistanceStart=this.state.totalDistance??0;this.sessionStartedAt=performance.now();this.sessionPaid=false;
       this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.campaignGateSample=null;
       this.renderer.updateLighting({time:this.time,wetness:this.weather==='rain'?.72:0,city:this.city});
       this.world?.setWeather?.(this.weather==='rain'?.72:0);
@@ -493,7 +493,7 @@ export class Game {
     this.profile.totalScore = (this.profile.totalScore || 0) + Math.max(0, Math.floor(this.score));
     this.profile.bestScore = Math.max(this.profile.bestScore || 0, Math.floor(this.score));
     this.profile.bestCombo = Math.max(this.profile.bestCombo || 1, this.bestCombo || 1);
-    this.profile.totalDistance = (this.profile.totalDistance || 0) + Math.max(0, this.state?.totalDistance || 0);
+    this.profile.totalDistance = (this.profile.totalDistance || 0) + Math.max(0, (this.state?.totalDistance || 0) - (this.sessionDistanceStart || 0));
     this.profile.lastReward = reward;
     this.profile.credits = Math.min(999999999, Math.max(0, (this.profile.credits || 0) + reward));
     this.sessionPaid = true;

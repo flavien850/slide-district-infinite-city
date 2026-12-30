@@ -26,15 +26,15 @@ test('le réglage de direction est appliqué au clavier, tactile et aux manettes
   assert.ok(html.includes('id="steering-invert"'));
 });
 
-test('le menu ne propose que l’exploration libre et le drift sur la vraie carte', async () => {
+test('le menu expose des modes et des circuits réellement reliés au moteur', async () => {
   const game = await read('src/core/Game.js');
   const html = await read('index.html');
-  assert.ok(game.includes("this.mode = mode === 'drift' ? 'drift' : 'free';"));
-  assert.ok(game.includes("this.track = 'shinjuku-real';"));
-  assert.ok(html.includes('value="free"'));
-  assert.ok(html.includes('value="drift"'));
-  assert.equal(html.includes('value="circuit"'), false);
-  assert.equal(html.includes('id="track-select"'), false);
+  const world = await read('src/world/WorldStreamer.js');
+  for (const mode of ['freestyle','campaign','openworld','highway']) assert.ok(html.includes('value="'+mode+'"'),mode);
+  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','alpine-touge','forest-park','desert-park']) assert.ok(html.includes('value="'+track+'"'),track);
+  assert.ok(game.includes('prepareSessionWorld'));
+  assert.ok(game.includes('new WorldStreamer'));
+  assert.ok(world.includes('this.trackCheckpoints=checkpointParameters.map'));
 });
 
 test('les façades instancient vitrines, cadres, auvents et corniches', async () => {
@@ -165,8 +165,8 @@ test('les collisions du joueur sont calculées contre les bâtiments et les limi
   assert.ok(world.includes("'bâtiment'"));
   assert.ok(world.includes('PLAYABLE_HALF_EXTENT'));
   assert.ok(game.includes('this.world.resolveCollision(this.state,1.18)'));
-  assert.equal(game.includes('TrafficSystem'), false);
-  assert.equal(game.includes('resolvePlayerCollision'), false);
+  assert.ok(game.includes('TrafficSystem'));
+  assert.ok(game.includes('resolvePlayerCollision'));
 });
 
 
@@ -193,17 +193,16 @@ test('les sept voitures du garage ont des carrosseries de secours réellement di
 });
 
 
-test('le menu sélectionne une zone réelle finie au lieu de proposer quatre circuits fictifs', async () => {
+test('Shinjuku réel et les circuits de drift restent disponibles dans le menu', async () => {
   const world = await read('src/world/ShinjukuWorld.js');
   const game = await read('src/core/Game.js');
+  const tracks = await read('src/world/WorldStreamer.js');
   const html = await read('index.html');
   assert.ok(world.includes('PLAYABLE_HALF_EXTENT = 2700'));
   assert.ok(game.includes("this.track='shinjuku-real'"));
-  assert.ok(game.includes("this.city = 'tokyo'"));
-  assert.ok(game.includes('const spawn=this.world?.spawnPoint'));
-  assert.equal(html.includes('id="track-select"'), false);
-  assert.equal(html.includes('value="tokyo-expressway"'), false);
-  assert.equal(html.includes('value="paris-ring"'), false);
+  assert.ok(game.includes('new WorldStreamer'));
+  for (const id of ['tokyo-expressway','paris-ring','la-grand-prix','alpine-touge','forest-park','desert-park']) assert.ok(tracks.includes("'"+id+"'"),id);
+  assert.ok(html.includes('id="track-select"'));
 });
 
 test('les villes ont des repères 3D distincts en plus des façades procédurales', async () => {

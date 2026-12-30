@@ -319,9 +319,11 @@ test('les circuits réservent les secteurs de piste avant la génération urbain
   assert.ok(world.includes('this.addCircuitLayout(null)'));
   assert.ok(world.includes('buildCircuitCorridorMask(curve, halfWidth)'));
   assert.ok(world.includes('this.trackCorridorChunks.has(this.chunkKey(gx, gz))'));
+  assert.ok(world.includes("this.mode === 'circuit' && !this.urbanEnvironment"));
+  assert.ok(world.includes('this.addCircuitEnvironmentChunk(props, rnd)'));
   assert.ok(world.includes('track.closed && route.length > 4'));
   assert.ok(world.includes('route[0].distanceToSquared(route[route.length - 1]) <= .04'));
-  assert.ok(game.includes('const trackScale = trackSpec.layoutScale ?? 1'));
+  assert.ok(game.includes('const trackScale = getTrackWorldScale(trackSpec)'));
   assert.ok(game.includes('trackSpec.start[0] * trackScale'));
   assert.ok(game.includes('trackSpec.start[1] * trackScale'));
 });

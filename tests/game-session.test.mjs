@@ -80,7 +80,7 @@ test('les véhicules de secours disposent de freins détaillés et de flancs de 
 test('les circuits utilisent un tracé global complet au-delà des limites d un secteur de 120 m', async () => {
   const world = await read('src/world/WorldStreamer.js');
   assert.ok(world.includes("this.trackGroup.name = 'slide-district-global-circuit-layout'"));
-  assert.ok(world.includes('const segments = Math.min(720, Math.max(280, Math.ceil(curve.getLength() / 3.2)))'));
+  assert.ok(world.includes("const segments = Math.min(4096, Math.max(720, Math.ceil(curve.getLength() / (track.circuitType === 'endurance' ? 4.2 : 3.2))))"));
   assert.ok(world.includes('this.trackColliders.push({'));
   assert.ok(world.includes('[...(this.trackColliders ?? [])]'));
   assert.ok(world.includes("if(!this.trackLayoutBuilt)this.addCircuitLayout(chunk)"));
@@ -93,7 +93,7 @@ test('la collection expose les circuits XL et deux nouveaux tracés', async () =
     assert.ok(world.includes("'" + id + "'"),id);
     assert.ok(html.includes('value="' + id + '"'),id);
   }
-  assert.ok(html.includes('30 CIRCUITS · 6 MODES · 8 VILLES'));
+  assert.ok(html.includes('31 CIRCUITS · 6 MODES · 8 VILLES'));
 });
 
 test('la course chronométrée valide trois tours et conserve le système de secteurs', async () => {

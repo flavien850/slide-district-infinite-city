@@ -305,8 +305,11 @@ test('les circuits de drift et les nouveaux tracés sont tous sélectionnables',
 
 test('un circuit alpin utilise uniquement sa piste sélectionnée sans ajouter la route sinueuse générique ni une grille urbaine', async () => {
   const world = await read('src/world/WorldStreamer.js');
-  assert.ok(world.includes("if (alpine) {\n      if (this.mode !== 'circuit') this.addAlpineRoad(props);\n    } else if (!circuitCore && !ruralCircuit)"));
-  assert.ok(world.includes('const layoutScale = track.layoutScale ?? 1'));
+  const chunkFactory = world.slice(world.indexOf('  createChunk(gx, gz) {'), world.indexOf('  async loadConstructionAsset()'));
+  assert.ok(chunkFactory.includes("this.mode === 'circuit' && !this.urbanEnvironment"));
+  assert.ok(chunkFactory.includes('this.addCircuitEnvironmentChunk(props, rnd)'));
+  assert.ok(!chunkFactory.includes('this.addBuildings(props, rnd)'));
+  assert.ok(world.includes('const layoutScale = getTrackWorldScale(track)'));
   assert.ok(world.includes('const route = []'));
   assert.ok(world.includes('new THREE.CatmullRomCurve3(route, track.closed, \'centripetal\', .45)'));
   assert.ok(world.includes('this.buildCircuitCorridorMask(curve, halfWidth)'));
@@ -334,7 +337,7 @@ test('les circuits sont classés par discipline et Drift Arena expose ses parcs 
   const selector=html.split('id="track-select"')[1]?.split('</select>')[0]??'';
   const ids=[...selector.matchAll(/<option value="([^"]+)"/g)].map(match=>match[1]);
   assert.equal(ids.length,31);
-  assert.equal(new Set(ids).size,30);
+  assert.equal(new Set(ids).size,31);
   for(const id of ['ebisu-east','port-drift','tsukuba-circuit','osaka-docklands']) assert.ok(ids.includes(id),id);
 });
 
@@ -390,7 +393,7 @@ test('les circuits utilisent un monde rural dédié sans bâtiments, voirie ou t
   assert.ok(world.includes("this.mode === 'circuit' && !this.urbanEnvironment"));
   assert.ok(world.includes('this.addCircuitEnvironmentChunk(props, rnd)'));
   assert.ok(world.includes('circuit-land-sector-'));
-  assert.ok(world.includes('le-mans-grass-field-terrain'));
+  assert.ok(world.includes("terrain.name=isSarthe?'le-mans-grass-field-terrain'"));
   assert.ok(world.includes('this.pedestrians = this.usesUrbanWorld ? new PedestrianSystem'));
   assert.ok(world.includes('this.pedestrians?.update(dt, state.x, state.z)'));
   assert.ok(game.includes("urbanEnvironment: mode === 'highway'"));

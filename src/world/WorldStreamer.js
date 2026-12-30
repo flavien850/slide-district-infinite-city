@@ -463,6 +463,13 @@ export class WorldStreamer {
     const addMesh = (geo, mat, pos, scale, cast = false, receive = true) => {
       const m = new THREE.Mesh(geo, mat); m.position.set(...pos); if (scale) m.scale.set(...scale); m.castShadow = cast; m.receiveShadow = receive; group.add(m); return m;
     };
+    // Closed circuits are independent countryside venues, never a city chunk with asphalt laid over it.
+    if (this.mode === 'circuit' && !this.urbanEnvironment) {
+      group.name = `circuit-land-sector-${gx}-${gz}`;
+      this.addCircuitEnvironmentChunk(props, rnd);
+      this.addTrackDetails(props);
+      return props;
+    }
     const alpine = this.city === 'alps';
     const ruralCircuit = this.mode === 'circuit' && ['alps', 'forest', 'desert'].includes(this.city);
     // Every streamed chunk intersecting the track corridor stays clear of city props.

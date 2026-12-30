@@ -410,3 +410,17 @@ button:disabled{cursor:not-allowed}
   #garage .car-preview{min-height:285px}
   #garage .garage-controls{max-height:none;overflow:visible}
 }
+
+
+/* Drift scoring feedback and career reward transparency */
+.drift-card .statline span{max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#drift-technique{color:#65dfeb;font-weight:900;letter-spacing:.08em}
+#score-rate-label{color:#f2bb70;font-variant-numeric:tabular-nums}
+.career-last-run{margin-top:12px;padding:14px 16px;border:1px solid #6b9cae33;background:linear-gradient(115deg,#0b202b,#0c2833)}
+.career-last-run-head{display:flex;justify-content:space-between;align-items:center;color:#8da8b2;font-size:8px;font-weight:900;letter-spacing:.17em}
+.career-last-run-head strong{color:#65dce8;font:900 17px Impact,'Arial Narrow',sans-serif}
+.career-last-run-score{display:flex;align-items:baseline;gap:8px;margin:6px 0}
+.career-last-run-score strong{color:#f2f8fb;font:900 clamp(28px,3vw,38px)/1 Impact,'Arial Narrow',sans-serif;font-variant-numeric:tabular-nums}
+.career-last-run-score span{color:#6bdce8;font-size:9px;font-weight:900;letter-spacing:.15em}
+.career-last-run-score small{margin-left:auto;color:#8ca8b2;font-size:8px;font-weight:900;letter-spacing:.12em}
+#career-reward-detail{margin:0;color:#9eb8c2;font-size:8px;line-height:1.55;letter-spacing:.07em}

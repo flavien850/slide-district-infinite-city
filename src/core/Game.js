@@ -4,7 +4,7 @@ import { loadDiagnostics } from './LoadDiagnostics.js';
 import { ShinjukuWorld } from '../world/ShinjukuWorld.js';
 import { WorldStreamer, TRACKS } from '../world/WorldStreamer.js';
 import { TrafficSystem } from '../world/TrafficSystem.js';
-import { loadCareerProfile, saveCareerProfile, calculateSessionReward } from '../career/CareerProfile.js';
+import { loadCareerProfile, saveCareerProfile, calculateSessionRewardBreakdown } from '../career/CareerProfile.js';
 import { CarModel, CAR_CATALOG } from '../vehicle/CarModel.js';
 import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, mapSteeringInput, resolveBrakeAndReverse, setVehicleWheelLayout } from '../vehicle/VehiclePhysics.js';
 import { applyImpactDamage, createDamageState, getVehicleCondition, repairVehicleDamage } from '../vehicle/VehicleDamage.js';

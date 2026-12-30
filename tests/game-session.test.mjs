@@ -104,3 +104,26 @@ test('Shinjuku garde des arbres et du mobilier lorsque les couches PLATEAU compl
   assert.ok(shinjuku.includes('this.loadedModels.vegetation>0'));
   assert.ok(shinjuku.includes('this.loadedModels.streetFurniture>0'));
 });
+
+test('les circuits portuaires utilisent une palette industrielle et des grues/conteneurs dédiés', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const facade = await read('src/world/CityFacadeMaterial.js');
+  for(const id of ['port-drift','osaka-docklands','harbor-grand-prix']){
+    const start=world.indexOf("'" + id + "': { label:");
+    assert.ok(start>=0,id);
+    assert.ok(world.slice(start,start+180).includes("city: 'port'"),id);
+  }
+  assert.ok(world.includes("port: { label: 'YOKOHAMA"));
+  assert.ok(world.includes('yokohama-container-terminal-crane'));
+  assert.ok(world.includes('port-trackside-gantry-crane'));
+  assert.ok(facade.includes("else if (city === 'port')"));
+  assert.ok(facade.includes("const isPort = city === 'port'"));
+});
+
+test('les grands circuits reçoivent un décor spécifique à leur environnement', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('addCircuitTracksideDressing(curve,track,halfWidth)'));
+  assert.ok(world.includes("if(this.city==='alps'||this.city==='forest')"));
+  assert.ok(world.includes("if(this.city==='desert')"));
+  assert.ok(world.includes("if(this.city==='port')"));
+});

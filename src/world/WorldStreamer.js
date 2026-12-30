@@ -20,18 +20,18 @@ export const TRACKS = {
   'forest-park': { label: 'FOREST PARK · MOUNTAIN SPRINT', code: 'FRA / FST', city: 'forest', closed: true, start: [-28,-52], startYaw: 0, points: [[-28,-52],[-4,-48],[24,-34],[42,-14],[26,4],[39,25],[20,45],[-8,52],[-32,34],[-43,12],[-24,-9],[-44,-31]] },
   'desert-park': { label: 'DESERT PARK · SUNSET LOOP', code: 'USA / DST', city: 'desert', closed: true, start: [-44,-38], startYaw: Math.PI/2, points: [[-44,-38],[-16,-49],[24,-46],[48,-25],[45,22],[23,44],[-20,45],[-48,22]] },
   'coastal-ring': { label: 'PACIFIC COAST · CLIFFSIDE RING', code: 'USA / PCH', city: 'la', closed: true, start: [-102,-75], startYaw: 2.28, points: [[-102,-75],[-70,-103],[-18,-112],[48,-104],[96,-70],[112,-10],[90,58],[32,104],[-34,108],[-95,70],[-112,12],[-98,-46]] },
-  'port-drift': { label: 'TOKYO PORT · CONTAINER YARD', code: 'JPN / BAY', city: 'tokyo', closed: true, start: [-104,-90], startYaw: 1.48, points: [[-104,-90],[-48,-100],[15,-96],[102,-75],[110,-22],[68,-8],[40,36],[103,75],[66,108],[-18,100],[-105,65],[-93,8],[-44,-15],[-104,-46]] },
+  'port-drift': { label: 'TOKYO PORT · CONTAINER YARD', code: 'JPN / BAY', city: 'port', closed: true, start: [-104,-90], startYaw: 1.48, points: [[-104,-90],[-48,-100],[15,-96],[102,-75],[110,-22],[68,-8],[40,36],[103,75],[66,108],[-18,100],[-105,65],[-93,8],[-44,-15],[-104,-46]] },
   'airport-loop': { label: 'AIRPORT LOOP · NIGHT RUNWAY', code: 'USA / LAX', city: 'la', closed: true, start: [-108,-76], startYaw: 1.28, points: [[-108,-76],[20,-105],[103,-80],[110,-14],[78,8],[110,74],[70,105],[-60,104],[-110,65],[-100,10],[-45,-8]] },
   'mountain-pass': { label: 'MOUNTAIN PASS · HAIRPIN DESCENT', code: 'ALP / MPN', city: 'alps', closed: false, start: [-90,-112], startYaw: .48, points: [[-90,-112],[-110,-84],[-82,-55],[-32,-35],[18,-12],[65,8],[95,38],[76,68],[28,92],[-20,112]] },
   'ebisu-east': { label: 'EBISU EAST · TECHNICAL DRIFT PARK', code: 'JPN / EBS', city: 'tokyo', closed: true, start: [-96,-64], startYaw: 1.36, points: [[-96,-64],[-52,-98],[8,-104],[78,-88],[104,-38],[88,18],[42,72],[-18,100],[-82,78],[-106,28],[-70,-10],[-24,-32],[22,-18],[56,20],[28,48],[-26,40],[-62,8],[-46,-34]] },
   'hakone-touge': { label: 'HAKONE TOUGE · MOUNTAIN DRIFT', code: 'JPN / HKN', city: 'alps', closed: false, start: [-100,-108], startYaw: .35, points: [[-100,-108],[-108,-78],[-78,-56],[-38,-68],[-2,-42],[35,-54],[72,-20],[105,-5],[92,28],[52,12],[12,42],[-24,32],[-56,62],[-95,83],[-110,108]] },
   'akina-pass': { label: 'AKINA PASS · FIVE HAIRPINS', code: 'JPN / AKN', city: 'alps', closed: false, start: [-104,-104], startYaw: .55, points: [[-104,-104],[-82,-80],[-40,-92],[-4,-66],[28,-78],[60,-48],[96,-58],[108,-22],[70,-8],[36,12],[4,2],[-28,28],[-58,18],[-90,48],[-108,84],[-74,106],[-34,94],[4,112]] },
-  'osaka-docklands': { label: 'OSAKA DOCKLANDS · CONTAINER CIRCUIT', code: 'JPN / OSA', city: 'tokyo', closed: true, start: [-108,-86], startYaw: 1.57, points: [[-108,-86],[-50,-108],[24,-106],[102,-82],[108,-22],[82,4],[108,76],[58,108],[-20,104],[-100,74],[-108,10],[-62,-20],[-16,-4],[38,-20],[62,30],[20,52],[-38,42],[-74,12]] },
+  'osaka-docklands': { label: 'OSAKA DOCKLANDS · CONTAINER CIRCUIT', code: 'JPN / OSA', city: 'port', closed: true, start: [-108,-86], startYaw: 1.57, points: [[-108,-86],[-50,-108],[24,-106],[102,-82],[108,-22],[82,4],[108,76],[58,108],[-20,104],[-100,74],[-108,10],[-62,-20],[-16,-4],[38,-20],[62,30],[20,52],[-38,42],[-74,12]] },
   'nevada-desert': { label: 'NEVADA DESERT · HIGH SPEED LOOP', code: 'USA / NVD', city: 'desert', closed: true, start: [-105,-72], startYaw: 1.42, points: [[-105,-72],[-40,-108],[44,-104],[104,-60],[108,28],[54,104],[-34,108],[-104,54],[-76,-8],[-18,12],[22,-16],[70,12],[46,62],[-18,72],[-68,36],[-48,-30]] },
   'red-rock-canyon': { label: 'RED ROCK CANYON · DESERT RUN', code: 'USA / RRC', city: 'desert', closed: false, start: [-96,-108], startYaw: .42, points: [[-96,-108],[-108,-76],[-70,-44],[-88,-2],[-42,30],[-60,72],[-16,108],[20,82],[4,42],[48,4],[34,-38],[78,-72],[108,-36],[92,18],[108,64]] },
   'alpine-sprint': { label: 'ALPINE SPRINT · VALLEY CIRCUIT', code: 'ALP / ASP', city: 'alps', closed: true, start: [-98,-84], startYaw: 1.25, points: [[-98,-84],[-48,-108],[14,-104],[74,-84],[106,-28],[92,38],[46,98],[-18,106],[-78,78],[-108,22],[-86,-28],[-34,-52],[16,-26],[44,12],[12,46],[-40,40],[-72,2]] },
   'fuji-touge-xl': { label: 'FUJI TOUGE XL · MOUNTAIN DESCENT', code: 'JPN / FJX', city: 'alps', closed: false, start: [-236,-214], startYaw: 0.68, points: [[-236,-214],[-192,-158],[-214,-112],[-162,-76],[-121,-104],[-82,-56],[-35,-21],[24,4],[76,19],[126,58],[175,104],[214,162],[174,202],[120,172],[66,187],[18,151],[-24,177],[-78,151],[-134,126],[-184,78],[-220,28]] },
-  'harbor-grand-prix': { label: 'YOKOHAMA HARBOR · GRAND PRIX', code: 'JPN / YHG', city: 'tokyo', closed: true, start: [-222,-138], startYaw: 2.42, points: [[-222,-138],[-154,-214],[-42,-226],[92,-210],[194,-154],[224,-48],[181,54],[212,157],[112,222],[-28,205],[-164,174],[-224,82],[-172,2],[-98,-28],[-67,48],[12,75],[85,27],[154,73],[129,136],[42,151],[-49,124],[-101,63],[-155,29],[-222,-20]] },
+  'harbor-grand-prix': { label: 'YOKOHAMA HARBOR · GRAND PRIX', code: 'JPN / YHG', city: 'port', closed: true, start: [-222,-138], startYaw: 2.42, points: [[-222,-138],[-154,-214],[-42,-226],[92,-210],[194,-154],[224,-48],[181,54],[212,157],[112,222],[-28,205],[-164,174],[-224,82],[-172,2],[-98,-28],[-67,48],[12,75],[85,27],[154,73],[129,136],[42,151],[-49,124],[-101,63],[-155,29],[-222,-20]] },
   'forest-endurance': { label: 'FOREST RIDGE · ENDURANCE LOOP', code: 'FRA / FRX', city: 'forest', closed: true, start: [-230,-184], startYaw: 1.12, points: [[-230,-184],[-142,-228],[-28,-220],[94,-206],[205,-142],[226,-38],[182,74],[216,180],[116,228],[-8,218],[-126,188],[-222,108],[-208,-8],[-142,-76],[-54,-52],[24,-87],[106,-36],[168,36],[118,112],[21,147],[-88,124],[-172,52],[-184,-66],[-230,-184]] },
 };
 const CITY = {
@@ -41,6 +41,7 @@ const CITY = {
   alps: { label: 'ALPINE PASS · VALLÉE', height: [9, 28], mats: [0x847b71, 0x9d9587, 0x6d7777, 0xa59a84], neon: 0xffdf8a, style: 'stone', tree: 0x31553b },
   forest: { label: 'FOREST PARK · PINE RIDGE', height: [7, 18], mats: [0x536d5b, 0x70826b, 0x405a4d, 0x8c8a73], neon: 0xa2d77a, style: 'stone', tree: 0x244d37 },
   desert: { label: 'DESERT PARK · RED ROCK', height: [4, 15], mats: [0x9a8065, 0xb18f68, 0x7d6953, 0xc3a17a], neon: 0xffbd66, style: 'concrete', tree: 0x7b7f4e },
+  port: { label: 'YOKOHAMA · CONTAINER TERMINAL', height: [9, 28], mats: [0x39464d, 0x56636a, 0x7a5a45, 0x29343b], neon: 0xffb64d, style: 'industrial', tree: 0x415447 },
 };
 
 function makeSoftTexture() {
@@ -110,6 +111,11 @@ export class WorldStreamer {
       yellowLine: new THREE.MeshStandardMaterial({ color: 0xe5b74d, roughness: 0.9 }),
       curb: new THREE.MeshStandardMaterial({ color: 0xaaa99f, roughness: 0.95 }),
       black: new THREE.MeshStandardMaterial({ color: 0x171b1e, roughness: 0.75 }),
+      portContainerBlue: new THREE.MeshPhysicalMaterial({ color: 0x315e78, metalness: .58, roughness: .62, clearcoat: .18 }),
+      portContainerRed: new THREE.MeshPhysicalMaterial({ color: 0x8e4338, metalness: .54, roughness: .68, clearcoat: .12 }),
+      portContainerOchre: new THREE.MeshPhysicalMaterial({ color: 0xa0783e, metalness: .5, roughness: .7, clearcoat: .1 }),
+      portSafetyYellow: new THREE.MeshStandardMaterial({ color: 0xe7b442, metalness: .42, roughness: .48 }),
+      portRib: new THREE.MeshStandardMaterial({ color: 0x7c8588, metalness: .72, roughness: .46 }),
       foliage: new THREE.MeshStandardMaterial({ color: 0x3e6945, roughness: 0.9 }),
       trunk: new THREE.MeshStandardMaterial({ color: 0x564134, roughness: 1 }),
       red: new THREE.MeshStandardMaterial({ color: 0xd9452d, roughness: 0.62 }),
@@ -340,7 +346,7 @@ export class WorldStreamer {
     if (alpine) {
       if (this.mode !== 'circuit') this.addAlpineRoad(props);
     } else if (!circuitCore) {
-      const roadScale = this.city === 'la' ? 1.5 : this.city === 'paris' ? 1.16 : 1.0;
+      const roadScale = this.city === 'port' ? 1.34 : this.city === 'la' ? 1.5 : this.city === 'paris' ? 1.16 : 1.0;
       const roadHalfWidth = 11 * roadScale;
       const asphaltMaterial = Math.abs(gx * 17 + gz * 13) % 4 === 0 ? this.materials.asphaltAlt : this.materials.asphalt;
       addMesh(this.geos.road, asphaltMaterial, [0, -0.07, 0], [1, 1, roadScale], false, true);
@@ -365,7 +371,7 @@ export class WorldStreamer {
         group.add(curbZ);
       }
 
-      const centreLine = this.city === 'la' ? this.materials.yellowLine : this.materials.whiteLine;
+      const centreLine = this.city === 'la' || this.city === 'port' ? this.materials.yellowLine : this.materials.whiteLine;
       const lineX = new THREE.InstancedMesh(this.geos.laneX, centreLine, 2);
       const lineZ = new THREE.InstancedMesh(this.geos.laneZ, centreLine, 2);
       const dummy = new THREE.Object3D();
@@ -1383,6 +1389,37 @@ export class WorldStreamer {
 
   addDistrictArchitecture(chunk) {
     if (this.city === 'alps') return;
+    if(this.city==='port'){
+      const slots=chunk.buildingSlots||[];
+      for(const slot of slots){
+        const frontZ=slot.bz+slot.d*.5+.14;
+        const width=Math.min(4.8,slot.w*.47);
+        const doorHeight=Math.min(4.0,Math.max(2.6,slot.h*.24));
+        const count=slot.w>15?2:1;
+        for(let index=0;index<count;index++){
+          const x=slot.bx+(index-(count-1)/2)*(width+1.25);
+          const door=new THREE.Mesh(new THREE.BoxGeometry(width,doorHeight,.16),this.materials.black);
+          door.position.set(x,doorHeight*.5+.18,frontZ);door.castShadow=true;chunk.group.add(door);
+          for(const side of [-1,1]){
+            const frame=new THREE.Mesh(new THREE.BoxGeometry(.14,doorHeight+.3,.25),this.materials.portSafetyYellow);
+            frame.position.set(x+side*(width*.5+.1),doorHeight*.5+.18,frontZ+.05);chunk.group.add(frame);
+          }
+          const header=new THREE.Mesh(new THREE.BoxGeometry(width+.35,.18,.26),this.materials.portSafetyYellow);
+          header.position.set(x,doorHeight+.34,frontZ+.05);chunk.group.add(header);
+          const dock=new THREE.Mesh(new THREE.BoxGeometry(width+1,.4,1.35),this.materials.concrete);
+          dock.position.set(x,.22,frontZ+.72);dock.receiveShadow=true;chunk.group.add(dock);
+          for(let rib=-3;rib<=3;rib++){
+            const line=new THREE.Mesh(new THREE.BoxGeometry(width/8,.035,.035),this.materials.metal);
+            line.position.set(x+rib*width/8,doorHeight*.5+.18,frontZ+.105);chunk.group.add(line);
+          }
+        }
+        const label=new THREE.Mesh(new THREE.BoxGeometry(1.1,.42,.075),this.materials.black);
+        label.position.set(slot.bx,doorHeight+1.05,frontZ+.08);chunk.group.add(label);
+        const dockLight=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.3),this.materials.cityNeon);
+        dockLight.position.set(slot.bx,doorHeight+.62,frontZ+.22);chunk.group.add(dockLight);
+      }
+      return;
+    }
     const group = chunk.group;
     const slots = chunk.buildingSlots || [];
     if (!slots.length) return;
@@ -1552,6 +1589,43 @@ export class WorldStreamer {
   addCityLandmarks(chunk, rnd) {
     const {group,gx,gz,colliders}=chunk;
     const dummy=new THREE.Object3D();
+
+    // Port terminal: container gantry cranes, stacked freight and hazard-marked aprons.
+    if(this.city==='port' && Math.abs(gx*7+gz*11)%3===0){
+      const yard=new THREE.Group();yard.name='yokohama-container-terminal-crane';
+      const craneBaseX=(gx+gz)%2===0?-33:33;
+      const craneZ=(gx-gz)%2===0?-31:31;
+      for(const side of [-1,1]){
+        const leg=new THREE.Mesh(new THREE.BoxGeometry(.72,14,.82),this.materials.portSafetyYellow);
+        leg.position.set(craneBaseX+side*11,7,craneZ);leg.castShadow=true;yard.add(leg);
+        const brace=new THREE.Mesh(new THREE.BoxGeometry(.3,10,.3),this.materials.metal);
+        brace.position.set(craneBaseX+side*7.5,7,craneZ);brace.rotation.z=side*.62;yard.add(brace);
+      }
+      const beam=new THREE.Mesh(new THREE.BoxGeometry(25,.9,1.05),this.materials.portSafetyYellow);
+      beam.position.set(craneBaseX,14.2,craneZ);beam.castShadow=true;yard.add(beam);
+      const trolley=new THREE.Mesh(new THREE.BoxGeometry(4.2,1.1,2.1),this.materials.metal);
+      trolley.position.set(craneBaseX+2,13.55,craneZ);yard.add(trolley);
+      for(const side of [-1,1]){
+        const cable=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,4.6,6),this.materials.black);
+        cable.position.set(craneBaseX+2,10.65,craneZ+side*.54);yard.add(cable);
+      }
+      const spreader=new THREE.Mesh(new THREE.BoxGeometry(6.6,.24,1.6),this.materials.portSafetyYellow);
+      spreader.position.set(craneBaseX+2,8.35,craneZ);yard.add(spreader);
+      const palette=[this.materials.portContainerBlue,this.materials.portContainerRed,this.materials.portContainerOchre];
+      const positions=[[-18,-9],[-4,-9],[10,-9],[-18,-9],[10,-9]];
+      positions.forEach(([x,z],index)=>{
+        const container=new THREE.Mesh(new THREE.BoxGeometry(12.4,2.55,2.5),palette[index%palette.length]);
+        container.position.set(craneBaseX+x,index>=3?4.05:1.35,craneZ+z);container.castShadow=true;yard.add(container);
+        for(let rib=-5;rib<=5;rib++){
+          const corrugation=new THREE.Mesh(new THREE.BoxGeometry(.055,2.34,.04),this.materials.portRib);
+          corrugation.position.set(craneBaseX+x+rib*1.08,index>=3?4.05:1.35,craneZ+z+1.27);yard.add(corrugation);
+        }
+      });
+      const apron=new THREE.Mesh(new THREE.BoxGeometry(43,.06,26),this.materials.concrete);
+      apron.position.set(craneBaseX,.035,craneZ-4);yard.add(apron);
+      group.add(yard);
+      colliders.push({minX:gx*CHUNK+craneBaseX-23,maxX:gx*CHUNK+craneBaseX+23,minZ:gz*CHUNK+craneZ-18,maxZ:gz*CHUNK+craneZ+10,type:'port-terminal-yard'});
+    }
 
     // Tokyo: an elevated pedestrian crossing, with supports and lit wayfinding.
     if(this.city==='tokyo' && Math.abs(gx*7+gz*11)%4===0){
@@ -1861,6 +1935,162 @@ export class WorldStreamer {
     const markers=new THREE.LineSegments(markerGeometry,new THREE.LineBasicMaterial({color:0xf4f3e8,transparent:true,opacity:.72}));
     markers.name='circuit-centre-dashes';
     group.add(markers);
+    this.addCircuitTracksideDressing(curve,track,halfWidth);
+  }
+
+  addCircuitTracksideDressing(curve,track,halfWidth){
+    const group=this.trackGroup;
+    const length=curve.getLength();
+    const sampleCount=Math.max(10,Math.min(22,Math.floor(length/82)));
+    const points=[];
+    for(let i=0;i<sampleCount;i++){
+      const t=(i+.5)/sampleCount;
+      const point=curve.getPointAt(t);
+      const tangent=curve.getTangentAt(t).normalize();
+      const normal=new THREE.Vector3(-tangent.z,0,tangent.x);
+      points.push({point,tangent,normal,t});
+    }
+
+    if(this.city==='port'){
+      const bodyGeo=new THREE.BoxGeometry(12.2,2.62,2.52);
+      const ribGeo=new THREE.BoxGeometry(.055,2.36,.045);
+      const bodyMats=[this.materials.portContainerBlue,this.materials.portContainerRed,this.materials.portContainerOchre];
+      const bodies=bodyMats.map(material=>new THREE.InstancedMesh(bodyGeo,material,sampleCount*2));
+      bodies.forEach((mesh,index)=>{mesh.name='port-trackside-container-stack-'+index;});
+      const ribs=new THREE.InstancedMesh(ribGeo,this.materials.portRib,sampleCount*2*22);
+      ribs.name='port-container-corrugated-ribs';
+      const corners=new THREE.InstancedMesh(new THREE.BoxGeometry(.23,.23,.23),this.materials.portSafetyYellow,sampleCount*2*4);
+      corners.name='port-container-corner-castings';
+      const dummy=new THREE.Object3D();
+      const bodyCounts=[0,0,0];
+      let ribIndex=0,cornerIndex=0;
+      points.forEach((entry,index)=>{
+        const yaw=Math.atan2(-entry.tangent.z,entry.tangent.x);
+        for(const side of [-1,1]){
+          const sideIndex=side===-1?0:1;
+          const offset=halfWidth+18+(index%3)*2.8;
+          const x=entry.point.x+entry.normal.x*side*offset;
+          const z=entry.point.z+entry.normal.z*side*offset;
+          const y=1.34;
+          const materialIndex=(index+sideIndex)%3;
+          dummy.position.set(x,y,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+          bodies[materialIndex].setMatrixAt(bodyCounts[materialIndex]++,dummy.matrix);
+          for(let rib=-5;rib<=5;rib++){
+            const along=rib*1.04;
+            for(const face of [-1,1]){
+              const rx=x+entry.tangent.x*along+entry.normal.x*face*1.29;
+              const rz=z+entry.tangent.z*along+entry.normal.z*face*1.29;
+              dummy.position.set(rx,y,rz);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+              ribs.setMatrixAt(ribIndex++,dummy.matrix);
+            }
+          }
+          for(const along of [-5.95,5.95])for(const face of [-1,1]){
+            const cx=x+entry.tangent.x*along+entry.normal.x*face*1.29;
+            const cz=z+entry.tangent.z*along+entry.normal.z*face*1.29;
+            dummy.position.set(cx,y,cz);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();corners.setMatrixAt(cornerIndex++,dummy.matrix);
+          }
+          const extentX=Math.abs(entry.tangent.x)*6.2+Math.abs(entry.normal.x)*1.35;
+          const extentZ=Math.abs(entry.tangent.z)*6.2+Math.abs(entry.normal.z)*1.35;
+          this.trackColliders.push({minX:x-extentX,maxX:x+extentX,minZ:z-extentZ,maxZ:z+extentZ,type:'port-container'});
+        }
+      });
+      bodies.forEach((mesh,index)=>{mesh.count=bodyCounts[index];mesh.instanceMatrix.needsUpdate=true;group.add(mesh);});
+      ribs.count=ribIndex;ribs.instanceMatrix.needsUpdate=true;group.add(ribs);
+      corners.count=cornerIndex;corners.instanceMatrix.needsUpdate=true;group.add(corners);
+
+      let craneIndex=0;
+      for(const pointIndex of [Math.floor(sampleCount*.27),Math.floor(sampleCount*.73)]){
+        const entry=points[pointIndex],crane=new THREE.Group();crane.name='port-trackside-gantry-crane';
+        const yaw=Math.atan2(-entry.tangent.z,entry.tangent.x);
+        const side=craneIndex++===0?-1:1,offset=halfWidth+34;
+        crane.position.set(entry.point.x+entry.normal.x*side*offset,0,entry.point.z+entry.normal.z*side*offset);
+        crane.rotation.y=yaw;
+        const legMat=this.materials.portSafetyYellow,steel=this.materials.metal;
+        for(const x of [-10.5,10.5]){
+          const leg=new THREE.Mesh(new THREE.BoxGeometry(.62,13,.72),legMat);
+          leg.position.set(x,6.5,0);leg.castShadow=true;crane.add(leg);
+          const brace=new THREE.Mesh(new THREE.BoxGeometry(.25,9.5,.25),steel);
+          brace.position.set(x*.78,6.4,0);brace.rotation.z=x<0?-.48:.48;crane.add(brace);
+        }
+        const beam=new THREE.Mesh(new THREE.BoxGeometry(23,.75,1.15),legMat);
+        beam.position.set(0,13.15,0);beam.castShadow=true;crane.add(beam);
+        const trolley=new THREE.Mesh(new THREE.BoxGeometry(4.2,1.1,2.1),steel);
+        trolley.position.set(1.5,12.35,0);crane.add(trolley);
+        for(const z of [-.65,.65]){
+          const cable=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,4.4,6),this.materials.black);
+          cable.position.set(1.5,9.6,z);crane.add(cable);
+        }
+        const spreader=new THREE.Mesh(new THREE.BoxGeometry(6,.22,1.2),legMat);
+        spreader.position.set(1.5,7.35,0);crane.add(spreader);
+        group.add(crane);
+      }
+      return;
+    }
+
+    if(this.city==='alps'||this.city==='forest'){
+      const treeCount=sampleCount*2;
+      const trunkGeo=new THREE.CylinderGeometry(.16,.27,2.4,8);
+      const crownGeo=new THREE.ConeGeometry(2.8,8.8,8);
+      const trunks=new THREE.InstancedMesh(trunkGeo,this.materials.trunk,treeCount);
+      const crowns=new THREE.InstancedMesh(crownGeo,this.materials.foliage,treeCount);
+      const rockGeo=new THREE.DodecahedronGeometry(1,1);
+      const rocks=new THREE.InstancedMesh(rockGeo,this.materials.rock,treeCount);
+      const dummy=new THREE.Object3D();
+      let treeIndex=0,rockIndex=0;
+      points.forEach((entry,index)=>{
+        for(const side of [-1,1]){
+          const offset=halfWidth+17+(index%4)*4;
+          const x=entry.point.x+entry.normal.x*side*offset;
+          const z=entry.point.z+entry.normal.z*side*offset;
+          const scale=.8+(index%5)*.11;
+          dummy.position.set(x,1.2*scale,z);dummy.scale.set(1,scale,1);dummy.rotation.set(0,index*.37,0);dummy.updateMatrix();trunks.setMatrixAt(treeIndex,dummy.matrix);
+          dummy.position.set(x,5.8*scale,z);dummy.scale.set(scale,scale,scale);dummy.updateMatrix();crowns.setMatrixAt(treeIndex,dummy.matrix);
+          treeIndex++;
+          if(index%2===0){
+            dummy.position.set(x+entry.normal.x*side*4,.9*scale,z+entry.normal.z*side*4);
+            dummy.scale.set(2.5*scale,1.3*scale,2.9*scale);dummy.rotation.set(.1,index*.6,.08);dummy.updateMatrix();rocks.setMatrixAt(rockIndex++,dummy.matrix);
+          }
+        }
+      });
+      trunks.count=treeIndex;crowns.count=treeIndex;rocks.count=rockIndex;
+      trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;rocks.instanceMatrix.needsUpdate=true;
+      group.add(trunks,crowns,rocks);
+      return;
+    }
+
+    if(this.city==='desert'){
+      const rockGeo=new THREE.DodecahedronGeometry(1,1);
+      const rocks=new THREE.InstancedMesh(rockGeo,this.materials.rock,sampleCount*2);
+      const dummy=new THREE.Object3D();let index=0;
+      points.forEach((entry,i)=>{for(const side of [-1,1]){
+        const scale=3.5+(i%4)*1.25;
+        dummy.position.set(entry.point.x+entry.normal.x*side*(halfWidth+20),scale*.38,entry.point.z+entry.normal.z*side*(halfWidth+20));
+        dummy.scale.set(scale*1.6,scale,scale*1.2);dummy.rotation.set(.12,i*.33,.08);dummy.updateMatrix();rocks.setMatrixAt(index++,dummy.matrix);
+      }});
+      rocks.count=index;rocks.instanceMatrix.needsUpdate=true;group.add(rocks);return;
+    }
+
+    const boardCanvas=document.createElement('canvas');boardCanvas.width=768;boardCanvas.height=128;
+    const boardContext=boardCanvas.getContext('2d');
+    const gradient=boardContext.createLinearGradient(0,0,768,0);
+    gradient.addColorStop(0,'#07131d');gradient.addColorStop(.5,'#173447');gradient.addColorStop(1,'#07131d');
+    boardContext.fillStyle=gradient;boardContext.fillRect(0,0,768,128);
+    boardContext.fillStyle='#32d8e5';boardContext.fillRect(0,0,12,128);boardContext.fillRect(756,0,12,128);
+    boardContext.fillStyle='#f2f8fb';boardContext.font='900 39px Arial';boardContext.textAlign='center';boardContext.fillText('SLIDE DISTRICT  /  MOTORSPORT',384,77);
+    const boardTexture=new THREE.CanvasTexture(boardCanvas);boardTexture.colorSpace=THREE.SRGBColorSpace;
+    const boardMat=new THREE.MeshBasicMaterial({map:boardTexture,toneMapped:false,side:THREE.DoubleSide});
+    const boardGeo=new THREE.BoxGeometry(9.4,1.65,.18);
+    for(let i=0;i<sampleCount;i+=2){
+      const entry=points[i],side=i%4===0?1:-1,yaw=Math.atan2(-entry.tangent.z,entry.tangent.x);
+      const sign=new THREE.Group();sign.name='district-trackside-billboard';
+      sign.position.set(entry.point.x+entry.normal.x*side*(halfWidth+14),0,entry.point.z+entry.normal.z*side*(halfWidth+14));
+      sign.rotation.y=yaw;
+      const panel=new THREE.Mesh(boardGeo,boardMat);panel.position.y=4.2;panel.castShadow=true;sign.add(panel);
+      for(const x of [-4.25,4.25]){
+        const post=new THREE.Mesh(new THREE.BoxGeometry(.18,4.2,.18),this.materials.metal);post.position.set(x,2.1,0);sign.add(post);
+      }
+      group.add(sign);
+    }
   }
 
   addTrackDetails(chunk) {
@@ -1899,8 +2129,27 @@ export class WorldStreamer {
   }
 
   addStreetFurniture(chunk, rnd) {
-    if (this.city === 'alps') { this.addAlpineRoadside(chunk, rnd); return; }
+    if (this.city === 'alps') { if(this.mode!=='circuit')this.addAlpineRoadside(chunk,rnd); return; }
     const { group, gx, gz, colliders } = chunk;
+    if(this.city==='port'){
+      const dummy=new THREE.Object3D();
+      const positions=[[-48,-44],[-48,44],[48,-44],[48,44],[-8,-52],[8,52]];
+      const poles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.13,.22,12,8),this.materials.metal,positions.length);
+      const heads=new THREE.InstancedMesh(new THREE.BoxGeometry(1.05,.22,.54),this.materials.portSafetyYellow,positions.length);
+      positions.forEach(([x,z],i)=>{
+        dummy.position.set(x,6,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();poles.setMatrixAt(i,dummy.matrix);
+        dummy.position.set(x+.38,12.12,z);dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
+        colliders.push({minX:gx*CHUNK+x-.24,maxX:gx*CHUNK+x+.24,minZ:gz*CHUNK+z-.24,maxZ:gz*CHUNK+z+.24,type:'port-floodlight'});
+      });
+      poles.instanceMatrix.needsUpdate=true;heads.instanceMatrix.needsUpdate=true;group.add(poles,heads);
+      const bollards=new THREE.InstancedMesh(this.geos.bollard,this.materials.portSafetyYellow,16);
+      let bollardIndex=0;
+      for(const side of [-1,1])for(let along=-3;along<=3;along++){
+        dummy.position.set(side*14.5,.58,along*6);dummy.updateMatrix();bollards.setMatrixAt(bollardIndex++,dummy.matrix);
+      }
+      bollards.count=bollardIndex;bollards.instanceMatrix.needsUpdate=true;group.add(bollards);
+      return;
+    }
     const dummy = new THREE.Object3D();
     // Street lamps with visible LED heads. Instanced poles/head keep draw calls low.
     const lampPositions = [];

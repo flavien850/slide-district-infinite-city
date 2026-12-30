@@ -12,6 +12,7 @@ function makeFacadeCanvas(city, kind) {
     paris: { base:'#b8a98f', mid:'#c9b99d', light:'#ded0b6', dark:'#8d806d', rough:192 },
     la: { base:'#88857e', mid:'#a19b91', light:'#b7afa2', dark:'#65635f', rough:205 },
     alps: { base:'#59483a', mid:'#795b42', light:'#9b7856', dark:'#382d25', rough:220 },
+    port: { base:'#35444c', mid:'#53646d', light:'#73858d', dark:'#1e2b31', rough:164 },
   };
   const p = palettes[city] || palettes.tokyo;
 
@@ -45,6 +46,11 @@ function makeFacadeCanvas(city, kind) {
         ctx.globalAlpha = 0.08;
         ctx.fillRect(x, y, 2 + (i % 5), 10 + (i % 17));
       }
+    } else if (city === 'port') {
+      for(let x=0;x<1024;x+=42){const rib=ctx.createLinearGradient(x,0,x+42,0);rib.addColorStop(0,p.dark);rib.addColorStop(.18,p.mid);rib.addColorStop(.48,p.light);rib.addColorStop(.68,p.mid);rib.addColorStop(1,p.dark);ctx.fillStyle=rib;ctx.fillRect(x+2,0,38,1024);ctx.fillStyle='rgba(8,17,22,.55)';ctx.fillRect(x,0,2,1024);}
+      for(let y=0;y<1024;y+=192){ctx.fillStyle='rgba(12,20,25,.58)';ctx.fillRect(0,y,1024,5);ctx.fillStyle='rgba(214,221,222,.13)';ctx.fillRect(0,y+6,1024,2);}
+      for(let i=0;i<210;i++){const x=(i*127)%1024,y=(i*293)%1024;ctx.fillStyle=i%2?'#a56b43':'#c3a17a';ctx.globalAlpha=.07;ctx.fillRect(x,y,2+(i%4),12+(i%29));}
+      ctx.globalAlpha=1;
     } else if (city === 'tokyo') {
       // Dark anodised cladding with narrow metal seams and glass spandrel bands.
       for (let x = 0; x < 1024; x += 64) {
@@ -119,7 +125,7 @@ function makeFacadeCanvas(city, kind) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke();
       }
       ctx.strokeStyle = 'rgba(151,119,255,.55)';
-      for (let x = 0; x < 1024; x += city === 'paris' ? 128 : 64) {
+      for (let x = 0; x < 1024; x += city === 'paris' ? 128 : city === 'port' ? 42 : 64) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1024); ctx.stroke();
       }
     } else {
@@ -154,16 +160,17 @@ export function createCityFacadeMaterial(city = 'tokyo') {
   }
 
   const isTokyo = city === 'tokyo';
+  const isPort = city === 'port';
   const material = new THREE.MeshPhysicalMaterial({
     map,
     normalMap,
     roughnessMap,
     color: 0xffffff,
-    metalness: isTokyo ? 0.38 : city === 'la' ? 0.12 : 0.035,
-    roughness: isTokyo ? 0.42 : city === 'paris' ? 0.86 : 0.82,
-    clearcoat: isTokyo ? 0.42 : 0.08,
-    clearcoatRoughness: isTokyo ? 0.28 : 0.72,
-    envMapIntensity: isTokyo ? 1.45 : 0.78,
+    metalness: isTokyo ? 0.38 : isPort ? 0.52 : city === 'la' ? 0.12 : 0.035,
+    roughness: isTokyo ? 0.42 : isPort ? 0.62 : city === 'paris' ? 0.86 : 0.82,
+    clearcoat: isTokyo ? 0.42 : isPort ? 0.2 : 0.08,
+    clearcoatRoughness: isTokyo ? 0.28 : isPort ? 0.46 : 0.72,
+    envMapIntensity: isTokyo ? 1.45 : isPort ? 0.96 : 0.78,
   });
   material.name = `city-facade-pbr-${city}`;
   return { material, textures: [map, normalMap, roughnessMap] };

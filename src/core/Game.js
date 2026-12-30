@@ -293,6 +293,7 @@ export class Game {
       this.autoHeadlights=this.time>19||this.time<6;this.car.setHeadlights(this.autoHeadlights);this.headlights=this.autoHeadlights;
       this.started=true;this.paused=false;
       $('main-menu').classList.add('hidden');$('loading').classList.add('hidden');$('hud').classList.remove('hidden');
+      this.canvas?.focus?.({ preventScroll: true });
       const location=mode==='openworld'?'TOKYO · OPEN WORLD':mode==='highway'?'TOKYO · EXPRESSWAY':this.world instanceof ShinjukuWorld?'TOKYO · SHINJUKU 2025':(TRACKS[this.track]?.label??this.track).replace(' · ',' / ');
       $('location-label').textContent=location;
       const campaign=$('campaign-progress');

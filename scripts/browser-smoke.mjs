@@ -166,15 +166,27 @@ try {
       : 'Le serveur PLATEAU est indisponible dans cet essai ; la rue locale de secours est active et les tests de conduite continuent.',
   });
 
+  await page.bringToFront();
+  await page.locator('#game').evaluate((canvas) => canvas.focus());
   await page.keyboard.down('z');
   await page.waitForTimeout(1100);
   await page.keyboard.up('z');
   await page.waitForTimeout(250);
-  const afterThrottle = await page.evaluate(() => ({
-    speed: window.slideDistrict.state.speed,
-    forwardSpeed: window.slideDistrict.state.forwardSpeed,
-    yaw: window.slideDistrict.state.yaw,
-  }));
+  const afterThrottle = await page.evaluate(() => {
+    const game = window.slideDistrict;
+    return {
+      speed: game.state.speed,
+      forwardSpeed: game.state.forwardSpeed,
+      yaw: game.state.yaw,
+      paused: game.paused,
+      started: game.started,
+      input: { ...game.input },
+      keys: [...game.keys],
+      position: { x: game.state.x, z: game.state.z },
+      lastCollision: game.state.lastCollision?.type ?? null,
+    };
+  });
+  report.controls = { ...(report.controls || {}), throttle: safeJSON(afterThrottle) };
   if (afterThrottle.speed <= 0.2) {
     throw new Error('L’accélérateur n’a pas déplacé la voiture : ' + JSON.stringify(afterThrottle));
   }
@@ -324,7 +336,18 @@ try {
         const game = window.slideDistrict;
         return game ? {
           started: game.started,
+          paused: game.paused,
+          running: game.running,
           loadingStart: game.loadingStart,
+          input: game.input,
+          keys: [...(game.keys ?? [])],
+          state: game.state ? {
+            x: game.state.x, z: game.state.z, speed: game.state.speed,
+            forwardSpeed: game.state.forwardSpeed, gear: game.state.gear,
+            reverseActive: game.state.reverseActive,
+            lastCollision: game.state.lastCollision,
+          } : null,
+          worldType: game.world?.constructor?.name ?? null,
           worldReady: game.world?.ready ?? false,
           usingFallback: game.world?.usingFallback ?? false,
           loadedModels: game.world?.loadedModels ?? null,

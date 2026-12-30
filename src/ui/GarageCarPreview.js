@@ -19,22 +19,26 @@ function countModelTriangles(root){let triangles=0,meshes=0;root?.traverse(objec
 
 /** Real selected GLB in a separate, interactive studio showroom. */
 export class GarageCarPreview {
-  constructor(canvas){
+  constructor(canvas,{performanceMode=false}={}){
     if(!canvas)throw new Error('Canvas 3D du garage introuvable.');
+    this.performanceMode=Boolean(performanceMode);
     this.canvas=canvas;this.disposed=false;this.vehicle=null;this.modelRoot=null;this.model=null;this.mixer=null;
     this.lastWidth=0;this.lastHeight=0;this.renderedFrames=0;this.triangleCount=0;this.meshCount=0;
     this.vehicleId=null;this.vehicleImported=false;this.wheelCount=0;this.wheelNodesAreVirtual=false;
     this.ownedEnvironmentObjects=[];this.ownedStageObjects=[];
-    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));this.renderer.outputColorSpace=THREE.SRGBColorSpace;
-    this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.02;
-    this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-    this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x09131c);this.scene.fog=new THREE.Fog(0x09131c,48,105);this.scene.environmentIntensity=1.35;
-    this.pmrem=new THREE.PMREMGenerator(this.renderer);this.pmrem.compileEquirectangularShader();
-    const room=new RoomEnvironment();this.environmentTarget=this.pmrem.fromScene(room,.04);this.scene.environment=this.environmentTarget.texture;room.dispose();
+    this.renderer=new THREE.WebGLRenderer({canvas,antialias:!this.performanceMode,alpha:false,powerPreference:this.performanceMode?'low-power':'high-performance',preserveDrawingBuffer:false});
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,this.performanceMode?1:1.65));this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+    this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=this.performanceMode?.92:1.02;
+    this.renderer.shadowMap.enabled=!this.performanceMode;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x09131c);this.scene.fog=new THREE.Fog(0x09131c,48,105);this.scene.environmentIntensity=this.performanceMode?0:.1;
+    this.pmrem=null;this.environmentTarget=null;
+    if(!this.performanceMode){
+      this.pmrem=new THREE.PMREMGenerator(this.renderer);this.pmrem.compileEquirectangularShader();
+      const room=new RoomEnvironment();this.environmentTarget=this.pmrem.fromScene(room,.04);this.scene.environment=this.environmentTarget.texture;room.dispose();
+    }
     this.camera=new THREE.PerspectiveCamera(38,1,.1,120);this.camera.position.set(7.5,4.2,8.5);
     this.scene.add(new THREE.HemisphereLight(0xb9dcf4,0x151b21,1.1));
-    const key=new THREE.DirectionalLight(0xffe6c6,2.65);key.position.set(5.5,10,7);key.castShadow=true;key.shadow.mapSize.set(1536,1536);
+    const key=new THREE.DirectionalLight(0xffe6c6,2.65);key.position.set(5.5,10,7);key.castShadow=!this.performanceMode;key.shadow.mapSize.set(this.performanceMode?512:1536,this.performanceMode?512:1536);
     key.shadow.camera.left=-8;key.shadow.camera.right=8;key.shadow.camera.top=8;key.shadow.camera.bottom=-8;
     key.shadow.camera.near=.1;key.shadow.camera.far=35;key.shadow.bias=-.0002;key.shadow.normalBias=.02;this.scene.add(key);
     const fill=new THREE.DirectionalLight(0x75bfe8,1.25);fill.position.set(-8,5,3);this.scene.add(fill);

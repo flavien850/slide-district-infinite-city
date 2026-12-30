@@ -107,3 +107,14 @@ test('le smoke Chromium valide que le modèle GLB réel est visible dans le menu
   assert.ok(browser.includes('preview.triangleCount>100'));
   assert.ok(browser.includes('Sélection voiture · aperçu GLB 3D du menu'));
 });
+
+test('le showroom du menu utilise un rendu basse consommation alors que le garage garde son renderer complet', async () => {
+  const game = await read('src/core/Game.js');
+  const preview = await read('src/ui/GarageCarPreview.js');
+  assert.ok(game.includes('new GarageCarPreview(canvas,{performanceMode:true})'));
+  assert.ok(game.includes('this.menuPreviewClock>=1/12'));
+  assert.ok(preview.includes('antialias:!this.performanceMode'));
+  assert.ok(preview.includes("powerPreference:this.performanceMode?'low-power':'high-performance'"));
+  assert.ok(preview.includes('this.renderer.shadowMap.enabled=!this.performanceMode'));
+  assert.ok(preview.includes('if(!this.performanceMode)'));
+});

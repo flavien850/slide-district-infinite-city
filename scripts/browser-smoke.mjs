@@ -138,7 +138,9 @@ try {
   await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.slideDistrict?.world && window.slideDistrict?.renderer), null, { timeout: 30000 });
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 15000 });
-  await page.locator('[data-menu-tab="options"]').click();
+  await page.waitForTimeout(900);
+  await page.locator('[data-menu-tab="options"]').scrollIntoViewIfNeeded();
+  await page.locator('[data-menu-tab="options"]').click({timeout:15000});
   await page.locator('#quality-select').selectOption('high');
   await page.locator('#gearbox-select').selectOption('manual');
   await page.locator('[data-menu-tab="career"]').click();

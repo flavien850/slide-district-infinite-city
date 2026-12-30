@@ -38,7 +38,7 @@ export class Game {
     this.gearboxMode=this.profile.gearbox||'auto';this.cameraMode=0;this.traffic=null;this.sessionStartedAt=0;this.sessionPaid=false;
     this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.bestCombo=1;
     this.quality='auto';this.paint=this.profile.paint||'#16b9c9';this.paused=true;this.started=false;this.running=true;
-    this.accumulator=0;this.fixedStep=1/120;this.lastFrame=0;this.mapClock=0;this.weatherClock=0;this.autoHeadlights=false;this.score=0;this.combo=1;this.comboTime=0;this.bestCombo=1;this.driftSeconds=0;this.wasDrifting=false;this.lastDriftSide=0;this.driftScoreRate=0;this.currentTechnique='EN GRIP';
+    this.accumulator=0;this.fixedStep=1/120;this.lastFrame=0;this.mapClock=0;this.weatherClock=0;this.menuPreviewClock=0;this.autoHeadlights=false;this.score=0;this.combo=1;this.comboTime=0;this.bestCombo=1;this.driftSeconds=0;this.wasDrifting=false;this.lastDriftSide=0;this.driftScoreRate=0;this.currentTechnique='EN GRIP';
     this.config={power:1,grip:1,diff:.65,susp:.5,brakes:1,weight:0};this.toastTimer=0;this.lastCollision=0;
     this.damageState=createDamageState();this.lastDamageSequence=0;
     this.cameraTarget=new THREE.Vector3();this.cameraLook=new THREE.Vector3();this.cameraVelocity=new THREE.Vector3();
@@ -738,7 +738,7 @@ export class Game {
     const canvas=$('menu-car-preview-canvas');
     if(!canvas)return null;
     if(!this.menuCarPreview){
-      try{this.menuCarPreview=new GarageCarPreview(canvas);}
+      try{this.menuCarPreview=new GarageCarPreview(canvas,{performanceMode:true});}
       catch(error){this.diagnostics.fallback('menu-car-preview','Aperçu de la voiture sélectionnée',error?.message||String(error));return null;}
     }
     this.menuCarPreview.setVehicle(this.car);
@@ -1010,7 +1010,10 @@ export class Game {
     if(!this.paused&&this.started)this.traffic?.update(dt,this.state.x,this.state.z);
     this.updateHUD();
     this.renderer.update(dt);
-    if(!$('main-menu')?.classList.contains('hidden')&&$('garage')?.classList.contains('hidden'))this.menuCarPreview?.render(dt);
+    if(!$('main-menu')?.classList.contains('hidden')&&$('garage')?.classList.contains('hidden')){
+      this.menuPreviewClock+=dt;
+      if(this.menuPreviewClock>=1/12){this.menuCarPreview?.render(this.menuPreviewClock);this.menuPreviewClock=0;}
+    }else this.menuPreviewClock=0;
     if(!$('garage')?.classList.contains('hidden'))this.garagePreview?.render(dt);
     this.mapClock+=dt;if(this.mapClock>.25){this.mapClock=0;this.drawMaps();}
   }

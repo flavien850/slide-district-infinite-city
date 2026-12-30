@@ -2119,7 +2119,7 @@ export class WorldStreamer {export class WorldStreamer {
       const point=curve.getPointAt(t), tangent=curve.getTangentAt(t).normalize();
       return {id:index+1,x:point.x,z:point.z,tangentX:tangent.x,tangentZ:tangent.z};
     });
-    const segments = Math.min(4096, Math.max(720, Math.ceil(curve.getLength() / (track.circuitType === 'endurance' ? 4.2 : 3.2)));
+    const segments = Math.min(4096, Math.max(720, Math.ceil(curve.getLength() / (track.circuitType === 'endurance' ? 4.2 : 3.2))));
     const positions = [];
     const uvs = [];
     const indices = [];
@@ -2643,7 +2643,7 @@ export class WorldStreamer {export class WorldStreamer {
     wall.instanceMatrix.needsUpdate=true;wall.name='le-mans-pit-wall';group.add(wall);
 
     // Large multi-storey pit complex with 28 garage bays, glazing and rooftop plant.
-    const pitCenter=positionAt(.056,pitSide,halfWidth+30),pitYaw=pointAt(.056).yaw;
+    const pitSample=pointAt(.056),pitCenter=positionAt(.056,pitSide,halfWidth+42),pitYaw=pitSample.yaw;
     const pit=new THREE.Group();pit.name='le-mans-pit-complex';pit.position.set(pitCenter.x,0,pitCenter.z);pit.rotation.y=pitYaw;
     const foundation=new THREE.Mesh(new THREE.BoxGeometry(460,.72,42),this.materials.circuitConcrete);
     foundation.position.y=.36;foundation.receiveShadow=true;pit.add(foundation);
@@ -2678,7 +2678,9 @@ export class WorldStreamer {export class WorldStreamer {
     }
     const fascia=new THREE.Mesh(new THREE.PlaneGeometry(340,3.8),boardMaterial('CIRCUIT DES 24 HEURES','PIT BUILDING'));
     fascia.position.set(0,11.9,-19.6);pit.add(fascia);group.add(pit);
-    this.trackColliders.push({minX:pitCenter.x-232,maxX:pitCenter.x+232,minZ:pitCenter.z-23,maxZ:pitCenter.z+23,type:'le-mans-pit-complex'});
+    const pitExtentX=Math.abs(pitSample.tangent.x)*232+Math.abs(pitSample.normal.x)*22;
+    const pitExtentZ=Math.abs(pitSample.tangent.z)*232+Math.abs(pitSample.normal.z)*22;
+    this.trackColliders.push({minX:pitCenter.x-pitExtentX,maxX:pitCenter.x+pitExtentX,minZ:pitCenter.z-pitExtentZ,maxZ:pitCenter.z+pitExtentZ,type:'le-mans-pit-complex'});
 
     // Start grid and grandstand with seating, roof trusses and crowd.
     const gridBoxes=new THREE.InstancedMesh(new THREE.BoxGeometry(2.6,.018,8),this.materials.circuitWhitePaint,48);
@@ -2712,7 +2714,10 @@ export class WorldStreamer {export class WorldStreamer {
     trusses.instanceMatrix.needsUpdate=true;stand.add(trusses);
     const standSign=new THREE.Mesh(new THREE.PlaneGeometry(86,2.1),boardMaterial('TRIBUNES','CIRCUIT DES 24 HEURES'));
     standSign.position.set(0,12.8,-18.22);stand.add(standSign);group.add(stand);
-    this.trackColliders.push({minX:standCenter.x-130,maxX:standCenter.x+130,minZ:standCenter.z-20,maxZ:standCenter.z+20,type:'le-mans-grandstand'});
+    const standSample=pointAt(.022);
+    const standExtentX=Math.abs(standSample.tangent.x)*130+Math.abs(standSample.normal.x)*20;
+    const standExtentZ=Math.abs(standSample.tangent.z)*130+Math.abs(standSample.normal.z)*20;
+    this.trackColliders.push({minX:standCenter.x-standExtentX,maxX:standCenter.x+standExtentX,minZ:standCenter.z-standExtentZ,maxZ:standCenter.z+standExtentZ,type:'le-mans-grandstand'});
 
     // Dunlop pedestrian bridge with spans and supporting pylons.
     const bridgePoint=pointAt(.105),bridge=new THREE.Group();bridge.name='le-mans-dunlop-footbridge';
@@ -2725,7 +2730,6 @@ export class WorldStreamer {export class WorldStreamer {
     }
     const bridgeSign=new THREE.Mesh(new THREE.PlaneGeometry(25,1.2),boardMaterial('DUNLOP CHICANE','CIRCUIT DES 24 HEURES'));
     bridgeSign.rotation.y=Math.PI/2;bridgeSign.position.set(0,8.95,-.62);bridge.add(bridgeSign);group.add(bridge);
-    this.trackColliders.push({minX:bridgePoint.point.x-3,maxX:bridgePoint.point.x+3,minZ:bridgePoint.point.z-19,maxZ:bridgePoint.point.z+19,type:'le-mans-dunlop-bridge'});
 
     // Kerbs.
     const kerbZones=track.kerbZones??[];let curbCapacity=0;

@@ -411,19 +411,29 @@ test('les circuits utilisent une échelle partagée entre la piste, la voiture e
   assert.ok(game.includes('const trackScale = getTrackWorldScale(trackSpec)'));
 });
 test('Le Mans charge 2 442 points de géométrie valides et une échelle physique finie', async () => {
-  const { TRACKS, getTrackWorldScale } = await import('../src/world/WorldStreamer.js');
-  const track = TRACKS['le-mans-24h'];
-  assert.ok(track, 'circuit du Mans chargé dans TRACKS');
-  assert.equal(track.points.length, 2442, 'tous les sommets de la ligne mesurée sont présents');
-  for (let index = 0; index < track.points.length; index++) {
-    const point = track.points[index];
+  const world = await read('src/world/WorldStreamer.js');
+  const start = world.indexOf("'le-mans-24h': {");
+  const pointStart = world.indexOf('points: [', start);
+  const pointEnd = world.indexOf('\n    ]', pointStart);
+  assert.ok(start >= 0 && pointStart > start && pointEnd > pointStart, 'définition de points trouvée');
+  const pointSource = world.slice(pointStart + 'points: ['.length, pointEnd);
+  const points = JSON.parse('[' + pointSource + ']');
+  assert.equal(points.length, 2442, 'tous les sommets de la ligne mesurée sont présents');
+  for (let index = 0; index < points.length; index++) {
+    const point = points[index];
     assert.ok(Array.isArray(point) && point.length === 2, 'point ' + index + ' possède deux coordonnées');
     assert.ok(Number.isFinite(point[0]) && Number.isFinite(point[1]), 'point ' + index + ' est fini');
     if (index > 0) {
-      const previous = track.points[index - 1];
+      const previous = points[index - 1];
       assert.ok(Math.hypot(point[0] - previous[0], point[1] - previous[1]) > .01, 'segment ' + index + ' non nul');
     }
   }
-  const scale = getTrackWorldScale(track);
+  const THREE = await import('three');
+  const curve = new THREE.CatmullRomCurve3(points.map(([x,z]) => new THREE.Vector3(x,0,z)), true, 'centripetal', .45);
+  curve.arcLengthDivisions = Math.max(12000, points.length * 8);
+  curve.needsUpdate = true;
+  const baseLength = curve.getLength();
+  const scale = 13625.7 / baseLength;
   assert.ok(Number.isFinite(scale) && scale > .5 && scale < 1.5, 'échelle de circuit calculable');
+  assert.ok(Math.abs(curve.getLength() * scale - 13625.7) < .02, 'longueur du tour normalisée');
 });

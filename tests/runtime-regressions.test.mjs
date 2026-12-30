@@ -304,3 +304,21 @@ test('les GLB statiques à maillage fusionné gardent quatre contacts physiques 
   assert.match(car, /physicsOnlyPivot=true/);
   assert.match(car, /4 points de contact physiques/);
 });
+
+test('R replace la voiture sans effacer le score accumulé; seule une nouvelle session remet le barème à zéro', async () => {
+  const start = game.indexOf('  resetCar({resetSessionStats=false}={}){');
+  const end = game.indexOf('\n  readInput(){', start);
+  const reset = game.slice(start, end);
+  assert.ok(game.includes('this.resetCar({resetSessionStats:true})'));
+  assert.ok(reset.includes('if(resetSessionStats){this.score=0;this.bestCombo=1;this.driftSeconds=0;}'));
+  assert.ok(reset.includes('this.combo=1;this.comboTime=0;'));
+  assert.ok(reset.includes('this.wasDrifting=false'));
+  assert.ok(game.includes('this.score+=this.driftScoreRate*dt'));
+  assert.ok(game.includes("this.currentTechnique='TRANSITION'"));
+  assert.ok(game.includes('this.combo=Math.min(8'));
+});
+
+test('une collision casse le multiplicateur sans effacer le score bancaire', () => {
+  assert.ok(game.includes('if(collision.impactSpeed>4){this.combo=1;this.comboTime=0;'));
+  assert.ok(game.includes("this.currentTechnique='COMBO CASSÉ'"));
+});

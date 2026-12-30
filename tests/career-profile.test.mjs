@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createDefaultCareerProfile, normalizeCareerProfile, loadCareerProfile, saveCareerProfile,
-  calculateSessionReward, STARTING_CREDITS,
+  calculateSessionReward, calculateSessionRewardBreakdown, STARTING_CREDITS,
 } from '../src/career/CareerProfile.js';
 
 test('le profil de carrière démarre avec un portefeuille et une première voiture',()=>{
@@ -38,4 +38,19 @@ test('les récompenses augmentent avec le score, les combos et les secteurs',()=
   const advanced=calculateSessionReward({score:10000,combo:4,checkpoints:6,mode:'campaign',elapsedSeconds:180});
   assert.ok(base>=100);
   assert.ok(advanced>base);
+});
+
+test('le barème récompense séparément le drift, le combo, les secteurs et la durée',()=>{
+  const base=calculateSessionReward({score:4500,combo:1,checkpoints:0,mode:'freestyle',elapsedSeconds:30,driftSeconds:15});
+  const advanced=calculateSessionReward({score:45000,combo:8,checkpoints:6,mode:'campaign',elapsedSeconds:180,driftSeconds:70,completed:true});
+  assert.ok(base>=100);
+  assert.ok(advanced>base*5);
+});
+
+test('la décomposition des crédits est déterministe et plafonnée',()=>{
+  const result=calculateSessionRewardBreakdown({score:45000,combo:8,checkpoints:6,mode:'campaign',elapsedSeconds:180,driftSeconds:70,completed:true});
+  assert.equal(result.score,1000);
+  assert.equal(result.sectors,2520);
+  assert.equal(result.completion,900);
+  assert.equal(result.total,result.score+result.combo+result.sectors+result.drift+result.time+result.mode+result.completion);
 });

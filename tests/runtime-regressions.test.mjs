@@ -139,7 +139,8 @@ test('la déformation de carrosserie conserve la hauteur exacte du point de cont
 });
 
 test('le monde et ses tuiles sont actualisés une seule fois après la caméra', () => {
-  assert.ok(game.includes('this.car.update(this.state,dt,this.started&&!this.paused?this.input:{brake:0});this.updateCamera(dt);'));
+  assert.ok(game.includes('this.car.update(this.state,dt,live?this.input:{brake:0});'));
+  assert.ok(game.includes('this.updateCamera(dt);'));
   assert.ok(game.includes('if(this.world?.update)this.world.update(dt,this.state,this.time,this.weather);else this.world?.updateTiles?.();'));
   assert.equal((game.match(/this\.world\.update\(dt,this\.state,this\.time,this\.weather\)/g) || []).length, 1);
 });

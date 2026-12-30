@@ -110,7 +110,7 @@ test('le showroom principal affiche la voiture 3D sélectionnée et suit les cha
   assert.ok(game.includes('new GarageCarPreview(canvas)'));
   assert.ok(game.includes('this.menuCarPreview?.setVehicle(vehicle)'));
   assert.ok(game.includes('this.menuCarPreview?.render(this.menuPreviewClock)'));
-  assert.ok(game.includes('this.menuPreviewClock>=1/12'));
+  assert.ok(game.includes('this.menuPreviewClock>=1/30'));
   assert.ok(game.includes('this.menuCarPreview?.dispose()'));
   assert.ok(css.includes('.menu-car-preview'));
 });
@@ -128,7 +128,7 @@ test('le showroom du menu utilise un rendu basse consommation alors que le garag
   const game = await read('src/core/Game.js');
   const preview = await read('src/ui/GarageCarPreview.js');
   assert.ok(game.includes('new GarageCarPreview(canvas,{performanceMode:true})'));
-  assert.ok(game.includes('this.menuPreviewClock>=1/12'));
+  assert.ok(game.includes('this.menuPreviewClock>=1/30'));
   assert.ok(preview.includes('antialias:!this.performanceMode'));
   assert.ok(preview.includes("powerPreference:this.performanceMode?'low-power':'high-performance'"));
   assert.ok(preview.includes('this.renderer.shadowMap.enabled=!this.performanceMode'));

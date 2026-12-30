@@ -246,7 +246,8 @@ test('les vitrines restent devant le socle et les fenêtres dégagent le soubass
 
 test('la pluie renforce les reflets de l’asphalte sans transformer sa matière diélectrique en métal', async () => {
   const world = await read('src/world/WorldStreamer.js');
-  assert.ok(world.includes("const wetRoadFactor = weather === 'rain' ? 1 : 0"));
+  assert.ok(world.includes("const wetRoadFactor=weather==='rain'?1:0"));
+  assert.ok(world.includes('if(this.lastWeatherApplied!==weather'));
   assert.ok(world.includes('THREE.MathUtils.lerp(dryRoughness, wetRoughness, wetRoadFactor)'));
   assert.ok(world.includes('THREE.MathUtils.lerp(dryClearcoat, 0.98, wetRoadFactor)'));
   assert.ok(world.includes("metalness: 0.025"));
@@ -274,6 +275,6 @@ test('les chaussées urbaines reçoivent des plots rétroréfléchissants visibl
   const world = await read('src/world/WorldStreamer.js');
   assert.ok(world.includes("roadStud: box(0.22, 0.045, 0.13)"));
   assert.ok(world.includes("studs.name = 'raised-road-reflectors'"));
-  assert.ok(world.includes('this.materials.roadReflector.emissiveIntensity = 0.10 + nightFactor * 0.48'));
+  assert.ok(world.includes('this.materials.roadReflector.emissiveIntensity=0.10+nightFactor*0.48'));
   assert.ok(world.includes("roadReflector: new THREE.MeshStandardMaterial"));
 });

@@ -14,7 +14,7 @@ test('la publication suit le build et précède le contrôle Chromium post-dépl
   assert.ok(pages > publish && chromium > pages, 'Chromium après activation Pages');
   assert.ok(smoke > chromium && report > smoke, 'QA Chromium et rapport conservés après publication');
   assert.ok(workflow.includes('timeout-minutes: 6'));
-  assert.ok(workflow.includes('continue-on-error: true'));
+  assert.ok(!workflow.includes('continue-on-error: true'), 'un échec Chromium doit faire échouer le workflow');
 });
 
 test('le retour au menu nettoie la session et réactive Race', async () => {
@@ -25,7 +25,7 @@ test('le retour au menu nettoie la session et réactive Race', async () => {
   assert.ok(game.includes("this.setMenuTab('race')"));
 });
 
-test('le job de publication possède un timeout borné et le navigateur QA ne peut pas bloquer le workflow', async () => {
+test('le job de publication possède un timeout borné et la QA Chromium est bloquante', async () => {
   const workflow = await readFile(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
   const smoke = await readFile(new URL('../scripts/browser-smoke.mjs', import.meta.url), 'utf8');
   assert.ok(workflow.includes('timeout-minutes: 15'));

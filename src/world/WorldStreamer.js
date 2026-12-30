@@ -124,6 +124,7 @@ export class WorldStreamer {
       cityNeon: new THREE.MeshStandardMaterial({ color: cityStyle.neon, emissive: cityStyle.neon, emissiveIntensity: 0.08, metalness: 0.22, roughness: 0.28 }),
       whiteLine: new THREE.MeshStandardMaterial({ color: 0xe9e5d7, roughness: 0.9 }),
       yellowLine: new THREE.MeshStandardMaterial({ color: 0xe5b74d, roughness: 0.9 }),
+      roadReflector: new THREE.MeshStandardMaterial({ color: 0xe8eadb, emissive: 0x8daec0, emissiveIntensity: 0.12, metalness: 0.32, roughness: 0.24 }),
       curb: new THREE.MeshStandardMaterial({ color: 0xaaa99f, roughness: 0.95 }),
       black: new THREE.MeshStandardMaterial({ color: 0x171b1e, roughness: 0.75 }),
       portContainerBlue: new THREE.MeshPhysicalMaterial({ color: 0x315e78, metalness: .58, roughness: .62, clearcoat: .18 }),
@@ -249,7 +250,7 @@ export class WorldStreamer {
       lampGlow: new THREE.SphereGeometry(0.16, 8, 6), bollard: new THREE.CylinderGeometry(0.12, 0.15, 0.85, 8),
       crosswalk: box(1.4, 0.022, 5.3), drain: box(1.3, 0.025, 0.28),
       barrier: box(2.4, 1.15, 0.65), cone: new THREE.ConeGeometry(0.22, 0.65, 12),
-      puddle: new THREE.CircleGeometry(1, 24), manhole: new THREE.CircleGeometry(0.48, 24), manholeRing: new THREE.TorusGeometry(0.46, 0.045, 6, 28), patch: new THREE.CircleGeometry(1, 18), lampBeam: new THREE.ConeGeometry(1.05, 7.6, 12, 1, true),
+      puddle: new THREE.CircleGeometry(1, 24), manhole: new THREE.CircleGeometry(0.48, 24), manholeRing: new THREE.TorusGeometry(0.46, 0.045, 6, 28), patch: new THREE.CircleGeometry(1, 18), roadStud: box(0.22, 0.045, 0.13), lampBeam: new THREE.ConeGeometry(1.05, 7.6, 12, 1, true),
       neonTrim: box(0.095, 1, 0.055), shopGlass: box(1, 1, 0.08), shopFrame: box(0.09, 1, 0.13), shopAwning: box(1, 0.15, 0.72), balconySlab: box(2.6, 0.13, 0.62), balconyRail: box(2.55, 0.08, 0.08), vendingMachine: box(0.92, 1.82, 0.72), vendingScreen: box(0.56, 1.06, 0.045), billboard: box(1, 1, 0.18), trackKerb: box(1.7, 0.14, 0.55),
       trafficPole: new THREE.CylinderGeometry(0.07, 0.09, 4.7, 8), trafficBox: box(0.46, 1.05, 0.38),
       carBody: box(1.75, 0.62, 3.8), carCabin: box(1.48, 0.72, 1.75), tire: new THREE.CylinderGeometry(0.38, 0.38, 0.28, 20),
@@ -870,6 +871,29 @@ export class WorldStreamer {
     }
     const crackGeometry = new THREE.BufferGeometry().setFromPoints(crackPoints);
     const cracks = new THREE.LineSegments(crackGeometry, this.materials.roadCrack); cracks.name = 'asphalt-micro-cracks'; group.add(cracks);
+
+    // Low-profile retroreflective cat's-eyes on the outer lane edges, with the junction kept clear.
+    const roadScale = this.city === 'port' ? 1.34 : this.city === 'la' ? 1.5 : this.city === 'paris' ? 1.16 : 1.0;
+    const roadEdge = 11 * roadScale - 0.82;
+    const studPositions = [];
+    for (let along = -48; along <= 48; along += 12) {
+      if (Math.abs(along) < 18) continue;
+      for (const side of [-1, 1]) {
+        studPositions.push([along, roadEdge * side, 0]);
+        studPositions.push([roadEdge * side, along, Math.PI / 2]);
+      }
+    }
+    const studs = new THREE.InstancedMesh(this.geos.roadStud, this.materials.roadReflector, studPositions.length);
+    studs.name = 'raised-road-reflectors';
+    studPositions.forEach(([x, z, yaw], index) => {
+      dummy.position.set(x, 0.045, z);
+      dummy.rotation.set(0, yaw, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      studs.setMatrixAt(index, dummy.matrix);
+    });
+    studs.instanceMatrix.needsUpdate = true;
+    group.add(studs);
   }
 
   addAlpineRoad(chunk) {
@@ -2596,6 +2620,7 @@ export class WorldStreamer {
     this.materials.volumetric.opacity = this.profile.name === 'ÉCONOMIE' ? 0 : 0.018 + nightFactor * 0.048;
     this.materials.volumetricSoft.opacity = this.profile.name === 'ÉCONOMIE' ? 0 : 0.006 + nightFactor * 0.018;
     this.materials.windowLit.emissiveIntensity = 0.045 + nightFactor * 0.92;
+    this.materials.roadReflector.emissiveIntensity = 0.10 + nightFactor * 0.48;
     this.materials.cityNeon.emissiveIntensity = (this.profile.name === 'ÉCONOMIE' ? 1.05 : 2.15) * nightFactor;
     this.materials.puddle.opacity = weather === 'rain' ? 0.68 : 0.0;
     this.rain.material.opacity = weather === 'rain' ? 0.36 : 0.0;

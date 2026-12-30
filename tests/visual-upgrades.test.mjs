@@ -268,3 +268,12 @@ test('la correction colorimétrique nocturne possède une identité lumineuse po
   const renderer = await read('src/core/Renderer.js');
   for(const city of ['tokyo','paris','la','port','london','seoul','dubai','neo']) assert.ok(renderer.includes(city+': new THREE.Vector3('),city);
 });
+
+
+test('les chaussées urbaines reçoivent des plots rétroréfléchissants visibles de nuit', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes("roadStud: box(0.22, 0.045, 0.13)"));
+  assert.ok(world.includes("studs.name = 'raised-road-reflectors'"));
+  assert.ok(world.includes('this.materials.roadReflector.emissiveIntensity = 0.10 + nightFactor * 0.48'));
+  assert.ok(world.includes("roadReflector: new THREE.MeshStandardMaterial"));
+});

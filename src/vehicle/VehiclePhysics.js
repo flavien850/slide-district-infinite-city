@@ -115,6 +115,9 @@ export function createVehicleState(spec = {}) {
     wheelSlipRatio: [0, 0, 0, 0],
     wheelSlipAngle: [0, 0, 0, 0],
     wheelLoad: [0, 0, 0, 0],
+    wheelDriveTorque: [0, 0, 0, 0],
+    wheelAbsFactor: [1, 1, 1, 1],
+    steeringCommand: 0,
     wheelFx: [0, 0, 0, 0],
     wheelFy: [0, 0, 0, 0],
     wheelCompression: [0.11, 0.11, 0.11, 0.11],
@@ -157,9 +160,15 @@ export function stepVehiclePhysics(s, input, dt, surface = {}) {
   let lateral = s.vx * rightX + s.vz * rightZ;
   const speed = Math.hypot(forward, lateral);
   const maxSteer = s.steeringMax * (1 - 0.48 * clamp(speed / 75, 0, 1));
-  const steerAngle = maxSteer * steering + (s.alignmentOffset ?? 0);
-  s.wheelSteer[0] = steerAngle;
-  s.wheelSteer[1] = steerAngle;
+  // Keyboard steering is rate-limited too: a real steering rack cannot jump to full lock in one frame.
+  s.steeringCommand = lerp(s.steeringCommand ?? 0, steering, 1 - Math.exp(-h * 10));
+  const steerAngle = maxSteer * s.steeringCommand + (s.alignmentOffset ?? 0);
+  const wheelbase = Math.max(1.5, Math.abs(s.wheelbase));
+  const halfTrack = Math.max(0.5, Math.abs(s.track)) * 0.5;
+  const steerTangent = Math.tan(steerAngle);
+  // Ackermann geometry: the inside front wheel follows a tighter radius than the outside wheel.
+  s.wheelSteer[0] = Math.atan2(wheelbase * steerTangent, wheelbase + halfTrack * steerTangent);
+  s.wheelSteer[1] = Math.atan2(wheelbase * steerTangent, wheelbase - halfTrack * steerTangent);
   s.wheelSteer[2] = 0;
   s.wheelSteer[3] = 0;
 
@@ -167,16 +176,17 @@ export function stepVehiclePhysics(s, input, dt, surface = {}) {
   const staticLoad = s.mass * G / 4;
   const longTransfer = clamp(s.lastLongAccel * s.mass * s.cgHeight / s.wheelbase, -s.mass * G * 0.20, s.mass * G * 0.20);
   const latTransfer = clamp(s.lastLatAccel * s.mass * s.cgHeight / s.track, -s.mass * G * 0.18, s.mass * G * 0.18);
+  // Positive lateral acceleration loads the outside (left) tyres in this coordinate system.
   const normalLoads = [
-    staticLoad - longTransfer * 0.5 - latTransfer * 0.5,
     staticLoad - longTransfer * 0.5 + latTransfer * 0.5,
-    staticLoad + longTransfer * 0.5 - latTransfer * 0.5,
+    staticLoad - longTransfer * 0.5 - latTransfer * 0.5,
     staticLoad + longTransfer * 0.5 + latTransfer * 0.5,
+    staticLoad + longTransfer * 0.5 - latTransfer * 0.5,
   ];
   for (let i = 0; i < 4; i++) s.wheelLoad[i] = Math.max(180, normalLoads[i] * (0.88 + 0.12 * (s.suspensionHealth?.[i] ?? 1)));
 
-  const drivenRear = s.drive === 'RWD' ? [2, 3] : s.drive === 'FWD' ? [0, 1] : [0, 1, 2, 3];
-  const drivenWheelOmega = drivenRear.reduce((n, i) => n + Math.abs(s.wheelOmega[i]), 0) / drivenRear.length;
+  const drivenWheels = s.drive === 'RWD' ? [2, 3] : s.drive === 'FWD' ? [0, 1] : [0, 1, 2, 3];
+  const drivenWheelOmega = drivenWheels.reduce((n, i) => n + Math.abs(s.wheelOmega[i]), 0) / drivenWheels.length;
   const reverseEngaged = reverse > 0.05 && throttle < 0.05;
   s.reverseActive = reverseEngaged;
   const forwardGearRatio = s.gears[clamp(s.gear - 1, 0, s.gears.length - 1)];
@@ -201,14 +211,28 @@ export function stepVehiclePhysics(s, input, dt, surface = {}) {
   const engineTorque = torqueCurve(s.rpm, s.maxTorque) * engineLoad * (s.engineHealth ?? 1) * clutchEfficiency;
   const driveDirection = reverseEngaged ? -1 : 1;
   const driveTorqueTotal = driveDirection * engineTorque * ratio * 0.86 * clamp(1 - kmh / 285, 0.48, 1);
-  const perDrivenWheel = driveTorqueTotal / drivenRear.length;
+  // A rear-biased AWD split plus a speed-sensitive limited-slip differential rewards the wheel with grip.
+  const drivenAxles = s.drive === 'RWD'
+    ? [{ wheels: [2, 3], share: 1 }]
+    : s.drive === 'FWD'
+      ? [{ wheels: [0, 1], share: 1 }]
+      : [{ wheels: [0, 1], share: 0.45 }, { wheels: [2, 3], share: 0.55 }];
+  const driveTorqueByWheel = [0, 0, 0, 0];
+  const diffLock = clamp(s.differentialLock ?? 0.65, 0, 1);
+  for (const axle of drivenAxles) {
+    const [left, right] = axle.wheels;
+    const axleTorque = driveTorqueTotal * axle.share;
+    const wheelSpeedDifference = Math.abs(s.wheelOmega[right]) - Math.abs(s.wheelOmega[left]);
+    const torqueBias = clamp(wheelSpeedDifference * 0.012, -0.22, 0.22) * diffLock;
+    driveTorqueByWheel[left] = axleTorque * clamp(0.5 + torqueBias, 0.28, 0.72);
+    driveTorqueByWheel[right] = axleTorque - driveTorqueByWheel[left];
+  }
 
   let sumFx = 0, sumFy = 0, yawMoment = 0;
   const wheelForces = [];
   const wheelPositions = getWheelContactLayout(s);
   for (let i = 0; i < 4; i++) {
     const p = wheelPositions[i];
-    const driven = drivenRear.includes(i);
     const vRight0 = lateral + s.yawRate * p.z;
     const vForward0 = forward - s.yawRate * p.x;
     const steer = s.wheelSteer[i];
@@ -226,16 +250,25 @@ export function stepVehiclePhysics(s, input, dt, surface = {}) {
     const tempGrip = 0.84 + 0.16 * Math.exp(-Math.pow((s.tyreTemperature[i] - 82) / 58, 2));
     const wearGrip = 1 - s.tyreWear[i] * 0.18;
     const handbrakeFactor = i >= 2 ? 1 - handbrake * 0.84 : 1;
-    const mu = Math.max(0.35, muBase * tempGrip * wearGrip * handbrakeFactor);
+    // Tyres are load-sensitive: adding vertical load gives diminishing returns in peak grip.
+    const nominalLoad = Math.max(1, s.mass * G * 0.25);
+    const loadSensitivity = Math.pow(clamp(load / nominalLoad, 0.35, 1.85), -0.075);
+    const mu = Math.max(0.35, muBase * tempGrip * wearGrip * handbrakeFactor * loadSensitivity);
     let fx = tyreCurve(slipRatio, 10.8, 1.58, 0.68) * mu * load;
     let fy = -tyreCurve(slipAngle, 7.6, 1.34, 0.86) * mu * load;
 
-    // A handbrake can briefly lock the rear axle, while ABS prevents full front lock.
+    // ABS reduces service-brake torque as a wheel approaches lock; the handbrake stays mechanical.
+    const brakingSlip = clamp((Math.abs(vLong) - Math.abs(circumferential)) / Math.max(Math.abs(vLong), 3.5), 0, 1);
+    const absFactor = brake > 0.05 ? clamp(1 - Math.max(0, brakingSlip - 0.13) * 3.0, 0.16, 1) : 1;
+    s.wheelAbsFactor[i] = absFactor;
     const brakeBias = i < 2 ? 0.62 : 0.38;
-    const brakeT = brake * s.brakeTorque * (s.brakeHealth ?? 1) * brakeBias + (i >= 2 ? handbrake * s.brakeTorque * 1.65 : 0);
+    const serviceBrakeTorque = brake * s.brakeTorque * (s.brakeHealth ?? 1) * brakeBias * absFactor;
+    const handbrakeTorque = i >= 2 ? handbrake * s.brakeTorque * 1.65 : 0;
+    const brakeT = serviceBrakeTorque + handbrakeTorque;
     const brakeSign = Math.abs(omega) < 0.7 && Math.abs(vLong) < 0.9 ? 0 : Math.sign(omega || vLong);
     const brakeTorque = brakeT * brakeSign;
-    const driveTorque = driven ? perDrivenWheel : 0;
+    const driveTorque = driveTorqueByWheel[i];
+    s.wheelDriveTorque[i] = driveTorque;
     const rollingTorque = Math.sign(omega || vLong) * s.rollingResistance * load * s.wheelRadius;
     const omegaAccel = (driveTorque - fx * s.wheelRadius - brakeTorque - rollingTorque) / s.wheelInertia;
     s.wheelOmega[i] = clamp(omega + omegaAccel * h, -160, 310);

@@ -109,3 +109,46 @@ test('la marche arrière reste engagée à vitesse supérieure au seuil tant que
   assert.ok(s.reverseActive);
   assert.ok(s.forwardSpeed < -0.95, 'la voiture doit réellement accélérer en marche arrière');
 });
+
+
+test('la géométrie Ackermann braque davantage la roue intérieure', () => {
+  const s = createVehicleState({ wheelbase: 2.64, track: 1.68 });
+  const dt = 1 / 120;
+  for (let i = 0; i < 48; i++) stepVehiclePhysics(s, { steer: 0.75 }, dt, {});
+  assert.ok(s.wheelSteer[1] > s.wheelSteer[0], 'la roue avant droite est intérieure sur un braquage positif');
+  assert.ok(s.wheelSteer[0] > 0 && s.wheelSteer[1] > 0);
+});
+
+test('le transfert latéral charge les pneus extérieurs au virage', () => {
+  const s = createVehicleState();
+  s.lastLatAccel = 3.2;
+  stepVehiclePhysics(s, { steer: 0 }, 1 / 120, {});
+  const leftLoad = s.wheelLoad[0] + s.wheelLoad[2];
+  const rightLoad = s.wheelLoad[1] + s.wheelLoad[3];
+  assert.ok(leftLoad > rightLoad, 'accélération latérale positive : transfert vers le côté gauche extérieur');
+});
+
+test('le différentiel autobloquant envoie davantage de couple à la roue qui tourne moins vite', () => {
+  const s = createVehicleState({ drive: 'RWD', differentialLock: 0.9 });
+  s.wheelOmega[2] = 8;
+  s.wheelOmega[3] = 30;
+  stepVehiclePhysics(s, { throttle: 0.8 }, 1 / 120, {});
+  assert.ok(s.wheelDriveTorque[2] > s.wheelDriveTorque[3]);
+});
+
+test('un différentiel ouvert conserve un partage de couple symétrique', () => {
+  const s = createVehicleState({ drive: 'RWD', differentialLock: 0 });
+  s.wheelOmega[2] = 8;
+  s.wheelOmega[3] = 30;
+  stepVehiclePhysics(s, { throttle: 0.8 }, 1 / 120, {});
+  assert.ok(Math.abs(s.wheelDriveTorque[2] - s.wheelDriveTorque[3]) < 1e-8);
+});
+
+test('l’ABS module le freinage quand une roue est proche du blocage', () => {
+  const s = createVehicleState();
+  s.vz = 18;
+  s.wheelOmega = [0, 0, 0, 0];
+  stepVehiclePhysics(s, { brake: 1 }, 1 / 120, {});
+  assert.ok(s.wheelAbsFactor[0] < 0.6);
+  assert.ok(s.wheelAbsFactor.every((value) => value >= 0.16 && value <= 1));
+});

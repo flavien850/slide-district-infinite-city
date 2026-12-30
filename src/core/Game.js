@@ -503,20 +503,6 @@ export class Game {
     return reward;
   }
 
-
-    const controls=[
-      {panel:'doors',id:'garage-doors-toggle',clips:['door-open','door-close'],open:'OUVRIR PORTES',close:'FERMER PORTES'},
-      {panel:'bonnet',id:'garage-bonnet-toggle',clips:['bonnet-open','bonnet-close'],open:'OUVRIR CAPOT',close:'FERMER CAPOT'},
-      {panel:'boot',id:'garage-boot-toggle',clips:['boot-open','boot-close'],open:'OUVRIR COFFRE',close:'FERMER COFFRE'},
-    ];
-    for(const item of controls){
-      const button=$(item.id);
-      if(!button)continue;
-      button.disabled=!item.clips.every((clip)=>this.car?.animationClips?.has(clip));
-      button.textContent=this.car?.panelState?.[item.panel]?item.close:item.open;
-    }
-  }
-
   toggleGaragePanel(panel) {
     const open=!Boolean(this.car?.panelState?.[panel]);
     if(!this.car?.setPanelOpen(panel,open)){

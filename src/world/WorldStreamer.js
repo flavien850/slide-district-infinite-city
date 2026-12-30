@@ -110,7 +110,7 @@ export function getTrackWorldScale(trackOrId) {
   return scale;
 }
 
-const CITY = {const CITY = {
+const CITY = {
   tokyo: { label: 'TOKYO · SHINJUKU', height: [24, 76], mats: [0x273440, 0x3e4a55, 0x5b4b42, 0x344653], neon: 0x20d8ef, style: 'glass', tree: 0x315e4d },
   paris: { label: 'PARIS · RIVE DROITE', height: [14, 42], mats: [0xc1ab8c, 0x9d8c78, 0xd0c1a8, 0x7d7770], neon: 0xf0b875, style: 'stone', tree: 0x476947 },
   la: { label: 'LOS ANGELES · DOWNTOWN', height: [12, 38], mats: [0x9b8068, 0x8c9498, 0xb5a58b, 0x565e66], neon: 0xff8a55, style: 'concrete', tree: 0x4c754b },
@@ -151,7 +151,7 @@ function makeCircuitGrassTexture() {
   return texture;
 }
 
-export class WorldStreamer {export class WorldStreamer {
+export class WorldStreamer {
   constructor(scene, { city = 'tokyo', mode = 'free', track = 'tokyo-expressway', quality, weather = 'dry', diagnostics = loadDiagnostics, urbanEnvironment = false } = {}) {
     this.scene = scene;
     this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.track = track; this.profile = quality; this.weather = weather;
@@ -638,7 +638,7 @@ export class WorldStreamer {export class WorldStreamer {
     return false;
   }
 
-  async loadConstructionAsset() {  async loadConstructionAsset() {
+  async loadConstructionAsset() {
     const candidates = [
       { url: `${import.meta.env.BASE_URL}assets/models/construction-kit.glb`, id: 'construction-kit-local', label: 'Kit de chantier local', timeoutMs: 6500 },
     ];
@@ -2839,7 +2839,7 @@ export class WorldStreamer {export class WorldStreamer {
     }
   }
 
-  addCircuitNightDetails(points,halfWidth){  addCircuitNightDetails(points,halfWidth){
+  addCircuitNightDetails(points,halfWidth){
     const group=this.trackGroup;
     if(!group)return;
     if(['alps','forest','desert'].includes(this.city)){

@@ -417,7 +417,9 @@ test('Le Mans charge 2 442 points de géométrie valides et une échelle physiqu
   const pointEnd = world.indexOf('\n    ]', pointStart);
   assert.ok(start >= 0 && pointStart > start && pointEnd > pointStart, 'définition de points trouvée');
   const pointSource = world.slice(pointStart + 'points: ['.length, pointEnd);
-  const points = JSON.parse('[' + pointSource.trim().replace(/,\\s*$/, '') + ']');
+  const trimmedPointSource = pointSource.trim();
+  const jsonPointSource = trimmedPointSource.endsWith(',') ? trimmedPointSource.slice(0, -1) : trimmedPointSource;
+  const points = JSON.parse('[' + jsonPointSource + ']');
   assert.equal(points.length, 2442, 'tous les sommets de la ligne mesurée sont présents');
   for (let index = 0; index < points.length; index++) {
     const point = points[index];

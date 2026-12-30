@@ -57,7 +57,7 @@ export class Game {
     this.config={power:1,grip:1,diff:.65,susp:.5,brakes:1,weight:0};this.toastTimer=0;this.lastCollision=0;
     this.damageState=createDamageState();this.lastDamageSequence=0;
     this.cameraTarget=new THREE.Vector3();this.cameraLook=new THREE.Vector3();this.cameraVelocity=new THREE.Vector3();
-    this.menuTabIndex=1;this.eventHandlers=[];this.touchControls=new Set();this.loadingStart=false;
+    this.menuTabIndex=0;this.eventHandlers=[];this.touchControls=new Set();this.loadingStart=false;
   }
 
   async boot() {
@@ -164,7 +164,7 @@ export class Game {
     if($('mode-select'))$('mode-select').value=this.profile.selectedMode??'freestyle';
     if($('track-select'))$('track-select').value=this.profile.selectedTrack??'shinjuku-real';
     if($('city-select'))$('city-select').value=FREE_CITIES.has(this.profile.selectedCity)?this.profile.selectedCity:'tokyo';
-    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.setMenuTab('cars');
+    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.setMenuTab('race');
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>{
       const action=()=>this.setMenuTab(button.dataset.menuTab);button.addEventListener('click',action);
       this.eventHandlers.push(()=>button.removeEventListener('click',action));
@@ -267,7 +267,7 @@ export class Game {
     const active=valid.includes(name)?name:'cars';
     const categoryIndex=categories.indexOf(active);
     if(categoryIndex>=0)this.menuTabIndex=categoryIndex;
-    const visiblePanel=active==='cars'?null:active;
+    const visiblePanel=active;
     document.querySelectorAll('[data-menu-panel]').forEach((panel)=>panel.classList.toggle('hidden',panel.dataset.menuPanel!==visiblePanel));
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>button.classList.toggle('is-active',button.dataset.menuTab===active));
 

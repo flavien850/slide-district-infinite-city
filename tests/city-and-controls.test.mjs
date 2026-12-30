@@ -439,3 +439,26 @@ test('Le Mans charge 2 442 points de géométrie valides et une échelle physiqu
   assert.ok(Number.isFinite(scale) && scale > .5 && scale < 1.5, 'échelle de circuit calculable');
   assert.ok(Math.abs(curve.getLength() * scale - 13625.7) < .02, 'longueur du tour normalisée');
 });
+
+test('le menu de session est le point d’entrée et chaque onglet possède un panneau dédié', async () => {
+  const html = await read('index.html');
+  const game = await read('src/core/Game.js');
+  const styles = await read('src/ui/style.css');
+  assert.match(html, /class="menu-nav-btn is-active" data-menu-tab="race"/);
+  assert.ok(game.includes("this.setMenuTab('race')"));
+  assert.ok(game.includes('const visiblePanel=active;'));
+  for (const tab of ['race','cars','tuning','paint','fast-race']) {
+    assert.ok(html.includes('data-menu-panel="' + tab + '"'),tab);
+  }
+  assert.ok(styles.includes('#main-menu .menu-card.menu-panel'));
+  assert.ok(styles.includes('#garage .garage-layout'));
+  assert.ok(styles.includes('#pause .dialog-card'));
+});
+
+test('le compteur de vitesse est séparé de la mini-carte dans le HUD', async () => {
+  const styles = await read('src/ui/style.css');
+  assert.ok(styles.includes('#hud .speed-card'));
+  assert.ok(styles.includes('bottom:20px'));
+  assert.ok(styles.includes('#hud .minimap'));
+  assert.ok(styles.includes('top:78px'));
+});

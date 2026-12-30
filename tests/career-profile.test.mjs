@@ -55,6 +55,15 @@ test('la décomposition des crédits est déterministe et plafonnée',()=>{
   assert.equal(result.total,result.score+result.combo+result.sectors+result.drift+result.time+result.mode+result.completion);
 });
 
+test('Drift Arena reste enregistré dans le profil et dispose d’une récompense dédiée',()=>{
+  const profile=normalizeCareerProfile({selectedMode:'drift'});
+  assert.equal(profile.selectedMode,'drift');
+  const drift=calculateSessionRewardBreakdown({score:12000,combo:5,mode:'drift',driftSeconds:50});
+  const practice=calculateSessionRewardBreakdown({score:12000,combo:5,mode:'freestyle',driftSeconds:50});
+  assert.equal(drift.mode,300);
+  assert.ok(drift.total>practice.total);
+});
+
 test('le profil conserve les packs de pièces, la stance et la finition des jantes',()=>{
   const data=new Map();
   const storage={getItem:(key)=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};

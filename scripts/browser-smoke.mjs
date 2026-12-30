@@ -82,9 +82,8 @@ async function returnToRaceMenu() {
   await page.locator('#pause-open').click({ timeout: 15000 });
   await page.waitForFunction(() => !document.querySelector('#pause')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('#back-menu').click();
-  await page.waitForFunction(() => !document.querySelector('#main-menu')?.classList.contains('hidden'), null, { timeout: 5000 });
-  await page.locator('[data-menu-tab="race"]').click();
-  await page.waitForFunction(() => !document.querySelector('#menu-session-panel')?.classList.contains('hidden'), null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector('#main-menu')?.classList.contains('hidden')
+    && !document.querySelector('#menu-session-panel')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
   report.journeys.push({ name: 'Retour au menu et panneau Race', status: 'passed', observed: 'La session est arrêtée, le HUD est masqué et le panneau Race redevient accessible.' });
 }
@@ -451,6 +450,30 @@ try {
   }
   report.journeys.push({ name: 'Campagne · Paris Ring', status: 'passed', observed: 'Circuit procédural chargé avec '+circuit.checkpoints+' portiques de secteur.' });
   await screenshot('campaign-track', 42);
+
+  await returnToRaceMenu();
+  await page.locator('#mode-select').selectOption('drift');
+  await page.locator('#track-select').selectOption('ebisu-east');
+  await clickStartGame();
+  await page.waitForFunction(() => {
+    const game=window.slideDistrict;
+    return game?.started && game.mode==='drift' && game.track==='ebisu-east'
+      && game.world?.mode==='circuit' && game.world?.ready
+      && (game.world?.trackCheckpoints?.length??0)>=5;
+  },null,{timeout:30000});
+  const driftArena=await page.evaluate(()=>({
+    started:window.slideDistrict.started,
+    mode:window.slideDistrict.mode,
+    track:window.slideDistrict.track,
+    worldMode:window.slideDistrict.world.mode,
+    checkpoints:window.slideDistrict.world.trackCheckpoints.length
+  }));
+  report.driftArena=safeJSON(driftArena);
+  if(!driftArena.started||driftArena.mode!=='drift'||driftArena.track!=='ebisu-east'||driftArena.worldMode!=='circuit'||driftArena.checkpoints<5){
+    throw new Error('Drift Arena incomplet : '+JSON.stringify(driftArena));
+  }
+  report.journeys.push({name:'Drift Arena · Ebisu East',status:'passed',observed:'Parcours technique chargé avec '+driftArena.checkpoints+' portiques visuels.'});
+  await screenshot('drift-arena',42);
 
   await returnToRaceMenu();
   await page.locator('#mode-select').selectOption('openworld');

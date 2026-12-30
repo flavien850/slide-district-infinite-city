@@ -277,11 +277,11 @@ export class Game {
     const selector=$('track-select');
     const citySelector=$('city-select');
     const selectedCity=FREE_CITIES.has(citySelector?.value)?citySelector.value:'tokyo';
-    const circuitMode=mode==='campaign'||mode==='race';
+    const circuitMode=mode==='campaign'||mode==='race'||mode==='drift';
     if(selector){
       selector.disabled=mode==='openworld'||mode==='highway';
       const real=selector.querySelector('option[value="shinjuku-real"]');if(real)real.disabled=circuitMode;
-      if(circuitMode&&track==='shinjuku-real')selector.value='tokyo-expressway';
+      if(circuitMode&&track==='shinjuku-real')selector.value=mode==='drift'?'ebisu-east':'tokyo-expressway';
     }
     if(citySelector)citySelector.disabled=mode!=='openworld';
     this.selectedCity=selectedCity;
@@ -290,6 +290,7 @@ export class Game {
     const desc={
       freestyle:'PRACTICE TRACK · Travaille les transferts de masse, l’angle et la précision de tes trajectoires.',
       campaign:'COMBO TRIAL · Enchaîne les secteurs, garde le multiplicateur actif et vise le meilleur score.',
+      drift:'DRIFT ARENA · Parcs techniques, grandes épingles, transitions et score de glisse.',
       race:'TIME CHALLENGE · Trois tours chronométrés, six secteurs et un record à battre.',
       openworld:'FREE ROAM · Explore '+cityLabel+', ses rues éclairées, ses repères et son trafic.',
       highway:'NIGHT HIGHWAY · Rejoins l’autoroute nocturne, dépasse le trafic et maîtrise les grandes courbes.',
@@ -301,12 +302,12 @@ export class Game {
       button.setAttribute('aria-pressed',String(active));
     });
     if($('track-description')){
-      $('track-description').textContent=mode==='openworld'?cityLabel+' · FREE ZONE':mode==='highway'?'TOKYO · EXPRESSWAY':track==='shinjuku-real'?'SHINJUKU · TOKYO — DONNÉES URBAINES RÉELLES':(TRACKS[selector?.value??track]?.label??'Circuit de drift');
+      $('track-description').textContent=mode==='openworld'?cityLabel+' · FREE ZONE':mode==='highway'?'TOKYO · EXPRESSWAY':mode==='drift'?'DRIFT PARK · '+(TRACKS[selector?.value??track]?.label??'EBISU EAST'):track==='shinjuku-real'?'SHINJUKU · TOKYO — DONNÉES URBAINES RÉELLES':(TRACKS[selector?.value??track]?.label??'Circuit de drift');
     }
     if($('track-subdescription')){
-      $('track-subdescription').textContent=mode==='openworld'?'Quartier urbain stylisé, circulation, mobilier et monuments dédiés.':mode==='highway'?'Autoroute nocturne, trafic roulant et dépassements à haute vitesse.':'Trajectoires, vibreurs et secteurs de drift.';
+      $('track-subdescription').textContent=mode==='openworld'?'Quartier urbain stylisé, circulation, mobilier et monuments dédiés.':mode==='highway'?'Autoroute nocturne, trafic roulant et dépassements à haute vitesse.':mode==='drift'?'Parcours techniques, transitions, vibreurs et score de drift.':'Trajectoires, vibreurs et secteurs de drift.';
     }
-    if($('start-game'))$('start-game').innerHTML=(mode==='openworld'?'ENTER '+cityLabel.split(' · ')[0]+' FREE ROAM':mode==='highway'?'ENTER NIGHT HIGHWAY':mode==='campaign'?'START COMBO TRIAL':mode==='race'?'START TIME CHALLENGE':'START PRACTICE TRACK')+' <span>→</span>';
+    if($('start-game'))$('start-game').innerHTML=(mode==='openworld'?'ENTER '+cityLabel.split(' · ')[0]+' FREE ROAM':mode==='highway'?'ENTER NIGHT HIGHWAY':mode==='drift'?'ENTER DRIFT ARENA':mode==='campaign'?'START COMBO TRIAL':mode==='race'?'START TIME CHALLENGE':'START PRACTICE TRACK')+' <span>→</span>';
     this.profile.selectedMode=mode;
     this.profile.selectedTrack=selector?.value??track;
     this.profile.selectedCity=selectedCity;
@@ -400,7 +401,7 @@ export class Game {
       const mode=$('mode-select').value;
       let selectedTrack=$('track-select')?.value??'shinjuku-real';
       const selectedCity=FREE_CITIES.has($('city-select')?.value)?$('city-select').value:'tokyo';
-      if((mode==='campaign'||mode==='race')&&selectedTrack==='shinjuku-real')selectedTrack='tokyo-expressway';
+      if(selectedTrack==='shinjuku-real'&&(mode==='campaign'||mode==='race'||mode==='drift'))selectedTrack=mode==='drift'?'ebisu-east':'tokyo-expressway';
       const carId=$('car-select').value;
       const quality=$('quality-select').value;
       const weather=$('weather-select').value;

@@ -30,7 +30,7 @@ test('le menu expose des modes et des circuits réellement reliés au moteur', a
   const game = await read('src/core/Game.js');
   const html = await read('index.html');
   const world = await read('src/world/WorldStreamer.js');
-  for (const mode of ['freestyle','campaign','race','openworld','highway']) assert.ok(html.includes('value="'+mode+'"'),mode);
+  for (const mode of ['freestyle','campaign','race','drift','openworld','highway']) assert.ok(html.includes('value="'+mode+'"'),mode);
   for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','miami-bayside-gp','yokohama-night-dock','alpine-touge','forest-park','desert-park','coastal-ring','port-drift','airport-loop','mountain-pass','ebisu-east','hakone-touge','akina-pass','osaka-docklands','nevada-desert','red-rock-canyon','alpine-sprint','fuji-touge-xl','harbor-grand-prix','forest-endurance','tsukuba-circuit','fuji-speedway','monaco-street-circuit','spa-francorchamps','neo-tokyo-flyover','dragon-coast','volcano-ridge']) assert.ok(html.includes('value="'+track+'"'),track);
   for (const city of ['tokyo','paris','la','port','london','seoul','dubai','neo']) assert.ok(html.includes('<option value="'+city+'">'),city);
   assert.ok(game.includes('prepareSessionWorld(mode,selectedTrack,selectedCity)'));
@@ -45,7 +45,7 @@ test('la Free Zone possède huit environnements sélectionnables et des monument
   const facades = await read('src/world/CityFacadeMaterial.js');
   for (const token of ['london-westminster-clock-tower','seoul-gangnam-elevated-metro','dubai-marina-signature-spire','neo-tokyo-neon-portal']) assert.ok(world.includes(token),token);
   for (const city of ['london','seoul','dubai','neo']) assert.ok(facades.includes(city),city);
-  assert.ok(html.includes('30 CIRCUITS · 5 MODES · 8 VILLES'));
+  assert.ok(html.includes('30 CIRCUITS · 6 MODES · 8 VILLES'));
   assert.ok(world.includes("'tsukuba-circuit'"));
   assert.ok(world.includes("'volcano-ridge'"));
 });
@@ -287,7 +287,7 @@ test('les quatre nouveaux circuits offrent des parcours longs et distincts', asy
   for (const label of ['PACIFIC COAST · CLIFFSIDE RING','TOKYO PORT · CONTAINER YARD','AIRPORT LOOP · NIGHT RUNWAY','MOUNTAIN PASS · HAIRPIN DESCENT']) {
     assert.ok(world.includes(label),label);
   }
-  assert.ok(html.includes('30 CIRCUITS · 5 MODES · 8 VILLES'));
+  assert.ok(html.includes('30 CIRCUITS · 6 MODES · 8 VILLES'));
 });
 
 test('les circuits de drift et les nouveaux tracés sont tous sélectionnables', async () => {
@@ -300,7 +300,7 @@ test('les circuits de drift et les nouveaux tracés sont tous sélectionnables',
     assert.ok(html.includes('value="' + id + '"'),id);
     assert.ok(game.includes("TRACKS[selector?.value??track]?.label"),id);
   }
-  assert.ok(html.includes('30 CIRCUITS · 5 MODES · 8 VILLES'));
+  assert.ok(html.includes('30 CIRCUITS · 6 MODES · 8 VILLES'));
 });
 
 test('un circuit alpin utilise uniquement sa piste sélectionnée sans ajouter la route sinueuse générique ni une grille urbaine', async () => {
@@ -320,4 +320,17 @@ test('le garage pose directement les écouteurs sur les quatre onglets de person
     assert.ok(html.includes('data-garage-panel="' + id + '"'),id);
   }
   assert.ok(game.includes("panel.dataset.garagePanel===active"));
+});
+
+
+test('les circuits sont classés par discipline et Drift Arena expose ses parcs techniques', async () => {
+  const html = await read('index.html');
+  assert.ok(html.includes('DRIFT PARKS · TECHNICAL ARENAS'));
+  assert.ok(html.includes('TOUGE · MOUNTAIN ROADS'));
+  assert.ok(html.includes('COMPETITION · GRAND PRIX CIRCUITS'));
+  const selector=html.split('id="track-select"')[1]?.split('</select>')[0]??'';
+  const ids=[...selector.matchAll(/<option value="([^"]+)"/g)].map(match=>match[1]);
+  assert.equal(ids.length,30);
+  assert.equal(new Set(ids).size,30);
+  for(const id of ['ebisu-east','port-drift','tsukuba-circuit','osaka-docklands']) assert.ok(ids.includes(id),id);
 });

@@ -132,25 +132,31 @@
           <button type="button" class="mode-card" data-mode-pick="campaign" aria-pressed="false">
             <span class="mode-card-number">04</span><span class="mode-card-copy"><strong>COMBO TRIAL</strong><small>Enchaîne les drifts sans casser le combo</small></span><span class="mode-card-arrow">↗</span>
           </button>
+          <button type="button" class="mode-card" data-mode-pick="drift" aria-pressed="false">
+            <span class="mode-card-number">05</span><span class="mode-card-copy"><strong>DRIFT ARENA</strong><small>Parcs techniques, transitions et score de drift</small></span><span class="mode-card-arrow">↗</span>
+          </button>
           <button type="button" class="mode-card mode-card-wide" data-mode-pick="highway" aria-pressed="false">
-            <span class="mode-card-number">05</span><span class="mode-card-copy"><strong>NIGHT HIGHWAY</strong><small>Vitesse, trafic et dépassements</small></span><span class="mode-card-arrow">↗</span>
+            <span class="mode-card-number">06</span><span class="mode-card-copy"><strong>NIGHT HIGHWAY</strong><small>Vitesse, trafic et dépassements</small></span><span class="mode-card-arrow">↗</span>
           </button>
         </div>
         <label class="sr-only">Mode de jeu<select id="mode-select" aria-label="Mode de jeu">
-          <option value="freestyle" selected>Practice Track — entraînement libre</option><option value="campaign">Combo Trial — secteurs et combos</option><option value="race">Time Challenge — 3 tours chronométrés</option><option value="openworld">Free Roam — ville ouverte</option><option value="highway">Night Highway — autoroute et trafic dense</option>
+          <option value="freestyle" selected>Practice Track — entraînement libre</option><option value="campaign">Combo Trial — secteurs et combos</option><option value="race">Time Challenge — 3 tours chronométrés</option><option value="drift">Drift Arena — parcs techniques et score</option><option value="openworld">Free Roam — ville ouverte</option><option value="highway">Night Highway — autoroute et trafic dense</option>
         </select></label>
         <div class="menu-grid menu-track-grid">
           <label>TRACK / CIRCUIT<select id="track-select">
-            <optgroup label="URBAN NIGHT · CITY & PORT">
-              <option value="shinjuku-real">Shinjuku — Tokyo · données réelles</option><option value="tokyo-expressway">Tokyo Expressway · Wangan</option><option value="paris-ring">Paris Ring · Rive droite</option><option value="la-grand-prix">Los Angeles · Grand Prix</option><option value="miami-bayside-gp">Miami Bayside · Night Grand Prix</option><option value="yokohama-night-dock">Yokohama Night Dock · Sprint</option><option value="coastal-ring">Pacific Coast · Cliffside Ring</option><option value="port-drift">Tokyo Port · Container Yard</option><option value="airport-loop">Airport Loop · Night Runway</option><option value="ebisu-east">Ebisu East · Technical Drift Park</option><option value="osaka-docklands">Osaka Docklands · Container Circuit</option><option value="harbor-grand-prix">Yokohama Harbor · Grand Prix</option>
+            <optgroup label="DRIFT PARKS · TECHNICAL ARENAS">
+              <option value="ebisu-east">Ebisu East · Technical Drift Park</option><option value="port-drift">Tokyo Port · Container Drift Arena</option><option value="tsukuba-circuit">Tsukuba Circuit · Technical Drift</option><option value="osaka-docklands">Osaka Docklands · Container Drift Circuit</option>
             </optgroup>
-            <optgroup label="MOUNTAIN TOUGE · TWISTY ROADS">
+            <optgroup label="CITY & URBAN NIGHT · STREET CIRCUITS">
+              <option value="shinjuku-real">Shinjuku — Tokyo · données réelles</option><option value="tokyo-expressway">Tokyo Expressway · Wangan</option><option value="paris-ring">Paris Ring · Rive droite</option><option value="la-grand-prix">Los Angeles · Grand Prix</option><option value="miami-bayside-gp">Miami Bayside · Night Grand Prix</option><option value="yokohama-night-dock">Yokohama Night Dock · Sprint</option><option value="coastal-ring">Pacific Coast · Cliffside Ring</option><option value="airport-loop">Airport Loop · Night Runway</option><option value="harbor-grand-prix">Yokohama Harbor · Grand Prix</option>
+            </optgroup>
+            <optgroup label="TOUGE · MOUNTAIN ROADS">
               <option value="alpine-touge">Alpine Touge · Col de montagne</option><option value="forest-park">Forest Park · Mountain Sprint</option><option value="desert-park">Desert Park · Sunset Loop</option><option value="mountain-pass">Mountain Pass · Hairpin Descent</option><option value="hakone-touge">Hakone Touge · Mountain Drift</option><option value="akina-pass">Akina Pass · Five Hairpins</option><option value="nevada-desert">Nevada Desert · High Speed Loop</option><option value="red-rock-canyon">Red Rock Canyon · Desert Run</option><option value="alpine-sprint">Alpine Sprint · Valley Circuit</option><option value="fuji-touge-xl">Fuji Touge XL · Mountain Descent</option><option value="forest-endurance">Forest Ridge · Endurance Loop</option>
             </optgroup>
-            <optgroup label="REAL TRACKS · INSPIRED LAYOUTS">
-              <option value="tsukuba-circuit">Tsukuba Circuit · Japon · tracé réel inspiré</option><option value="fuji-speedway">Fuji Speedway · Japon · tracé réel inspiré</option><option value="monaco-street-circuit">Monaco · Circuit urbain · tracé réel inspiré</option><option value="spa-francorchamps">Spa-Francorchamps · Belgique · tracé réel inspiré</option>
+            <optgroup label="COMPETITION · GRAND PRIX CIRCUITS">
+              <option value="fuji-speedway">Fuji Speedway · Japon · tracé réel inspiré</option><option value="monaco-street-circuit">Monaco · Circuit urbain · tracé réel inspiré</option><option value="spa-francorchamps">Spa-Francorchamps · Belgique · tracé réel inspiré</option>
             </optgroup>
-            <optgroup label="FICTIONAL WORLDS · SLIDE DISTRICT">
+            <optgroup label="SLIDE DISTRICT · ORIGINAL WORLDS">
               <option value="neo-tokyo-flyover">Neo Tokyo · Skyline Flyover · imaginaire</option><option value="dragon-coast">Dragon Coast · Cliffside Run · imaginaire</option><option value="volcano-ridge">Volcano Ridge · Lava Loop · imaginaire</option>
             </optgroup>
           </select></label>
@@ -167,7 +173,7 @@
         </div>
         <div class="menu-track-info"><span class="track-signal"></span><div><b id="track-description">SHINJUKU · TOKYO — DONNÉES URBAINES RÉELLES</b><small id="track-subdescription">Trajectoires, vibreurs et secteurs de drift.</small></div></div>
         <button id="start-game" class="primary">DÉMARRER LA SESSION <span>→</span></button>
-        <div class="menu-foot"><span>PC · MANETTE · TACTILE</span><span>30 CIRCUITS · 5 MODES · 8 VILLES</span><span id="gpu-label">Détection graphique…</span></div>
+        <div class="menu-foot"><span>PC · MANETTE · TACTILE</span><span>30 CIRCUITS · 6 MODES · 8 VILLES</span><span id="gpu-label">Détection graphique…</span></div>
         <button id="diagnostics-open-menu" class="diagnostics-link">VOIR LE CHARGEMENT ET LES ERREURS ↗</button>
       </section>
 

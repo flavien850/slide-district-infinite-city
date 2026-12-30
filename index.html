@@ -225,6 +225,7 @@
         <button type="button" data-garage-tab="stance">STANCE</button>
         <button type="button" data-garage-tab="wheels">ROUES</button>
         <button type="button" data-garage-tab="body">CARROSSERIE</button>
+        <button type="button" data-garage-tab="aero">AÉRO</button>
       </nav>
       <section class="garage-tab-panel" data-garage-panel="performance">
         <div class="garage-tier-card">
@@ -262,6 +263,25 @@
           <button id="garage-boot-toggle" class="secondary" disabled>OUVRIR COFFRE</button>
         </div>
         <button id="garage-repair" class="secondary" disabled>RÉPARER LE VÉHICULE</button>
+      </section>
+      <section class="garage-tab-panel hidden" data-garage-panel="aero">
+        <p class="garage-panel-note">Les pièces aérodynamiques changent en direct sur le modèle 3D et sont conservées dans ton profil.</p>
+        <label>Aileron arrière
+          <select id="spoiler-style">
+            <option value="factory">Origine</option>
+            <option value="ducktail">Ducktail</option>
+            <option value="gt-wing">GT Wing</option>
+            <option value="time-attack">Time Attack</option>
+          </select>
+        </label>
+        <label>Sorties d’échappement
+          <select id="exhaust-style">
+            <option value="factory">Origine</option>
+            <option value="dual">Double sortie</option>
+            <option value="quad">Quadruple sortie</option>
+            <option value="titanium">Titane bleui</option>
+          </select>
+        </label>
       </section>
       <button id="garage-save" class="primary">APPLIQUER LA CONFIGURATION</button>
     </div></div></div></section>

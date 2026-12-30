@@ -426,8 +426,8 @@ button:disabled{cursor:not-allowed}
 #career-reward-detail{margin:0;color:#9eb8c2;font-size:8px;line-height:1.55;letter-spacing:.07em}
 
 
-/* Garage setup: four real categories, a compact performance-parts ladder. */
-.garage-subnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:4px 0 12px}
+/* Garage setup: five real-time customization categories. */
+.garage-subnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:4px 0 12px}
 .garage-subnav button{min-height:36px;padding:0 6px;border:1px solid #45657455;background:#081923;color:#87a3af;font-size:8px;font-weight:900;letter-spacing:.11em}
 .garage-subnav button.is-active{border-color:#4cd7e4;background:linear-gradient(105deg,#163d49,#102c39);color:#eafaff;box-shadow:inset 0 0 15px #35d4e51b}
 .garage-tab-panel{display:grid;gap:12px}
@@ -443,7 +443,7 @@ button:disabled{cursor:not-allowed}
 #garage .garage-controls .garage-car-select{margin-bottom:2px}
 #garage .garage-controls .garage-tab-panel label{display:block}
 #garage .garage-controls .primary{margin-top:5px}
-@media(max-width:700px){.garage-subnav button{font-size:7px;letter-spacing:.04em}.garage-tier-card{padding:10px}}
+@media(max-width:700px){.garage-subnav button{font-size:6.4px;letter-spacing:.01em;padding:0 3px;white-space:nowrap;overflow:hidden}.garage-tier-card{padding:10px}}
 
 
 /* Main-menu live machine display: the actual selected GLB, not a static placeholder. */

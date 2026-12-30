@@ -74,11 +74,11 @@ test('le garage expose les onglets performance, stance, roues et carrosserie fon
   const game = await read('src/core/Game.js');
   const car = await read('src/vehicle/CarModel.js');
   const css = await read('src/ui/style.css');
-  for (const tab of ['performance','stance','wheels','body']) {
+  for (const tab of ['performance','stance','wheels','body','aero']) {
     assert.ok(html.includes('data-garage-tab="' + tab + '"'),tab);
     assert.ok(html.includes('data-garage-panel="' + tab + '"'),tab);
   }
-  for (const id of ['performance-tier','garage-performance-buy','ride-height','camber-tune','offset-tune','wheel-style','rim-paint','garage-paint']) {
+  for (const id of ['performance-tier','garage-performance-buy','ride-height','camber-tune','offset-tune','wheel-style','rim-paint','garage-paint','spoiler-style','exhaust-style']) {
     assert.ok(html.includes('id="' + id + '"'),id);
     assert.ok(game.includes(id),id);
   }
@@ -90,6 +90,10 @@ test('le garage expose les onglets performance, stance, roues et carrosserie fon
   assert.ok(car.includes('setStance(values={})'));
   assert.ok(car.includes('setWheelStyle(style='));
   assert.ok(car.includes('setWheelColor(color='));
+  assert.ok(car.includes('setAeroOptions({spoiler='));
+  assert.ok(car.includes('custom-time-attack-wing-blade'));
+  assert.ok(game.includes("on('spoiler-style','change'"));
+  assert.ok(game.includes("on('exhaust-style','change'"));
   assert.ok(css.includes('.garage-subnav'));
 });
 

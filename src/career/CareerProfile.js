@@ -2,7 +2,7 @@ const STORAGE_KEY = 'slide-district-career-v1';
 export const STARTING_CREDITS = 25000;
 
 export function createDefaultCareerProfile() {
-  return {version:3,credits:STARTING_CREDITS,sessions:0,totalScore:0,bestScore:0,bestCombo:1,totalDistance:0,lastReward:0,lastScore:0,lastCombo:1,lastDriftSeconds:0,lastRewardBreakdown:{score:0,combo:0,sectors:0,drift:0,time:0,mode:0,completion:0,total:0},selectedCar:'sports',ownedCars:['sports'],selectedMode:'freestyle',selectedTrack:'shinjuku-real',performanceTier:'stock',ownedUpgrades:['stock'],stance:{rideHeight:0,camber:0,offset:0},wheelStyle:'multi-spoke',rimColor:'#aeb8c2'};
+  return {version:4,credits:STARTING_CREDITS,sessions:0,totalScore:0,bestScore:0,bestCombo:1,totalDistance:0,lastReward:0,lastScore:0,lastCombo:1,lastDriftSeconds:0,lastRewardBreakdown:{score:0,combo:0,sectors:0,drift:0,time:0,mode:0,completion:0,total:0},selectedCar:'sports',ownedCars:['sports'],selectedMode:'freestyle',selectedTrack:'shinjuku-real',performanceTier:'stock',ownedUpgrades:['stock'],stance:{rideHeight:0,camber:0,offset:0},wheelStyle:'multi-spoke',rimColor:'#aeb8c2',spoilerStyle:'factory',exhaustStyle:'factory'};
 }
 
 export function normalizeCareerProfile(value) {
@@ -13,7 +13,7 @@ export function normalizeCareerProfile(value) {
   if(!owned.includes('sports'))owned.unshift('sports');
   return {
     ...base,
-    version:3,
+    version:4,
     credits:number(value.credits,base.credits,0,999999999),
     sessions:Math.floor(number(value.sessions,0,0,1e7)),
     totalScore:number(value.totalScore,0),
@@ -34,6 +34,8 @@ export function normalizeCareerProfile(value) {
     stance:(()=>{const v=value.stance&&typeof value.stance==='object'?value.stance:{};return {rideHeight:number(v.rideHeight,0,-40,40),camber:number(v.camber,0,-5,5),offset:number(v.offset,0,-35,35)};})(),
     wheelStyle:['multi-spoke','turbofan','deep-dish'].includes(value.wheelStyle)?value.wheelStyle:'multi-spoke',
     rimColor:typeof value.rimColor==='string'&&/^#[0-9a-f]{6}$/i.test(value.rimColor)?value.rimColor:'#aeb8c2',
+    spoilerStyle:['factory','ducktail','gt-wing','time-attack'].includes(value.spoilerStyle)?value.spoilerStyle:'factory',
+    exhaustStyle:['factory','dual','quad','titanium'].includes(value.exhaustStyle)?value.exhaustStyle:'factory',
   };
 }
 

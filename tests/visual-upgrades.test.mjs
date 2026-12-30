@@ -218,7 +218,7 @@ test('les onglets de garage sont reliés directement aux quatre panneaux de pers
   assert.ok(game.includes("document.querySelectorAll('#garage [data-garage-tab]')"));
   assert.ok(game.includes("button.addEventListener('click',action)"));
   assert.ok(game.includes("panel.dataset.garagePanel===active"));
-  for(const tab of ['performance','stance','wheels','body']){
+  for(const tab of ['performance','stance','wheels','body','aero']){
     assert.ok(html.includes('data-garage-tab="'+tab+'"'),tab);
     assert.ok(html.includes('data-garage-panel="'+tab+'"'),tab);
   }

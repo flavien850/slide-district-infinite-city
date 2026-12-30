@@ -119,14 +119,14 @@ function buildFallbackCar(color = '#16b9c9', id = 'sports') {
   diffuser.position.set(0,shape.bodyY-.17,rearZ-.08);root.add(diffuser);
   for(const side of [-1,1]){
     const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.20,16),rimMat);
-    exhaust.rotation.x=Math.PI/2;exhaust.position.set(side*.48,shape.bodyY-.13,rearZ-.22);root.add(exhaust);
+    exhaust.name='factory-exhaust-tip';exhaust.rotation.x=Math.PI/2;exhaust.position.set(side*.48,shape.bodyY-.13,rearZ-.22);root.add(exhaust);
   }
   if(shape.rearWing||shape.hatch){
     const wing=new THREE.Mesh(new RoundedBoxGeometry(shape.width*.92,.065,.24,4,.025),darkMat);
     wing.name='rear-spoiler';wing.position.set(0,shape.roofY-(shape.hatch?.01: .02),rearZ+.08);root.add(wing);
     for(const side of [-1,1]){
       const support=new THREE.Mesh(new RoundedBoxGeometry(.07,.22,.07,3,.02),rimMat);
-      support.position.set(side*shape.width*.27,wing.position.y-.13,wing.position.z);root.add(support);
+      support.name='factory-spoiler-support';support.position.set(side*shape.width*.27,wing.position.y-.13,wing.position.z);root.add(support);
     }
   }
   if(shape.suv){
@@ -177,11 +177,14 @@ function buildFallbackCar(color = '#16b9c9', id = 'sports') {
 }
 
 export class CarModel {
-  constructor(scene, { id='sports', color='#16b9c9', onModelChanged = null } = {}) {
+  constructor(scene, { id='sports', color='#16b9c9', onModelChanged = null, aero = {} } = {}) {
     this.scene=scene;this.id=id;this.color=color;this.group=new THREE.Group();this.scene.add(this.group);this.disposed=false;
     this.onModelChanged=onModelChanged;
     this.wheelLayout=[];this.wheelSpinAxis='x';this.wheelNodesAreVirtual=false;this.panelAnimationProfiles=new Map();
     this.stance={rideHeight:0,camber:0,offset:0};this.wheelStyle='multi-spoke';this.rimColor='#aeb8c2';
+    this.spoilerStyle=['factory','ducktail','gt-wing','time-attack'].includes(aero.spoiler)?aero.spoiler:'factory';
+    this.exhaustStyle=['factory','dual','quad','titanium'].includes(aero.exhaust)?aero.exhaust:'factory';
+    this.aeroDefaults=new Map();this.customAeroGroup=null;this.aeroBounds=null;
     this.animationClips=new Map();this.animationActions=new Map();this.panelState={doors:false,bonnet:false,boot:false};
     this.loader=new GLTFLoader();this.model=null;this.wheelNodes=[];this.wheelBase=[];this.paintMaterials=[];this.mixer=null;this.rollAction=null;this.steerAction=null;this.imported=false;this.fallbackParts=null;this.damageOverlays=[];
     // The fallback car is installed synchronously. A slow or blocked model host
@@ -204,6 +207,8 @@ export class CarModel {
     this.setStance(this.stance);this.setWheelStyle(this.wheelStyle);this.setWheelColor(this.rimColor);
     this.refreshWheelLayout();
     this.paintMaterials=this.fallbackParts.paintMaterials;
+    this.aeroBounds=new THREE.Box3().setFromObject(this.model);
+    this.customAeroGroup=null;this.captureAeroDefaults();this.setAeroOptions();
     this.imported=false;
     loadDiagnostics.done('player-car-fallback','Voiture de secours','Carrosserie 3D de base prête immédiatement.');
   }
@@ -375,7 +380,8 @@ export class CarModel {
     this.fallbackParts=null;
     this.imported=true;
     this.setupModelAnimations(model, animations);
-    this.setStance(this.stance);this.setWheelStyle(this.wheelStyle);this.setWheelColor(this.rimColor);
+    this.aeroBounds=bounds.clone();this.customAeroGroup=null;this.captureAeroDefaults();
+    this.setStance(this.stance);this.setWheelStyle(this.wheelStyle);this.setWheelColor(this.rimColor);this.setAeroOptions();
     this.panelState={doors:false,bonnet:false,boot:false};
     const wheelDetail=wheelNodesAreVirtual?'4 points de contact physiques · roues du GLB fusionnées':'4 pivots de roues 3D séparés';
     loadDiagnostics.done('player-car-quality','Modèle de voiture détaillé',`${wheelDetail} · ${this.animationClips.size} animations chargées.`);
@@ -769,6 +775,143 @@ export class CarModel {
     });
     return this.rimColor;
   }
+
+  captureAeroDefaults() {
+    this.aeroDefaults=new Map();
+    const spoilerPattern=/spoiler|rear.?wing|rear.?aero|aileron|gt.?wing|wing.?blade|ducktail/i;
+    const exhaustPattern=/exhaust|tailpipe|muffler|exhaust.?tip/i;
+    this.model?.traverse((object)=>{
+      if(!object||object===this.model)return;
+      const materials=Array.isArray(object.material)?object.material:[object.material];
+      const materialNames=materials.map((material)=>material?.name||'').join(' ');
+      const label=`${object.name||''} ${object.parent?.name||''} ${materialNames}`.toLowerCase();
+      const spoiler=spoilerPattern.test(label);
+      const exhaust=exhaustPattern.test(label);
+      if(spoiler||exhaust)this.aeroDefaults.set(object,{visible:object.visible,kind:spoiler?'spoiler':'exhaust'});
+    });
+  }
+
+  setAeroOptions({spoiler=this.spoilerStyle,exhaust=this.exhaustStyle}={}) {
+    const spoilers=['factory','ducktail','gt-wing','time-attack'];
+    const exhausts=['factory','dual','quad','titanium'];
+    this.spoilerStyle=spoilers.includes(spoiler)?spoiler:'factory';
+    this.exhaustStyle=exhausts.includes(exhaust)?exhaust:'factory';
+    if(this.customAeroGroup){
+      this.model?.remove(this.customAeroGroup);
+      disposeObject3D(this.customAeroGroup);
+      this.customAeroGroup=null;
+    }
+    for(const [object,entry] of this.aeroDefaults){
+      if(!object?.parent)continue;
+      object.visible=entry.visible
+        && !(entry.kind==='spoiler'&&this.spoilerStyle!=='factory')
+        && !(entry.kind==='exhaust'&&this.exhaustStyle!=='factory');
+    }
+    if(!this.model)return {spoiler:this.spoilerStyle,exhaust:this.exhaustStyle};
+    if(this.spoilerStyle==='factory'&&this.exhaustStyle==='factory'){
+      return {spoiler:this.spoilerStyle,exhaust:this.exhaustStyle};
+    }
+
+    const bounds=this.aeroBounds??new THREE.Box3().setFromObject(this.model);
+    const size=bounds.getSize(new THREE.Vector3());
+    if(![size.x,size.y,size.z].every(Number.isFinite)||size.x<.4||size.y<.3||size.z<1){
+      return {spoiler:this.spoilerStyle,exhaust:this.exhaustStyle};
+    }
+    const group=new THREE.Group();
+    group.name='slide-district-custom-aero';
+    group.userData.noDamage=true;
+
+    if(this.spoilerStyle!=='factory'){
+      const carbon=new THREE.MeshStandardMaterial({color:0x10171c,metalness:.78,roughness:.27});
+      const alloy=new THREE.MeshStandardMaterial({color:0x9baab3,metalness:.88,roughness:.24});
+      const span=size.x*(this.spoilerStyle==='time-attack'?.99:this.spoilerStyle==='gt-wing'?.91:.68);
+      const rearZ=bounds.min.z+size.z*.085;
+      const deckY=bounds.min.y+size.y*.68;
+      if(this.spoilerStyle==='ducktail'){
+        const lip=new THREE.Mesh(
+          new RoundedBoxGeometry(span,.045*size.y,.058*size.z,5,.018*size.y),
+          carbon
+        );
+        lip.name='custom-ducktail-spoiler';
+        lip.position.set(0,deckY+size.y*.085,rearZ);
+        lip.rotation.x=-.055;
+        lip.castShadow=true;lip.receiveShadow=true;group.add(lip);
+      }else{
+        const timeAttack=this.spoilerStyle==='time-attack';
+        const supportHeight=size.y*(timeAttack?.25:.17);
+        const bladeY=deckY+supportHeight+size.y*.035;
+        const chord=size.z*(timeAttack?.095:.078);
+        const blade=new THREE.Mesh(
+          new RoundedBoxGeometry(span,size.y*.034,chord,5,size.y*.012),
+          carbon
+        );
+        blade.name='custom-time-attack-wing-blade';
+        blade.position.set(0,bladeY,rearZ);
+        blade.castShadow=true;blade.receiveShadow=true;group.add(blade);
+        for(const side of [-1,1]){
+          const support=new THREE.Mesh(
+            new RoundedBoxGeometry(size.x*.027,supportHeight,size.z*.025,3,size.x*.008),
+            alloy
+          );
+          support.name='custom-aero-wing-support';
+          support.position.set(side*span*.22,deckY+supportHeight*.48,rearZ);
+          support.castShadow=true;group.add(support);
+          if(timeAttack){
+            const plate=new THREE.Mesh(
+              new RoundedBoxGeometry(size.x*.025,supportHeight*.92,chord*1.14,3,size.x*.006),
+              carbon
+            );
+            plate.name='custom-aero-endplate';
+            plate.position.set(side*span*.49,bladeY,rearZ);
+            plate.castShadow=true;group.add(plate);
+          }
+        }
+        if(timeAttack){
+          const lower=new THREE.Mesh(
+            new RoundedBoxGeometry(span*.82,size.y*.022,chord*.62,4,size.y*.008),
+            alloy
+          );
+          lower.name='custom-time-attack-lower-plane';
+          lower.position.set(0,deckY+supportHeight*.38,rearZ+size.z*.025);
+          lower.castShadow=true;group.add(lower);
+        }
+      }
+    }
+
+    if(this.exhaustStyle!=='factory'){
+      const count=this.exhaustStyle==='quad'?4:2;
+      const positions=count===4?[-.32,-.12,.12,.32]:[-.27,.27];
+      const radius=Math.max(.026,Math.min(.075,size.x*.032));
+      const length=Math.max(.12,Math.min(.24,size.z*.055));
+      const bodyY=bounds.min.y+size.y*.17;
+      const rearZ=bounds.min.z-size.z*.012;
+      const metal=new THREE.MeshPhysicalMaterial({
+        color:this.exhaustStyle==='titanium'?0x5c9ab4:0xaeb9c0,
+        metalness:.94,roughness:this.exhaustStyle==='titanium'?.19:.27,
+        clearcoat:.72,clearcoatRoughness:.16
+      });
+      const dark=new THREE.MeshStandardMaterial({color:0x141b20,metalness:.48,roughness:.48});
+      for(const fraction of positions){
+        const x=fraction*size.x;
+        const tip=new THREE.Mesh(new THREE.CylinderGeometry(radius*.92,radius,length,20,1),metal);
+        tip.name='custom-exhaust-tip';tip.rotation.x=Math.PI/2;
+        tip.position.set(x,bodyY,rearZ);tip.castShadow=true;group.add(tip);
+        const inner=new THREE.Mesh(new THREE.CylinderGeometry(radius*.62,radius*.62,length*.66,18,1),dark);
+        inner.name='custom-exhaust-inner';
+        inner.rotation.x=Math.PI/2;
+        inner.position.set(x,bodyY,rearZ-size.z*.018);
+        group.add(inner);
+      }
+    }
+    if(group.children.length){
+      this.model.add(group);
+      this.customAeroGroup=group;
+    }else{
+      disposeObject3D(group);
+    }
+    return {spoiler:this.spoilerStyle,exhaust:this.exhaustStyle};
+  }
+
   setHeadlights(on){
     this.headlightsOn=Boolean(on);
     this.frontGlow?.forEach(light=>{light.intensity=this.headlightsOn?7.5:0;});

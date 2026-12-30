@@ -46,6 +46,8 @@ export class Game {
     this.stance={...(this.profile.stance??{rideHeight:0,camber:0,offset:0})};
     this.wheelStyle=this.profile.wheelStyle??'multi-spoke';
     this.rimColor=this.profile.rimColor??'#aeb8c2';
+    this.spoilerStyle=this.profile.spoilerStyle??'factory';
+    this.exhaustStyle=this.profile.exhaustStyle??'factory';
     this.city='tokyo';this.selectedCity=this.profile.selectedCity??'tokyo';this.mode='freestyle';this.track=this.profile.selectedTrack||'shinjuku-real';this.weatherMode='auto';this.weather='dry';this.timeMode='night';this.time=22.3;this.headlights=false;
     this.gearboxMode=this.profile.gearbox||'auto';this.cameraMode=0;this.traffic=null;this.sessionStartedAt=0;this.sessionPaid=false;
     this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.bestCombo=1;
@@ -83,7 +85,7 @@ export class Game {
       this.diagnostics.done('vehicle-physics','Physique automobile','Moteur physique et état des quatre roues initialisés.');
 
       this.diagnostics.start('player-vehicle','Voiture du joueur','Création immédiate de la voiture de secours. Le GLB détaillé se charge en parallèle.');
-      this.car=new CarModel(this.renderer.scene,{id:initialCarId,color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();this.garagePreview?.setVehicle(vehicle);this.menuCarPreview?.setVehicle(vehicle);}}});
+      this.car=new CarModel(this.renderer.scene,{id:initialCarId,color:this.paint,aero:{spoiler:this.spoilerStyle,exhaust:this.exhaustStyle},onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();this.garagePreview?.setVehicle(vehicle);this.menuCarPreview?.setVehicle(vehicle);}}});
       const firstCar=this.car;
       this.syncCarGeometryToPhysics(firstCar);
       firstCar.loadPromise.then(()=>this.diagnostics.done('player-vehicle','Voiture du joueur',firstCar.imported?'Modèle GLB détaillé prêt.':'Voiture de secours pilotable.')).catch((error)=>this.diagnostics.fallback('player-vehicle','Voiture du joueur',error?.message||String(error)));
@@ -154,6 +156,8 @@ export class Game {
     if($('offset-tune'))$('offset-tune').value=String(this.stance.offset);
     if($('wheel-style'))$('wheel-style').value=this.wheelStyle;
     if($('rim-paint'))$('rim-paint').value=this.rimColor;
+    if($('spoiler-style'))$('spoiler-style').value=this.spoilerStyle;
+    if($('exhaust-style'))$('exhaust-style').value=this.exhaustStyle;
     if($('garage-paint'))$('garage-paint').value=this.paint;
     this.updateGarageOutputs();this.updatePerformanceTierUI();this.setGarageTab('performance');
     if($('mode-select'))$('mode-select').value=this.profile.selectedMode??'freestyle';
@@ -223,6 +227,16 @@ export class Game {
     on('rim-paint','input',(event)=>{
       this.rimColor=event.target.value;this.car?.setWheelColor(this.rimColor);
       this.profile.rimColor=this.rimColor;saveCareerProfile(this.profile);
+    });
+    on('spoiler-style','change',(event)=>{
+      this.spoilerStyle=event.target.value;
+      this.car?.setAeroOptions({spoiler:this.spoilerStyle});
+      this.profile.spoilerStyle=this.spoilerStyle;saveCareerProfile(this.profile);
+    });
+    on('exhaust-style','change',(event)=>{
+      this.exhaustStyle=event.target.value;
+      this.car?.setAeroOptions({exhaust:this.exhaustStyle});
+      this.profile.exhaustStyle=this.exhaustStyle;saveCareerProfile(this.profile);
     });
     on('garage-doors-toggle','click',()=>this.toggleGaragePanel('doors'));on('garage-bonnet-toggle','click',()=>this.toggleGaragePanel('bonnet'));on('garage-boot-toggle','click',()=>this.toggleGaragePanel('boot'));
     on('diagnostics-open-menu','click',()=>this.diagnostics.showPanel(true));on('diagnostics-open-hud','click',()=>this.diagnostics.showPanel(true));
@@ -687,7 +701,7 @@ export class Game {
   changeCar(id) {
     const spec=CAR_CATALOG[id]??CAR_CATALOG.sports;
     const old=this.car;
-    const next=new CarModel(this.renderer.scene,{id,color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();this.garagePreview?.setVehicle(vehicle);this.menuCarPreview?.setVehicle(vehicle);}}});
+    const next=new CarModel(this.renderer.scene,{id,color:this.paint,aero:{spoiler:this.spoilerStyle,exhaust:this.exhaustStyle},onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();this.garagePreview?.setVehicle(vehicle);this.menuCarPreview?.setVehicle(vehicle);}}});
     next.group.position.set(this.state?.x??0,0,this.state?.z??-8);
     this.car=next;
     if(old)old.dispose();
@@ -721,7 +735,7 @@ export class Game {
   }
 
   setGarageTab(name) {
-    const valid=['performance','stance','wheels','body'];
+    const valid=['performance','stance','wheels','body','aero'];
     const active=valid.includes(name)?name:'performance';
     const garage=$('garage');
     garage?.querySelectorAll('[data-garage-panel]').forEach(panel=>{
@@ -803,6 +817,7 @@ export class Game {
     this.syncCarGeometryToPhysics();
     this.profile.performanceTier=this.performanceTier;this.profile.stance={...this.stance};
     this.profile.wheelStyle=this.wheelStyle;this.profile.rimColor=this.rimColor;this.profile.paint=this.paint;
+    this.profile.spoilerStyle=this.spoilerStyle;this.profile.exhaustStyle=this.exhaustStyle;
     saveCareerProfile(this.profile);this.updateCareerUI();
     if(close)this.hideDialog('garage');
     if(!quiet)this.toast('CONFIGURATION APPLIQUÉE · '+tier.label.toUpperCase());

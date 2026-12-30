@@ -65,6 +65,8 @@ test('le profil conserve les packs de pièces, la stance et la finition des jant
   profile.stance={rideHeight:22,camber:-2.4,offset:13};
   profile.wheelStyle='turbofan';
   profile.rimColor='#d6d6d6';
+  profile.spoilerStyle='time-attack';
+  profile.exhaustStyle='titanium';
   assert.equal(saveCareerProfile(profile,storage),true);
   const loaded=loadCareerProfile(storage);
   assert.equal(loaded.performanceTier,'racing');
@@ -72,4 +74,6 @@ test('le profil conserve les packs de pièces, la stance et la finition des jant
   assert.deepEqual(loaded.stance,{rideHeight:22,camber:-2.4,offset:13});
   assert.equal(loaded.wheelStyle,'turbofan');
   assert.equal(loaded.rimColor,'#d6d6d6');
+  assert.equal(loaded.spoilerStyle,'time-attack');
+  assert.equal(loaded.exhaustStyle,'titanium');
 });

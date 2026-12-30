@@ -31,7 +31,7 @@ test('le menu expose des modes et des circuits réellement reliés au moteur', a
   const html = await read('index.html');
   const world = await read('src/world/WorldStreamer.js');
   for (const mode of ['freestyle','campaign','openworld','highway']) assert.ok(html.includes('value="'+mode+'"'),mode);
-  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','alpine-touge','forest-park','desert-park','coastal-ring','port-drift','airport-loop','mountain-pass']) assert.ok(html.includes('value="'+track+'"'),track);
+  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','alpine-touge','forest-park','desert-park','coastal-ring','port-drift','airport-loop','mountain-pass','ebisu-east','hakone-touge','akina-pass','osaka-docklands','nevada-desert','red-rock-canyon','alpine-sprint']) assert.ok(html.includes('value="'+track+'"'),track);
   assert.ok(game.includes('prepareSessionWorld'));
   assert.ok(game.includes('new WorldStreamer'));
   assert.ok(world.includes('this.trackCheckpoints=checkpointParameters.map'));
@@ -259,4 +259,17 @@ test('les quatre nouveaux circuits offrent des parcours longs et distincts', asy
     assert.ok(world.includes(label),label);
   }
   assert.ok(html.includes('10 CIRCUITS · 4 MODES'));
+});
+
+test('les circuits de drift atteignent dix-sept entrées réelles et sont tous sélectionnables', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const html = await read('index.html');
+  const game = await read('src/core/Game.js');
+  const ids = ['ebisu-east','hakone-touge','akina-pass','osaka-docklands','nevada-desert','red-rock-canyon','alpine-sprint'];
+  for (const id of ids) {
+    assert.ok(world.includes("'" + id + "': {"),id);
+    assert.ok(html.includes('value="' + id + '"'),id);
+    assert.ok(game.includes("'" + id + "':TRACKS['" + id + "'].label"),id);
+  }
+  assert.ok(html.includes('17 CIRCUITS · 4 MODES'));
 });

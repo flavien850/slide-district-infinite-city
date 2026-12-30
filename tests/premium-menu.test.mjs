@@ -29,3 +29,11 @@ test('la sélection de ville reste honnête tant que seule la carte réelle Shin
   assert.match(html, /id="city-select" disabled/);
   assert.match(html, /Shinjuku — Tokyo · données réelles/);
 });
+
+
+test('la QA navigateur continue les contrôles de conduite quand le monde réel bascule en secours', async () => {
+  const browser = await read('scripts/browser-smoke.mjs');
+  assert.ok(browser.includes("if (!scene.realDataReady && !scene.usingFallback)"));
+  assert.ok(browser.includes("status: scene.realDataReady ? 'passed' : 'warning'"));
+  assert.ok(browser.includes('la rue locale de secours est active et les tests de conduite continuent'));
+});

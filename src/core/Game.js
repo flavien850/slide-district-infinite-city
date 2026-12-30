@@ -519,7 +519,7 @@ export class Game {
     return reward;
   }
 
-  toggleGaragePanel(panel) {  toggleGaragePanel(panel) {
+  toggleGaragePanel(panel) {
     const open=!Boolean(this.car?.panelState?.[panel]);
     if(!this.car?.setPanelOpen(panel,open)){
       this.toast('Les animations du véhicule seront disponibles après le chargement du modèle 3D.');
@@ -807,7 +807,7 @@ export class Game {
     if(tyre)tyre.textContent=temps<50?'FROIDS':temps<105?'EN TEMP.':'CHAUDS';
   }
 
-  updateCamera(dt){  updateCamera(dt){
+  updateCamera(dt){
     const s=this.state;
     const forward=new THREE.Vector3(Math.sin(s.yaw),0,Math.cos(s.yaw));
     const speedFactor=clamp(s.speed/72,0,1);

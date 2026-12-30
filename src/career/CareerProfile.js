@@ -67,4 +67,3 @@ export function calculateSessionRewardBreakdown({score=0,combo=1,checkpoints=0,m
 export function calculateSessionReward(input={}) {
   return calculateSessionRewardBreakdown(input).total;
 }
-}

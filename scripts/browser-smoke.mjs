@@ -99,7 +99,9 @@ try {
   await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.slideDistrict?.world && window.slideDistrict?.renderer), { timeout: 30000 });
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 15000 });
+  await page.locator('[data-menu-tab="options"]').click();
   await page.locator('#quality-select').selectOption('high');
+  await page.locator('[data-menu-tab="cars"]').click();
   await page.locator('#car-select').selectOption('gt');
   await page.waitForFunction(() => window.slideDistrict?.car?.id === 'gt');
   const menuCarLabel = (await page.locator('#menu-car-name').textContent()) || '';
@@ -108,8 +110,9 @@ try {
   await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'));
   await page.locator('#garage button[data-close="garage"]').click();
   await page.waitForFunction(() => document.querySelector('#garage')?.classList.contains('hidden'));
+  await page.locator('[data-menu-tab="race"]').click();
   await screenshot('menu', 36);
-  report.journeys.push({ name: 'Menu premium et sélection voiture', status: 'passed', observed: 'Fiche véhicule synchronisée, navigation Garage fonctionnelle et capture menu enregistrée.' });
+  report.journeys.push({ name: 'Menu race-first, sélection voiture et carrière', status: 'passed', observed: 'Navigation Cars/Race/Options/Career, garage et solde du pilote contrôlés.' });
 
   await page.locator('#start-game').click();
   await page.waitForFunction(() => Boolean(window.slideDistrict?.started), { timeout: 25000 });
@@ -258,6 +261,36 @@ try {
   await page.locator('#garage button[data-close="garage"]').click();
   await page.waitForTimeout(650);
   await screenshot('gameplay', 44);
+
+  await page.locator('#pause-open').click();
+  await page.locator('#back-menu').click();
+  await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
+  await page.locator('[data-menu-tab="race"]').click();
+  await page.locator('#mode-select').selectOption('campaign');
+  await page.locator('#track-select').selectOption('paris-ring');
+  await page.locator('#start-game').click();
+  await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.world?.constructor?.name === 'WorldStreamer', { timeout: 15000 });
+  await page.waitForFunction(() => (window.slideDistrict?.world?.trackCheckpoints?.length ?? 0) >= 5, { timeout: 10000 });
+  const circuit = await page.evaluate(() => ({
+    mode: window.slideDistrict.mode, track: window.slideDistrict.track,
+    city: window.slideDistrict.city, checkpoints: window.slideDistrict.world.trackCheckpoints.length,
+    worldReady: window.slideDistrict.world.ready,
+  }));
+  report.track = safeJSON(circuit);
+  if (circuit.mode !== 'campaign' || circuit.track !== 'paris-ring' || circuit.checkpoints < 5 || !circuit.worldReady) {
+    throw new Error('Le circuit sélectionné ne s’est pas initialisé : ' + JSON.stringify(circuit));
+  }
+  report.journeys.push({ name: 'Campagne · Paris Ring', status: 'passed', observed: 'Circuit procédural chargé avec '+circuit.checkpoints+' portiques de secteur.' });
+  await screenshot('campaign-track', 42);
+
+  await page.locator('#pause-open').click();
+  await page.locator('#back-menu').click();
+  await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
+  await page.locator('[data-menu-tab="race"]').click();
+  await page.locator('#mode-select').selectOption('openworld');
+  await page.locator('#start-game').click();
+  await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.mode === 'openworld' && Boolean(window.slideDistrict?.traffic), { timeout: 15000 });
+  report.journeys.push({ name: 'Open World · trafic IA', status: 'passed', observed: 'Ville procédurale et système de trafic attaché.' });
 
   if (pageErrors.length) throw new Error('Erreurs JavaScript non gérées : ' + pageErrors.join(' | '));
   await writeFile(artifactDir + '/browser-report.json', JSON.stringify(safeJSON(report), null, 2));

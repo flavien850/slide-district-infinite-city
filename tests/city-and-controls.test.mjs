@@ -261,10 +261,10 @@ test('les quatre nouveaux circuits offrent des parcours longs et distincts', asy
   for (const label of ['PACIFIC COAST · CLIFFSIDE RING','TOKYO PORT · CONTAINER YARD','AIRPORT LOOP · NIGHT RUNWAY','MOUNTAIN PASS · HAIRPIN DESCENT']) {
     assert.ok(world.includes(label),label);
   }
-  assert.ok(html.includes('20 CIRCUITS · 4 MODES'));
+  assert.ok(html.includes('22 CIRCUITS · 5 MODES'));
 });
 
-test('les circuits de drift atteignent dix-sept entrées réelles et sont tous sélectionnables', async () => {
+test('les circuits de drift et les nouveaux tracés sont tous sélectionnables', async () => {
   const world = await read('src/world/WorldStreamer.js');
   const html = await read('index.html');
   const game = await read('src/core/Game.js');
@@ -274,7 +274,7 @@ test('les circuits de drift atteignent dix-sept entrées réelles et sont tous s
     assert.ok(html.includes('value="' + id + '"'),id);
     assert.ok(game.includes("'" + id + "':TRACKS['" + id + "'].label"),id);
   }
-  assert.ok(html.includes('20 CIRCUITS · 4 MODES'));
+  assert.ok(html.includes('22 CIRCUITS · 5 MODES'));
 });
 
 test('un circuit alpin utilise uniquement sa piste sélectionnée sans ajouter la route sinueuse générique ni une grille urbaine', async () => {

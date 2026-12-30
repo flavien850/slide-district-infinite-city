@@ -256,7 +256,7 @@ export class Game {
     this.diagnostics.start('session-start','Préparation de la session','Chargement du monde, du circuit et des véhicules.');
     this.diagnostics.setLoadingVisible(true,'Préparation de la session');
     const progressTimer=setInterval(()=>{
-      const ready=Boolean(this.world?.ready);
+      const ready=Boolean(this.world?.ready || this.world?.usingFallback || this.world?.chunks?.size > 0);
       this.diagnostics.progress('session-start','Préparation de la session',ready?'Environnement jouable prêt.':'Construction de l’environnement…',ready?96:35);
     },350);
     try {
@@ -284,7 +284,7 @@ export class Game {
       await this.prepareSessionWorld(mode,selectedTrack);
       this.resetCar();
       this.state.gearboxMode=this.gearboxMode;this.bestCombo=1;this.sessionStartedAt=performance.now();this.sessionPaid=false;
-      this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;
+      this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.campaignGateSample=null;
       this.renderer.updateLighting({time:this.time,wetness:this.weather==='rain'?.72:0,city:this.city});
       this.world?.setWeather?.(this.weather==='rain'?.72:0);
       this.autoHeadlights=this.time>19||this.time<6;this.car.setHeadlights(this.autoHeadlights);this.headlights=this.autoHeadlights;
@@ -303,7 +303,207 @@ export class Game {
     } finally {clearInterval(progressTimer);this.loadingStart=false;this.diagnostics.setLoadingVisible(false);}
   }
 
-  syncCarGeometryToPhysics  updateGaragePanelControls() {
+  async prepareSessionWorld(mode, selectedTrack) {
+    this.traffic?.dispose();
+    this.traffic = null;
+
+    const useRealShinjuku = mode === 'freestyle' && selectedTrack === 'shinjuku-real';
+    if (useRealShinjuku) {
+      if (this.world instanceof ShinjukuWorld && !this.world.disposed) {
+        const ready = this.menuPreviewPromise
+          ? await this.menuPreviewPromise
+          : await this.world.prepareInitialArea(0, 0, (done, total, elapsed = 0, phase = 'loading', detail = '') => {
+            const percent = phase === 'ready' ? 100 : Math.min(95, done / Math.max(1, total) * 90);
+            this.diagnostics.progress('session-start', 'Shinjuku · Project PLATEAU', detail || String(done) + '/' + String(total) + ' couches · ' + elapsed.toFixed(1) + ' s', percent);
+          });
+        if (!ready && !this.world.ready) throw new Error('Shinjuku n’a pas pu ouvrir sa zone de départ.');
+      } else {
+        const nextWorld = new ShinjukuWorld(this.renderer.scene, {
+          camera: this.renderer.camera,
+          renderer: this.renderer.renderer,
+          quality: this.renderer.profile,
+          diagnostics: this.diagnostics,
+        });
+        try {
+          await nextWorld.prepareInitialArea(0, 0, (done, total, elapsed = 0, phase = 'loading', detail = '') => {
+            const percent = phase === 'ready' ? 100 : phase === 'fallback' ? 98 : Math.min(95, done / Math.max(1, total) * 90);
+            this.diagnostics.progress('session-start', 'Shinjuku · Project PLATEAU', detail || String(done) + '/' + String(total) + ' couches · ' + elapsed.toFixed(1) + ' s', percent);
+          });
+        } catch (error) {
+          nextWorld.dispose();
+          throw error;
+        }
+        const previousWorld = this.world;
+        this.world = nextWorld;
+        this.menuPreviewWorld = nextWorld;
+        this.menuPreviewPromise = Promise.resolve(true);
+        previousWorld?.dispose();
+      }
+      this.city = 'tokyo';
+      this.track = 'shinjuku-real';
+      return this.world;
+    }
+
+    const trackId = mode === 'openworld' || mode === 'highway'
+      ? 'tokyo-expressway'
+      : (TRACKS[selectedTrack] ? selectedTrack : 'tokyo-expressway');
+    const trackSpec = TRACKS[trackId];
+    const city = mode === 'openworld' || mode === 'highway' ? 'tokyo' : (trackSpec.city || 'tokyo');
+    const spawn = mode === 'openworld'
+      ? { x: 0, z: 0, yaw: 0 }
+      : { x: trackSpec.start[0], z: trackSpec.start[1], yaw: trackSpec.startYaw || 0 };
+    const worldMode = mode === 'openworld' ? 'free' : 'circuit';
+    const nextWorld = new WorldStreamer(this.renderer.scene, {
+      city: city,
+      mode: worldMode,
+      track: trackId,
+      quality: this.renderer.profile,
+      weather: this.weather,
+      diagnostics: this.diagnostics,
+    });
+    nextWorld.spawnPoint = spawn;
+
+    try {
+      await nextWorld.prepareInitialArea(spawn.x, spawn.z, (done, total) => {
+        const percent = 20 + Math.min(75, done / Math.max(1, total) * 75);
+        this.diagnostics.progress('session-start', 'Construction du terrain', String(done) + '/' + String(total) + ' secteurs 3D préparés', percent);
+      });
+      if (mode === 'campaign' && nextWorld.trackCheckpoints.length === 0) {
+        throw new Error('Les portiques de campagne n’ont pas été générés sur ce circuit.');
+      }
+    } catch (error) {
+      nextWorld.dispose();
+      throw error;
+    }
+
+    const previousWorld = this.world;
+    this.world = nextWorld;
+    this.menuPreviewWorld = null;
+    this.menuPreviewPromise = null;
+    this.city = city;
+    this.track = trackId;
+    previousWorld?.dispose();
+
+    if (mode === 'openworld' || mode === 'highway') {
+      this.traffic = new TrafficSystem(this.renderer.scene, this.renderer.profile, this.diagnostics);
+    }
+    return this.world;
+  }
+
+  syncCarGeometryToPhysics(vehicle = this.car) {
+    if (!this.state || !vehicle?.getWheelLayout) return false;
+    const layout = vehicle.getWheelLayout();
+    if (!Array.isArray(layout) || layout.length !== 4) return false;
+    return setVehicleWheelLayout(this.state, layout);
+  }
+
+  updateGaragePanelControls() {
+    const controls = [
+      { panel: 'doors', id: 'garage-doors-toggle', clips: ['door-open', 'door-close'], open: 'OUVRIR PORTES', close: 'FERMER PORTES' },
+      { panel: 'bonnet', id: 'garage-bonnet-toggle', clips: ['bonnet-open', 'bonnet-close'], open: 'OUVRIR CAPOT', close: 'FERMER CAPOT' },
+      { panel: 'boot', id: 'garage-boot-toggle', clips: ['boot-open', 'boot-close'], open: 'OUVRIR COFFRE', close: 'FERMER COFFRE' },
+    ];
+    for (const item of controls) {
+      const button = $(item.id);
+      if (!button) continue;
+      button.disabled = !item.clips.every((clip) => this.car?.animationClips?.has(clip));
+      button.textContent = this.car?.panelState?.[item.panel] ? item.close : item.open;
+    }
+  }
+
+  shiftGear(direction) {
+    if (!this.started || this.gearboxMode !== 'manual' || !this.state) return false;
+    const step = Math.sign(Number(direction) || 0);
+    if (!step || this.state.reverseActive) return false;
+    const maximum = Array.isArray(this.state.gears) ? this.state.gears.length : 6;
+    const nextGear = clamp(this.state.gear + step, 1, maximum);
+    if (nextGear === this.state.gear) return false;
+    this.state.gear = nextGear;
+    this.state.clutchSlip = 0.22;
+    this.toast('BOÎTE MANUELLE · ' + nextGear + 'e');
+    this.updateHUD();
+    return true;
+  }
+
+  cycleCamera() {
+    this.cameraMode = (this.cameraMode + 1) % 3;
+    const names = ['CHASE', 'CLOSE', 'BUMPER'];
+    const label = 'CAMÉRA · ' + names[this.cameraMode];
+    if ($('camera-label')) $('camera-label').textContent = names[this.cameraMode];
+    if ($('camera-toggle')) $('camera-toggle').textContent = label;
+    this.updateCamera(1 / 60);
+    return this.cameraMode;
+  }
+
+  updateCampaignProgress() {
+    const checkpoints = this.world?.trackCheckpoints;
+    if (this.mode !== 'campaign' || !Array.isArray(checkpoints) || checkpoints.length === 0 || this.campaignComplete) return;
+    const checkpoint = checkpoints[this.campaignCheckpointIndex];
+    if (!checkpoint) return;
+
+    const dx = this.state.x - checkpoint.x;
+    const dz = this.state.z - checkpoint.z;
+    const along = dx * checkpoint.tangentX + dz * checkpoint.tangentZ;
+    const across = -dx * checkpoint.tangentZ + dz * checkpoint.tangentX;
+    const previous = this.campaignGateSample;
+    const crossed = previous?.index === this.campaignCheckpointIndex
+      && previous.along < 0 && along >= 0
+      && Math.abs(across) < 7.4 && Math.abs(previous.across) < 7.4;
+
+    if (crossed) {
+      this.campaignCheckpointsHit += 1;
+      this.campaignCheckpointIndex += 1;
+      this.campaignGateSample = null;
+      if (this.campaignCheckpointIndex >= checkpoints.length) {
+        this.campaignCheckpointIndex = 0;
+        this.campaignLaps += 1;
+        if (this.campaignLaps >= 2) {
+          this.campaignComplete = true;
+          if ($('campaign-progress')) $('campaign-progress').textContent = 'CAMPAGNE TERMINÉE';
+          this.toast('CAMPAGNE TERMINÉE · tous les secteurs validés');
+          return;
+        }
+        this.toast('TOUR ' + this.campaignLaps + '/2 VALIDÉ');
+      } else {
+        this.toast('SECTEUR ' + this.campaignCheckpointIndex + '/' + checkpoints.length + ' VALIDÉ');
+      }
+    } else {
+      this.campaignGateSample = { index: this.campaignCheckpointIndex, along: along, across: across };
+    }
+
+    const progress = $('campaign-progress');
+    if (progress) {
+      progress.textContent = 'SECTEUR ' + (this.campaignCheckpointIndex + 1) + '/' + checkpoints.length + ' · TOUR ' + (this.campaignLaps + 1) + '/2';
+    }
+  }
+
+  finishSession() {
+    if (!this.started || this.sessionPaid) return 0;
+    const elapsedSeconds = this.sessionStartedAt > 0 ? Math.max(0, (performance.now() - this.sessionStartedAt) / 1000) : 0;
+    const baseReward = calculateSessionReward({
+      score: this.score,
+      combo: this.bestCombo,
+      checkpoints: this.campaignCheckpointsHit,
+      mode: this.mode,
+      elapsedSeconds: elapsedSeconds,
+    });
+    const completionBonus = this.campaignComplete ? 1500 : 0;
+    const reward = baseReward + completionBonus;
+    this.profile.sessions = (this.profile.sessions || 0) + 1;
+    this.profile.totalScore = (this.profile.totalScore || 0) + Math.max(0, Math.floor(this.score));
+    this.profile.bestScore = Math.max(this.profile.bestScore || 0, Math.floor(this.score));
+    this.profile.bestCombo = Math.max(this.profile.bestCombo || 1, this.bestCombo || 1);
+    this.profile.totalDistance = (this.profile.totalDistance || 0) + Math.max(0, this.state?.totalDistance || 0);
+    this.profile.lastReward = reward;
+    this.profile.credits = Math.min(999999999, Math.max(0, (this.profile.credits || 0) + reward));
+    this.sessionPaid = true;
+    saveCareerProfile(this.profile);
+    this.updateCareerUI();
+    this.toast('SESSION TERMINÉE · +' + reward.toLocaleString('fr-FR') + ' CR');
+    return reward;
+  }
+
+
     const controls=[
       {panel:'doors',id:'garage-doors-toggle',clips:['door-open','door-close'],open:'OUVRIR PORTES',close:'FERMER PORTES'},
       {panel:'bonnet',id:'garage-bonnet-toggle',clips:['bonnet-open','bonnet-close'],open:'OUVRIR CAPOT',close:'FERMER CAPOT'},
@@ -412,6 +612,7 @@ export class Game {
   toggleLights(){this.headlights=!this.headlights;this.autoHeadlights=false;this.car?.setHeadlights(this.headlights);$('lights-toggle').textContent=this.headlights?'PHARES ON':'PHARES OFF';}
 
   resetCar(){
+    this.campaignGateSample=null;
     const spawn=this.world?.spawnPoint??{x:0,z:0,yaw:0};
     const spawnX=spawn.x,spawnZ=spawn.z,spawnYaw=spawn.yaw??0;
     this.state.x=spawnX;this.state.z=spawnZ;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=spawnYaw;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.reverseActive=false;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(spawnX,0,spawnZ);this.car.group.rotation.y=spawnYaw;this.score=0;this.combo=1;this.bestCombo=1;this.renderer.camera.position.set(spawnX,4,spawnZ-10);
@@ -505,7 +706,7 @@ export class Game {
     stepVehiclePhysics(this.state,this.input,dt,surface);
     integrateVehiclePosition(this.state,dt);
 
-    const hit=this.world.resolveCollision(this.state,1.18);
+    const hit=this.world?.resolveCollision?.(this.state,1.18)??false;
     const trafficHit=this.traffic?.resolvePlayerCollision(this.state);
     if(trafficHit)this.applyCollisionEvent(trafficHit,'TRAFIC');
     const staticCollision=this.state.lastCollision;
@@ -574,7 +775,7 @@ export class Game {
 
   drawMaps(){
     const small=$('map-canvas')?.getContext('2d');const large=$('map-large-canvas')?.getContext('2d');
-    if(small)this.world.drawMap(small,this.state,false);if(large)this.world.drawMap(large,this.state,true);
+    if(small)this.world?.drawMap?.(small,this.state,false);if(large)this.world?.drawMap?.(large,this.state,true);
   }
 
   toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>el.classList.remove('show'),2100);}

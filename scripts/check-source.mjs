@@ -67,8 +67,10 @@ const requiredChecks = [
   [packageData.devDependencies?.playwright === '1.66.1' && packageData.scripts?.['test:browser'] === 'node scripts/browser-smoke.mjs', 'smoke test Chromium intégré au projet'],
   [shinjukuWorld.includes('GLTFExtensionsPlugin') && shinjukuWorld.includes('new DRACOLoader()') && shinjukuWorld.includes("draco/gltf/"), 'décompression Draco des tuiles urbaines'],
   [packageData.scripts?.prebuild === 'node scripts/copy-draco-decoders.mjs' && packageData.scripts?.predev === 'node scripts/copy-draco-decoders.mjs' && dracoInstaller.includes('draco_decoder.wasm'), 'décodeurs Draco locaux copiés avant dev et build'],
-  [game.includes('new ShinjukuWorld') && !game.includes('new WorldStreamer'), 'bascule sur le quartier réel'],
-  [!game.includes('this.traffic') && !game.includes('new TrafficSystem') && game.includes('new ShinjukuWorld'), 'aucun trafic fictif et monde Shinjuku actif'],
+  [game.includes('new ShinjukuWorld') && game.includes('new WorldStreamer') && game.includes('prepareSessionWorld'), 'quartier réel et circuits procéduraux sélectionnables'],
+  [game.includes('new TrafficSystem') && game.includes('resolvePlayerCollision') && game.includes('traffic?.update'), 'trafic IA branché aux modes Open World et Highway'],
+  [game.includes('trackCheckpoints') && game.includes('updateCampaignProgress'), 'portiques et progression de campagne'],
+  [game.includes('shiftGear') && game.includes("gearboxMode !== 'manual'"), 'boîte manuelle fonctionnelle'],
   [assets.buildings?.some((item) => item.id === 'japanese-school-street') && assets.street_props?.some((item) => item.id === 'izakaya-alley'), 'scènes urbaines Tokyo CC0'],
 ];
 for (const [ok, label] of requiredChecks) {

@@ -64,16 +64,16 @@
   <main id="main-menu" class="overlay">
   <div class="menu-shell">
     <header class="menu-topbar">
-      <div class="brand"><span class="brand-icon">S</span><div><b>SLIDE DISTRICT</b><small>DRIFT CULTURE · REAL DRIVING</small></div></div>
+      <div class="brand"><span class="brand-icon">S</span><div><b>SLIDE DISTRICT</b><small>NIGHT DRIFT · REAL DRIVING</small></div></div>
       <div class="menu-account"><span class="menu-live-dot"></span><span>SESSION READY</span><strong id="menu-wallet">25 000 CR</strong></div>
     </header>
     <nav class="menu-nav" aria-label="Navigation principale">
-      <button type="button" class="menu-nav-btn" data-menu-tab="cars">CARS</button>
-      <button type="button" class="menu-nav-btn is-active" data-menu-tab="race" data-menu-action="session">RACE</button>
-      <button type="button" class="menu-nav-btn" data-menu-tab="options">OPTIONS</button>
-      <button type="button" class="menu-nav-btn" data-menu-tab="career">CAREER</button>
-      <button type="button" class="menu-nav-btn" data-menu-action="garage">GARAGE 3D</button>
-      <button type="button" class="menu-nav-btn" data-menu-action="diagnostics">DIAGNOSTIC</button>
+      <button type="button" class="menu-nav-btn is-active" data-menu-tab="race" data-menu-action="session"><span class="menu-nav-index">01</span>PLAY</button>
+      <button type="button" class="menu-nav-btn" data-menu-action="garage"><span class="menu-nav-index">02</span>GARAGE</button>
+      <button type="button" class="menu-nav-btn" data-menu-tab="cars"><span class="menu-nav-index">03</span>CARS</button>
+      <button type="button" class="menu-nav-btn" data-menu-tab="career"><span class="menu-nav-index">04</span>CAREER</button>
+      <button type="button" class="menu-nav-btn" data-menu-tab="options"><span class="menu-nav-index">05</span>SETTINGS</button>
+      <button type="button" class="menu-nav-btn menu-nav-utility" data-menu-action="diagnostics">DIAGNOSTIC</button>
     </nav>
     <div class="menu-layout">
       <section class="menu-showcase">
@@ -113,11 +113,28 @@
 
       <section id="menu-session-panel" class="menu-card menu-panel" data-menu-panel="race">
         <div class="menu-panel-head"><div><span class="panel-kicker">02 / DRIVE SELECT</span><h2>Where do you want to drive?</h2><p id="mode-description">Sessions libres : explore Shinjuku réel ou enchaîne les virages sur les circuits.</p></div><span class="panel-index">02</span></div>
-        <div class="menu-section-label"><span>GAME MODE</span><i>CHOOSE YOUR RUN</i></div>
-        <div class="menu-grid">
-          <label>Mode de jeu<select id="mode-select">
-            <option value="freestyle" selected>Freestyle — session libre</option><option value="campaign">Campaign — secteurs & objectifs</option><option value="race">Race — course chronométrée (3 tours)</option><option value="openworld">Open World — ville & trafic IA</option><option value="highway">Highway — autoroute & trafic dense</option>
-          </select></label>
+        <div class="menu-section-label"><span>DRIVE MODE</span><i>CHOOSE YOUR NIGHT</i></div>
+        <div class="game-mode-grid" role="group" aria-label="Modes de conduite">
+          <button type="button" class="mode-card is-active" data-mode-pick="freestyle" aria-pressed="true">
+            <span class="mode-card-number">01</span><span class="mode-card-copy"><strong>QUICK DRIFT</strong><small>Session libre sur circuit</small></span><span class="mode-card-arrow">↗</span>
+          </button>
+          <button type="button" class="mode-card" data-mode-pick="openworld" aria-pressed="false">
+            <span class="mode-card-number">02</span><span class="mode-card-copy"><strong>FREE ZONE</strong><small>Ville ouverte et trafic</small></span><span class="mode-card-arrow">↗</span>
+          </button>
+          <button type="button" class="mode-card" data-mode-pick="race" aria-pressed="false">
+            <span class="mode-card-number">03</span><span class="mode-card-copy"><strong>TIME ATTACK</strong><small>3 tours contre le chrono</small></span><span class="mode-card-arrow">↗</span>
+          </button>
+          <button type="button" class="mode-card" data-mode-pick="campaign" aria-pressed="false">
+            <span class="mode-card-number">04</span><span class="mode-card-copy"><strong>DRIFT TRIAL</strong><small>Portiques et combos</small></span><span class="mode-card-arrow">↗</span>
+          </button>
+          <button type="button" class="mode-card mode-card-wide" data-mode-pick="highway" aria-pressed="false">
+            <span class="mode-card-number">05</span><span class="mode-card-copy"><strong>NIGHT HIGHWAY</strong><small>Vitesse, trafic et dépassements</small></span><span class="mode-card-arrow">↗</span>
+          </button>
+        </div>
+        <label class="sr-only">Mode de jeu<select id="mode-select" aria-label="Mode de jeu">
+          <option value="freestyle" selected>Freestyle — session libre</option><option value="campaign">Drift Trial — secteurs et combos</option><option value="race">Time Attack — 3 tours chronométrés</option><option value="openworld">Free Zone — ville ouverte</option><option value="highway">Night Highway — autoroute et trafic dense</option>
+        </select></label>
+        <div class="menu-grid menu-track-grid">
           <label>Circuit / zone<select id="track-select">
             <option value="shinjuku-real">Shinjuku — Tokyo · données réelles</option><option value="tokyo-expressway">Tokyo Expressway · Wangan</option><option value="paris-ring">Paris Ring · Rive droite</option><option value="la-grand-prix">Los Angeles · Grand Prix</option><option value="miami-bayside-gp">Miami Bayside · Night Grand Prix</option><option value="yokohama-night-dock">Yokohama Night Dock · Sprint</option><option value="alpine-touge">Alpine Touge · Col de montagne</option><option value="forest-park">Forest Park · Mountain Sprint</option><option value="desert-park">Desert Park · Sunset Loop</option><option value="coastal-ring">Pacific Coast · Cliffside Ring</option><option value="port-drift">Tokyo Port · Container Yard</option><option value="airport-loop">Airport Loop · Night Runway</option><option value="mountain-pass">Mountain Pass · Hairpin Descent</option><option value="ebisu-east">Ebisu East · Technical Drift Park</option><option value="hakone-touge">Hakone Touge · Mountain Drift</option><option value="akina-pass">Akina Pass · Five Hairpins</option><option value="osaka-docklands">Osaka Docklands · Container Circuit</option><option value="nevada-desert">Nevada Desert · High Speed Loop</option><option value="red-rock-canyon">Red Rock Canyon · Desert Run</option><option value="alpine-sprint">Alpine Sprint · Valley Circuit</option><option value="fuji-touge-xl">Fuji Touge XL · Mountain Descent</option><option value="harbor-grand-prix">Yokohama Harbor · Grand Prix</option><option value="forest-endurance">Forest Ridge · Endurance Loop</option>
           </select></label>
@@ -133,7 +150,7 @@
         <div class="menu-grid">
           <label>Boîte de vitesses<select id="gearbox-select"><option value="auto" selected>Automatique</option><option value="manual">Manuelle · Alt / Ctrl</option></select></label>
           <label>Sens de direction<select id="steering-invert"><option value="yes" selected>Correction actuelle</option><option value="no">Standard</option></select></label>
-          <label>Moment<select id="time-select"><option value="cycle">Cycle jour / nuit</option><option value="day">Jour</option><option value="sunset">Coucher de soleil</option><option value="night">Nuit</option></select></label>
+          <label>Moment<select id="time-select"><option value="night" selected>Nuit · éclairage urbain</option><option value="cycle">Cycle jour / nuit</option><option value="day">Jour</option><option value="sunset">Coucher de soleil</option></select></label>
           <label>Météo<select id="weather-select"><option value="auto">Dynamique</option><option value="dry">Sec</option><option value="rain">Pluie</option></select></label>
           <label>Qualité graphique<select id="quality-select"><option value="auto">Auto selon le matériel</option><option value="low">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevée</option><option value="ultra">Ultra — PC gamer</option></select></label>
           <label>Ville réelle<select id="city-select" disabled><option value="tokyo">Shinjuku — Tokyo · données réelles</option></select></label>

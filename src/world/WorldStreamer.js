@@ -90,8 +90,8 @@ export class WorldStreamer {
     this.pbrMaps = [asphalt, concrete, brick, sidewalk, metal, asphaltAlt, constructionGround];
     this.materials = {
       cityFacade: facade.material,
-      asphalt: new THREE.MeshPhysicalMaterial({ map: asphalt.map, normalMap: asphalt.normalMap, roughnessMap: asphalt.roughnessMap, roughness: this.weather === 'rain' ? 0.28 : 0.88, metalness: this.weather === 'rain' ? 0.16 : 0.02, clearcoat: this.weather === 'rain' ? 0.85 : 0.12, clearcoatRoughness: this.weather === 'rain' ? 0.12 : 0.55 }),
-      asphaltAlt: new THREE.MeshPhysicalMaterial({ map: asphaltAlt.map, normalMap: asphaltAlt.normalMap, roughnessMap: asphaltAlt.roughnessMap, roughness: this.weather === 'rain' ? 0.25 : 0.84, metalness: this.weather === 'rain' ? 0.18 : 0.025, clearcoat: this.weather === 'rain' ? 0.88 : 0.16, clearcoatRoughness: this.weather === 'rain' ? 0.1 : 0.48 }),
+      asphalt: new THREE.MeshPhysicalMaterial({ map: asphalt.map, normalMap: asphalt.normalMap, roughnessMap: asphalt.roughnessMap, roughness: this.weather === 'rain' ? 0.22 : 0.88, metalness: 0.025, clearcoat: this.weather === 'rain' ? 0.98 : 0.12, clearcoatRoughness: this.weather === 'rain' ? 0.065 : 0.55 }),
+      asphaltAlt: new THREE.MeshPhysicalMaterial({ map: asphaltAlt.map, normalMap: asphaltAlt.normalMap, roughnessMap: asphaltAlt.roughnessMap, roughness: this.weather === 'rain' ? 0.20 : 0.84, metalness: 0.03, clearcoat: this.weather === 'rain' ? 0.98 : 0.16, clearcoatRoughness: this.weather === 'rain' ? 0.055 : 0.48 }),
       concrete: new THREE.MeshStandardMaterial({ map: concrete.map, normalMap: concrete.normalMap, roughnessMap: concrete.roughnessMap, roughness: 0.88 }),
       brick: new THREE.MeshStandardMaterial({ map: brick.map, normalMap: brick.normalMap, roughnessMap: brick.roughnessMap, roughness: 0.9 }),
       sidewalk: new THREE.MeshStandardMaterial({ map: sidewalk.map, normalMap: sidewalk.normalMap, roughnessMap: sidewalk.roughnessMap, roughness: 0.92 }),
@@ -2347,6 +2347,15 @@ export class WorldStreamer {
     this.processChunkQueue(1);
     this.pedestrians.update(dt, state.x, state.z);
     this.rain.visible = weather === 'rain';
+    const wetRoadFactor = weather === 'rain' ? 1 : 0;
+    for (const [material, dryRoughness, wetRoughness, dryClearcoat] of [
+      [this.materials.asphalt, 0.88, 0.22, 0.12],
+      [this.materials.asphaltAlt, 0.84, 0.20, 0.16],
+    ]) {
+      material.roughness = THREE.MathUtils.lerp(dryRoughness, wetRoughness, wetRoadFactor);
+      material.clearcoat = THREE.MathUtils.lerp(dryClearcoat, 0.98, wetRoadFactor);
+      material.clearcoatRoughness = THREE.MathUtils.lerp(0.52, 0.06, wetRoadFactor);
+    }
     const nightFactor = Math.pow(1 - Math.max(0, Math.sin((time - 6) / 24 * Math.PI * 2)), 0.82);
     this.materials.volumetric.opacity = this.profile.name === 'ÉCONOMIE' ? 0 : 0.018 + nightFactor * 0.048;
     this.materials.volumetricSoft.opacity = this.profile.name === 'ÉCONOMIE' ? 0 : 0.006 + nightFactor * 0.018;

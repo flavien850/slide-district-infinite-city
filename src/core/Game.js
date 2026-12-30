@@ -34,7 +34,7 @@ export class Game {
     this.stance={...(this.profile.stance??{rideHeight:0,camber:0,offset:0})};
     this.wheelStyle=this.profile.wheelStyle??'multi-spoke';
     this.rimColor=this.profile.rimColor??'#aeb8c2';
-    this.city='tokyo';this.mode='freestyle';this.track=this.profile.selectedTrack||'shinjuku-real';this.weatherMode='auto';this.weather='dry';this.timeMode='cycle';this.time=15.4;this.headlights=false;
+    this.city='tokyo';this.mode='freestyle';this.track=this.profile.selectedTrack||'shinjuku-real';this.weatherMode='auto';this.weather='dry';this.timeMode='night';this.time=22.3;this.headlights=false;
     this.gearboxMode=this.profile.gearbox||'auto';this.cameraMode=0;this.traffic=null;this.sessionStartedAt=0;this.sessionPaid=false;
     this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.bestCombo=1;
     this.quality='auto';this.paint=this.profile.paint||'#16b9c9';this.paused=true;this.started=false;this.running=true;
@@ -136,6 +136,7 @@ export class Game {
     if($('paint-select'))$('paint-select').value=this.paint;
     if($('garage-paint'))$('garage-paint').value=this.paint;
     if($('gearbox-select'))$('gearbox-select').value=this.gearboxMode;
+    if($('time-select'))$('time-select').value=this.timeMode;
     if($('performance-tier'))$('performance-tier').value=this.performanceTier;
     if($('ride-height'))$('ride-height').value=String(this.stance.rideHeight);
     if($('camber-tune'))$('camber-tune').value=String(this.stance.camber);
@@ -158,6 +159,16 @@ export class Game {
         else if(button.dataset.menuAction==='session')this.setMenuTab('race');
       };
       button.addEventListener('click',action);this.eventHandlers.push(()=>button.removeEventListener('click',action));
+    });
+    document.querySelectorAll('[data-mode-pick]').forEach((button)=>{
+      const action=()=>{
+        const selector=$('mode-select');
+        if(!selector || !Array.from(selector.options).some((option)=>option.value===button.dataset.modePick))return;
+        selector.value=button.dataset.modePick;
+        this.updateModeSummary();
+      };
+      button.addEventListener('click',action);
+      this.eventHandlers.push(()=>button.removeEventListener('click',action));
     });
     on('mode-select','change',()=>this.updateModeSummary());
     on('track-select','change',()=>{this.profile.selectedTrack=$('track-select').value;saveCareerProfile(this.profile);this.updateModeSummary();});
@@ -230,16 +241,21 @@ export class Game {
       if(circuitMode&&track==='shinjuku-real')selector.value='tokyo-expressway';
     }
     const desc={
-      freestyle:'Sessions libres : explore Shinjuku réel ou enchaîne les virages sur les circuits.',
-      campaign:'Défi de secteur : franchis les portiques, enchaîne les passages et vise le meilleur score.',
-      race:'Course chronométrée : 3 tours, six secteurs et un temps à battre.',
-      openworld:'Ville ouverte : trafic IA, piétons et circulation urbaine sur une carte procédurale.',
-      highway:'Highway : boucle rapide, trafic dense et dépassements à haute vitesse.',
+      freestyle:'QUICK DRIFT · Entraîne tes trajectoires, travaille tes transferts de masse et enchaîne les glisses.',
+      campaign:'DRIFT TRIAL · Passe les portiques dans l’ordre et construis le meilleur combo sur deux tours.',
+      race:'TIME ATTACK · Trois tours chronométrés, six secteurs et un temps à battre.',
+      openworld:'FREE ZONE · Explore la ville ouverte, croise le trafic et trouve tes propres lignes.',
+      highway:'NIGHT HIGHWAY · Rejoins l’autoroute, dépasse le trafic et garde le contrôle à haute vitesse.',
     };
     if($('mode-description'))$('mode-description').textContent=desc[mode]??desc.freestyle;
+    document.querySelectorAll('[data-mode-pick]').forEach((button)=>{
+      const active=button.dataset.modePick===mode;
+      button.classList.toggle('is-active',active);
+      button.setAttribute('aria-pressed',String(active));
+    });
     const labels={'shinjuku-real':'SHINJUKU · TOKYO — VILLE RÉELLE','tokyo-expressway':TRACKS['tokyo-expressway'].label,'paris-ring':TRACKS['paris-ring'].label,'la-grand-prix':TRACKS['la-grand-prix'].label,'miami-bayside-gp':TRACKS['miami-bayside-gp'].label,'yokohama-night-dock':TRACKS['yokohama-night-dock'].label,'alpine-touge':TRACKS['alpine-touge'].label,'forest-park':TRACKS['forest-park'].label,'desert-park':TRACKS['desert-park'].label,'coastal-ring':TRACKS['coastal-ring'].label,'port-drift':TRACKS['port-drift'].label,'airport-loop':TRACKS['airport-loop'].label,'mountain-pass':TRACKS['mountain-pass'].label,'ebisu-east':TRACKS['ebisu-east'].label,'hakone-touge':TRACKS['hakone-touge'].label,'akina-pass':TRACKS['akina-pass'].label,'osaka-docklands':TRACKS['osaka-docklands'].label,'nevada-desert':TRACKS['nevada-desert'].label,'red-rock-canyon':TRACKS['red-rock-canyon'].label,'alpine-sprint':TRACKS['alpine-sprint'].label,'fuji-touge-xl':TRACKS['fuji-touge-xl'].label,'harbor-grand-prix':TRACKS['harbor-grand-prix'].label,'forest-endurance':TRACKS['forest-endurance'].label};
     if($('track-description'))$('track-description').textContent=labels[selector?.value??track]??'Circuit de drift';
-    if($('start-game'))$('start-game').innerHTML=(mode==='openworld'?'EXPLORER LA VILLE':mode==='highway'?'PRENDRE L’AUTOROUTE':mode==='campaign'?'LANCER LA CAMPAGNE':mode==='race'?'LANCER LA COURSE':'DÉMARRER LA SESSION')+' <span>→</span>';
+    if($('start-game'))$('start-game').innerHTML=(mode==='openworld'?'ENTRER EN FREE ZONE':mode==='highway'?'LANCER NIGHT HIGHWAY':mode==='campaign'?'LANCER DRIFT TRIAL':mode==='race'?'LANCER TIME ATTACK':'QUICK DRIFT')+' <span>→</span>';
     this.profile.selectedMode=mode;this.profile.selectedTrack=selector?.value??track;saveCareerProfile(this.profile);
   }
 

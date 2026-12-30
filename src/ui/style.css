@@ -454,3 +454,43 @@ button:disabled{cursor:not-allowed}
 .menu-car-card{padding:10px 13px 10px}
 .menu-car-name{margin:5px 0 4px;font-size:18px}
 @media(max-width:820px){.menu-car-preview{height:100px}}
+
+/* Night-racing menu system inspired by dedicated drift-game hubs. */
+.menu-nav{justify-content:stretch;gap:6px;padding:6px;border-color:#76b8ce29;background:rgba(3,12,19,.78)}
+.menu-nav-btn{flex:1;min-height:42px;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 12px;color:#a6bbc4;letter-spacing:.13em}
+.menu-nav-index{color:#4ccbd9;font:900 9px/1 'Arial Narrow',Arial,sans-serif;opacity:.72}
+.menu-nav-btn.is-active .menu-nav-index{color:#b4f7ff;opacity:1}
+.menu-nav-btn.is-active{background:linear-gradient(110deg,rgba(17,75,88,.8),rgba(8,35,48,.94));border-color:#49d8e46e;box-shadow:inset 0 0 18px #25bfd00d,0 0 18px #1bb8ca14}
+.menu-nav-utility{flex:0 0 auto;color:#69818c;border-left:1px solid #6c929f26;margin-left:4px;padding-left:17px}
+.menu-section-label{margin:9px 0 8px}
+.menu-panel-head{margin-bottom:13px}
+.menu-panel-head h2{letter-spacing:.035em}
+.game-mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.mode-card{position:relative;min-width:0;min-height:62px;display:grid;grid-template-columns:27px minmax(0,1fr) 12px;align-items:center;gap:9px;padding:9px 11px;text-align:left;background:linear-gradient(115deg,rgba(10,28,39,.96),rgba(5,15,23,.94));border:1px solid #688b9b37;color:#dcebf1;overflow:hidden;transition:border-color .16s ease,background .16s ease,transform .16s ease,box-shadow .16s ease}
+.mode-card:before{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:#3ad0df;opacity:0;transition:opacity .16s ease}
+.mode-card:hover{border-color:#4bcbd85f;transform:translateY(-1px)}
+.mode-card.is-active{border-color:#50d5e879;background:linear-gradient(110deg,rgba(16,65,78,.92),rgba(7,25,36,.98));box-shadow:inset 0 0 22px #29c7d80c,0 0 18px #2dd0df10}
+.mode-card.is-active:before{opacity:1}
+.mode-card-number{color:#4bc9d9;font:900 10px/1 'Arial Narrow',Arial,sans-serif;letter-spacing:.08em}
+.mode-card-copy{display:flex;min-width:0;flex-direction:column;gap:4px}
+.mode-card-copy strong{overflow:hidden;color:#f0f8fb;font:900 11px/1 Impact,'Arial Narrow',sans-serif;letter-spacing:.11em;text-overflow:ellipsis;white-space:nowrap}
+.mode-card-copy small{overflow:hidden;color:#8da7b2;font-size:8px;line-height:1.25;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.04em}
+.mode-card-arrow{color:#6b8997;font-size:12px;transition:color .16s ease,transform .16s ease}
+.mode-card.is-active .mode-card-arrow{color:#5ce0e8;transform:translate(1px,-1px)}
+.mode-card-wide{grid-column:span 2}
+.menu-track-grid{margin:0 0 13px}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+#menu-session-panel .menu-foot{margin-top:10px}
+#menu-session-panel .primary{box-shadow:0 10px 30px #17b9ca35,inset 0 1px #efffff4d}
+@media(max-width:820px){
+  .menu-nav{flex-wrap:wrap;gap:4px}
+  .menu-nav-btn{flex:1 0 28%;min-height:38px;padding:0 8px;font-size:8px}
+  .menu-nav-utility{flex:1 0 28%;margin-left:0;border-left:0;padding-left:8px}
+  .game-mode-grid{gap:7px}
+  .mode-card{min-height:58px;padding:8px}
+  .mode-card-copy strong{font-size:10px}
+}
+@media(max-width:420px){
+  .game-mode-grid{grid-template-columns:1fr}
+  .mode-card-wide{grid-column:auto}
+}

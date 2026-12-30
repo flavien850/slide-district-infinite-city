@@ -243,3 +243,12 @@ test('les vitrines restent devant le socle et les fenêtres dégagent le soubass
   assert.ok(world.includes('const windowStartY = mass.y === 0'));
   assert.ok(world.includes('Math.max(0, Math.floor('));
 });
+
+test('la pluie renforce les reflets de l’asphalte sans transformer sa matière diélectrique en métal', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes("const wetRoadFactor = weather === 'rain' ? 1 : 0"));
+  assert.ok(world.includes('THREE.MathUtils.lerp(dryRoughness, wetRoughness, wetRoadFactor)'));
+  assert.ok(world.includes('THREE.MathUtils.lerp(dryClearcoat, 0.98, wetRoadFactor)'));
+  assert.ok(world.includes("metalness: 0.025"));
+  assert.ok(world.includes("metalness: 0.03"));
+});

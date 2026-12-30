@@ -27,6 +27,10 @@ test('le menu premium conserve les commandes du jeu et expose une navigation act
   assert.ok(game.includes("button.dataset.menuAction==='garage'"));
   assert.ok(css.includes('.menu-showcase'));
   assert.ok(css.includes('.menu-nav-btn.is-active'));
+  for (const tab of ['PLAY','GARAGE','CARS','CAREER','SETTINGS']) assert.ok(html.includes('>' + tab + '</button>'),tab);
+  for (const mode of ['freestyle','openworld','race','campaign','highway']) assert.ok(html.includes('data-mode-pick="' + mode + '"'),mode);
+  assert.ok(game.includes("document.querySelectorAll('[data-mode-pick]')"));
+  assert.ok(game.includes("button.dataset.modePick===mode"));
   assert.ok(css.includes('@media(max-width:820px)'));
 });
 
@@ -118,4 +122,25 @@ test('le showroom du menu utilise un rendu basse consommation alors que le garag
   assert.ok(preview.includes("powerPreference:this.performanceMode?'low-power':'high-performance'"));
   assert.ok(preview.includes('this.renderer.shadowMap.enabled=!this.performanceMode'));
   assert.ok(preview.includes('if(!this.performanceMode)'));
+});
+
+test('le menu propose les modes Free Zone, Time Attack et Drift Trial avec synchronisation active', async () => {
+  const html = await read('index.html');
+  const game = await read('src/core/Game.js');
+  for (const [id,label] of [['openworld','FREE ZONE'],['race','TIME ATTACK'],['campaign','DRIFT TRIAL']]) {
+    assert.ok(html.includes('data-mode-pick="' + id + '"'));
+    assert.ok(html.includes('>' + label + '</strong>'));
+  }
+  assert.ok(game.includes("selector.value=button.dataset.modePick"));
+  assert.ok(game.includes("button.setAttribute('aria-pressed',String(active))"));
+});
+
+test('la présentation et la scène de conduite démarrent de nuit avec une météo dynamique', async () => {
+  const html = await read('index.html');
+  const game = await read('src/core/Game.js');
+  const renderer = await read('src/core/Renderer.js');
+  assert.match(html,/option value="night" selected/);
+  assert.ok(game.includes("this.timeMode='night';this.time=22.3"));
+  assert.ok(game.includes("this.weatherMode='auto'"));
+  assert.ok(renderer.includes('night * 0.18 + wet * 0.025'));
 });

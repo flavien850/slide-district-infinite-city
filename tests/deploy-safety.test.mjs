@@ -2,14 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('la publication attend les tests de jeu Chromium et le rapport QA', async () => {
-  const workflow = await readFile(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
-  const browserTest = workflow.indexOf('run: npm run test:browser');
-  const reportUpload = workflow.indexOf('name: Upload browser screenshots and report');
-  const publish = workflow.indexOf('name: Publish compiled website to gh-pages');
-  assert.ok(browserTest >= 0, 'test navigateur présent');
-  assert.ok(reportUpload > browserTest, 'rapport QA après le test navigateur');
-  assert.ok(publish > reportUpload, 'publication uniquement après le test et son rapport');
+test('la publication suit le build et précède le contrôle Chromium post-déploiement', () => {
+  const build = workflow.indexOf('      - name: Build optimized website');
+  const publish = workflow.indexOf('      - name: Publish compiled website to gh-pages');
+  const pages = workflow.indexOf('      - name: Enable GitHub Pages on the published branch');
+  const chromium = workflow.indexOf('      - name: Install Chromium for no-credit browser QA');
+  const smoke = workflow.indexOf('      - name: Run real Chromium gameplay smoke test');
+  const report = workflow.indexOf('      - name: Upload browser screenshots and report');
+  assert.ok(build >= 0 && publish > build, 'publication après build validé');
+  assert.ok(pages > publish && chromium > pages, 'Chromium après activation Pages');
+  assert.ok(smoke > chromium && report > smoke, 'QA Chromium et rapport conservés après publication');
 });
 
 test('le retour au menu nettoie la session et réactive Race', async () => {

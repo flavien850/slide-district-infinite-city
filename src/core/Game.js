@@ -183,7 +183,7 @@ export class Game {
     ])on(id,'input',(event)=>{
       this.stance[key]=Number(event.target.value)||0;
       const label=$(output);if(label)label.textContent=this.stance[key]+unit;
-      this.car?.setStance(this.stance);this.syncCarGeometryToPhysics();
+      this.applyCarStance();this.syncCarGeometryToPhysics();
       this.profile.stance={...this.stance};saveCareerProfile(this.profile);
     });
     on('wheel-style','change',(event)=>{
@@ -247,7 +247,7 @@ export class Game {
     const breakdown=this.profile.lastRewardBreakdown??{};
     if($('career-reward-detail'))$('career-reward-detail').textContent='DRIFT '+Math.floor(breakdown.score??0).toLocaleString('fr-FR')+' · COMBO '+Math.floor(breakdown.combo??0).toLocaleString('fr-FR')+' · SECTEURS '+Math.floor(breakdown.sectors??0).toLocaleString('fr-FR')+' CR';
     if($('career-distance'))$('career-distance').textContent=(Number(this.profile.totalDistance??0)/1000).toFixed(1)+' KM';
-    this.updateCarOptions();
+    this.updateCarOptions();this.updatePerformanceTierUI();
   }
 
   updateCarOptions() {
@@ -608,7 +608,7 @@ export class Game {
     if(oldState){this.state.x=oldState.x;this.state.z=oldState.z;this.state.yaw=oldState.yaw;this.state.vx=oldState.vx;this.state.vz=oldState.vz;}
     this.syncDamageToPhysics();
     this.syncCarGeometryToPhysics(next);
-    next.setStance(this.stance);next.setWheelStyle(this.wheelStyle);next.setWheelColor(this.rimColor);
+    this.applyCarStance(next);next.setWheelStyle(this.wheelStyle);next.setWheelColor(this.rimColor);
     this.syncCarGeometryToPhysics(next);
     this.state.gearboxMode=this.gearboxMode;
     this.updateGaragePanelControls();
@@ -618,6 +618,14 @@ export class Game {
     if($('car-select'))$('car-select').value=id;
     next.loadPromise.catch((error)=>this.diagnostics.fallback(`car-model-${id}`,`Voiture 3D · ${spec.label}`,error?.message||String(error)));
     return next;
+  }
+
+  applyCarStance(vehicle=this.car) {
+    return vehicle?.setStance?.({
+      rideHeight:(this.stance.rideHeight??0)/1000,
+      camber:this.stance.camber??0,
+      offset:(this.stance.offset??0)/1000,
+    })??false;
   }
 
   setGarageTab(name) {
@@ -688,7 +696,7 @@ export class Game {
     this.state.mass=spec.mass*(1-Math.min(.20,this.config.weight+tier.weight));
     this.state.suspensionRate=34000*(.75+this.config.susp*.55)*tier.suspension;
     this.car.setColor(this.paint);
-    this.car.setStance(this.stance);this.car.setWheelStyle(this.wheelStyle);this.car.setWheelColor(this.rimColor);
+    this.applyCarStance();this.car.setWheelStyle(this.wheelStyle);this.car.setWheelColor(this.rimColor);
     this.syncCarGeometryToPhysics();
     this.profile.performanceTier=this.performanceTier;this.profile.stance={...this.stance};
     this.profile.wheelStyle=this.wheelStyle;this.profile.rimColor=this.rimColor;this.profile.paint=this.paint;

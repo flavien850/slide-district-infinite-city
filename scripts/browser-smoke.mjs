@@ -149,7 +149,7 @@ try {
   await page.locator('#car-select').selectOption('gt');
   await page.waitForFunction(() => window.slideDistrict?.car?.id === 'gt', null, { timeout: 10000 });
   const menuCarLabel = (await page.locator('#menu-car-name').textContent()) || '';
-  if (!menuCarLabel.includes('GRAND TOURISME')) throw new Error('La fiche voiture du menu ne suit pas la sélection : ' + menuCarLabel);
+  if (!menuCarLabel.includes('JDM WIDEBODY')) throw new Error('La fiche voiture du menu ne suit pas la sélection : ' + menuCarLabel);
   await page.waitForFunction(() => {
     const preview=window.slideDistrict?.menuCarPreview;
     return preview&&preview.renderedFrames>=2&&preview.lastWidth>=100&&preview.lastHeight>=60

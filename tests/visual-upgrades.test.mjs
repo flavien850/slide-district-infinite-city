@@ -328,7 +328,7 @@ test('les circuits réservent les secteurs de piste avant la génération urbain
 
 test('Ebisu East est un tracé forestier d’environ 2 km avec balises réfléchissantes et paddock', async () => {
   const world = await read('src/world/WorldStreamer.js');
-  assert.ok(world.includes("city: 'forest', closed: true, start: [-195.84,-130.56], startYaw: 1.36, layoutScale: 2.04, halfWidth: 7.2"));
+  assert.ok(world.includes("city: 'forest', closed: true, start: [-96,-64], startYaw: 1.36, layoutScale: 2, halfWidth: 5.8"));
   assert.ok(world.includes("'ebisu-east'"));
   assert.ok(world.includes("'mountain-road-red-white-reflectors'"));
   assert.ok(world.includes("'ebisu-east'"));
@@ -339,4 +339,14 @@ test('les ressources de décoration absentes du déploiement ne sont plus cherch
   const world = await read('src/world/WorldStreamer.js');
   assert.ok(!world.includes('url: asset.url'));
   assert.ok(!world.includes('https://cdn.3dassets.dev/assets/35706/v1/model.glb'));
+});
+
+test('les coordonnées négatives sélectionnent le secteur centré le plus proche', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const prepare = world.slice(world.indexOf('  async prepareInitialArea('), world.indexOf('  createChunk('));
+  const update = world.slice(world.indexOf('  updateAround('), world.indexOf('  async prepareInitialArea('));
+  assert.ok(prepare.includes('Math.round(x / CHUNK), cz = Math.round(z / CHUNK)'));
+  assert.ok(update.includes('Math.round(x / CHUNK), cz = Math.round(z / CHUNK)'));
+  assert.ok(!prepare.includes('Math.floor(x / CHUNK)'));
+  assert.ok(!update.includes('Math.floor(x / CHUNK)'));
 });

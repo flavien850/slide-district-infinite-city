@@ -25,7 +25,7 @@ export const TRACKS = {
   'port-drift': { label: 'TOKYO PORT · CONTAINER YARD', code: 'JPN / BAY', city: 'port', closed: true, start: [-104,-90], startYaw: 1.48, points: [[-104,-90],[-48,-100],[15,-96],[102,-75],[110,-22],[68,-8],[40,36],[103,75],[66,108],[-18,100],[-105,65],[-93,8],[-44,-15],[-104,-46]] },
   'airport-loop': { label: 'AIRPORT LOOP · NIGHT RUNWAY', code: 'USA / LAX', city: 'la', closed: true, start: [-108,-76], startYaw: 1.28, points: [[-108,-76],[20,-105],[103,-80],[110,-14],[78,8],[110,74],[70,105],[-60,104],[-110,65],[-100,10],[-45,-8]] },
   'mountain-pass': { label: 'MOUNTAIN PASS · HAIRPIN DESCENT', code: 'ALP / MPN', city: 'alps', closed: false, start: [-90,-112], startYaw: .48, points: [[-90,-112],[-110,-84],[-82,-55],[-32,-35],[18,-12],[65,8],[95,38],[76,68],[28,92],[-20,112]] },
-  'ebisu-east': { label: 'EBISU EAST · TECHNICAL DRIFT PARK', code: 'JPN / EBS', city: 'forest', closed: true, start: [-195.84,-130.56], startYaw: 1.36, layoutScale: 2.04, halfWidth: 7.2, points: [[-96,-64],[-52,-98],[8,-104],[78,-88],[104,-38],[88,18],[42,72],[-18,100],[-82,78],[-106,28],[-70,-10],[-24,-32],[22,-18],[56,20],[28,48],[-26,40],[-62,8],[-46,-34]] },
+  'ebisu-east': { label: 'EBISU EAST · TECHNICAL DRIFT PARK', code: 'JPN / EBS', city: 'forest', closed: true, start: [-96,-64], startYaw: 1.36, layoutScale: 2, halfWidth: 5.8, points: [[-96,-64],[-52,-98],[8,-104],[78,-88],[104,-38],[88,18],[42,72],[-18,100],[-82,78],[-106,28],[-70,-10],[-24,-32],[22,-18],[56,20],[28,48],[-26,40],[-62,8],[-46,-34]] },
   'hakone-touge': { label: 'HAKONE TOUGE · MOUNTAIN DRIFT', code: 'JPN / HKN', city: 'alps', closed: false, start: [-100,-108], startYaw: .35, points: [[-100,-108],[-108,-78],[-78,-56],[-38,-68],[-2,-42],[35,-54],[72,-20],[105,-5],[92,28],[52,12],[12,42],[-24,32],[-56,62],[-95,83],[-110,108]] },
   'akina-pass': { label: 'AKINA PASS · FIVE HAIRPINS', code: 'JPN / AKN', city: 'alps', closed: false, start: [-104,-104], startYaw: .55, points: [[-104,-104],[-82,-80],[-40,-92],[-4,-66],[28,-78],[60,-48],[96,-58],[108,-22],[70,-8],[36,12],[4,2],[-28,28],[-58,18],[-90,48],[-108,84],[-74,106],[-34,94],[4,112]] },
   'osaka-docklands': { label: 'OSAKA DOCKLANDS · CONTAINER CIRCUIT', code: 'JPN / OSA', city: 'port', closed: true, start: [-108,-86], startYaw: 1.57, points: [[-108,-86],[-50,-108],[24,-106],[102,-82],[108,-22],[82,4],[108,76],[58,108],[-20,104],[-100,74],[-108,10],[-62,-20],[-16,-4],[38,-20],[62,30],[20,52],[-38,42],[-74,12]] },
@@ -316,7 +316,7 @@ export class WorldStreamer {
   }
 
   updateAround(x, z) {
-    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+    const cx = Math.round(x / CHUNK), cz = Math.round(z / CHUNK);
     const targetRadius = this.profile.far > 450 ? 2 : 1;
     const sameCenter = this.lastCenter && this.lastCenter.x === cx && this.lastCenter.z === cz;
     if (sameCenter && (this.lastRadius ?? -1) >= targetRadius) return;
@@ -326,7 +326,7 @@ export class WorldStreamer {
 
   async prepareInitialArea(x, z, onProgress = () => {}) {
     if (this.disposed) throw new Error('La ville a été détruite avant la fin du chargement.');
-    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+    const cx = Math.round(x / CHUNK), cz = Math.round(z / CHUNK);
     this.lastCenter = { x: cx, z: cz };
     // Reserve the complete racing corridor before procedural city chunks are created.
     if (this.mode === 'circuit' && !this.trackLayoutBuilt) this.addCircuitLayout(null);

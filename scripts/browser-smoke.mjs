@@ -156,6 +156,23 @@ try {
   }
   report.journeys.push({name:'Carrousel de menu · catégorie centrée avec deux voisines de chaque côté',status:'passed',
     observed:'Les cinq catégories sont visibles ; la catégorie sélectionnée est en troisième position.'});
+  await page.setViewportSize({width:375,height:812});
+  await page.waitForTimeout(120);
+  const mobileCarousel=await page.evaluate(()=>{
+    const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
+    const visible=buttons.filter(button=>{
+      const rect=button.getBoundingClientRect();
+      return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
+    }).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
+    return {visible:visible.length,activeIndex:visible.findIndex(button=>button.classList.contains('is-active')),
+      inside:visible.every(button=>{const rect=button.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth&&rect.width>=38;})};
+  });
+  if(mobileCarousel.visible!==5||mobileCarousel.activeIndex!==2||!mobileCarousel.inside){
+    throw new Error('Le carrousel mobile ne tient pas sur une ligne : '+JSON.stringify(mobileCarousel));
+  }
+  report.journeys.push({name:'Carrousel mobile · cinq onglets centrés',status:'passed',observed:'5 onglets visibles, l’actif au centre, sans débordement à 375 px.'});
+  await page.setViewportSize({width:960,height:540});
+  await page.waitForTimeout(120);
   await page.locator('[data-menu-tab="options"]').scrollIntoViewIfNeeded();
   await page.locator('[data-menu-tab="options"]').click({timeout:15000});
   await page.locator('#quality-select').selectOption('high');
@@ -489,7 +506,7 @@ try {
       const point=curve.getPointAt(i/700);
       nearest=Math.min(nearest,Math.hypot(point.x-spawn.x,point.z-spawn.z));
     }
-    const chunkKey=Math.floor(spawn.x/120)+','+Math.floor(spawn.z/120);
+    const chunkKey=Math.round(spawn.x/120)+','+Math.round(spawn.z/120);
     const names=world.trackGroup.children.map(object=>object.name);
     return {started:game.started,mode:game.mode,track:game.track,city:world.city,worldMode:world.mode,
       checkpoints:world.trackCheckpoints.length,trackLength:curve.getLength(),spawn,nearestTrackDistance:nearest,
@@ -497,10 +514,10 @@ try {
       pitBuilding:names.includes('night-race-pit-garage-building')};
   });
   report.driftArena=safeJSON(driftArena);
-  if(!driftArena.started||driftArena.mode!=='drift'||driftArena.track!=='ebisu-east'||driftArena.city!=='forest'||driftArena.worldMode!=='circuit'||driftArena.checkpoints<5||driftArena.trackLength<1850||driftArena.trackLength>2300||driftArena.nearestTrackDistance>3||!driftArena.reservedStartChunk||!driftArena.tracksideReflectors||!driftArena.pitBuilding){
+  if(!driftArena.started||driftArena.mode!=='drift'||driftArena.track!=='ebisu-east'||driftArena.city!=='forest'||driftArena.worldMode!=='circuit'||driftArena.checkpoints<5||driftArena.trackLength<2020||driftArena.trackLength>2100||driftArena.nearestTrackDistance>3||!driftArena.reservedStartChunk||!driftArena.tracksideReflectors||!driftArena.pitBuilding){
     throw new Error('Drift Arena incomplet : '+JSON.stringify(driftArena));
   }
-  report.journeys.push({name:'Drift Arena · Ebisu East',status:'passed',observed:'Piste forestière de '+Math.round(driftArena.trackLength)+' m, départ à '+driftArena.nearestTrackDistance.toFixed(2)+' m de la spline, '+driftArena.checkpoints+' portiques et paddock.'});
+  report.journeys.push({name:'Drift Arena · Ebisu East',status:'passed',observed:'Piste forestière de '+Math.round(driftArena.trackLength)+' m, largeur 11,6 m, départ à '+driftArena.nearestTrackDistance.toFixed(2)+' m de la spline, '+driftArena.checkpoints+' portiques et paddock.'});
   await screenshot('drift-arena',42);
 
   await returnToRaceMenu();

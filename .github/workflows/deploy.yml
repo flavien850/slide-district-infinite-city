@@ -129,7 +129,6 @@ jobs:
 
       - name: Run real Chromium gameplay smoke test
         timeout-minutes: 6
-        continue-on-error: true
         run: npm run test:browser
 
       - name: Upload browser screenshots and report

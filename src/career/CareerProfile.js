@@ -2,7 +2,7 @@ const STORAGE_KEY = 'slide-district-career-v1';
 export const STARTING_CREDITS = 25000;
 
 export function createDefaultCareerProfile() {
-  return {version:1,credits:STARTING_CREDITS,sessions:0,totalScore:0,bestScore:0,bestCombo:1,totalDistance:0,lastReward:0,selectedCar:'sports',ownedCars:['sports'],selectedMode:'freestyle',selectedTrack:'shinjuku-real'};
+  return {version:2,credits:STARTING_CREDITS,sessions:0,totalScore:0,bestScore:0,bestCombo:1,totalDistance:0,lastReward:0,lastScore:0,lastCombo:1,lastDriftSeconds:0,lastRewardBreakdown:{score:0,combo:0,sectors:0,drift:0,time:0,mode:0,completion:0,total:0},selectedCar:'sports',ownedCars:['sports'],selectedMode:'freestyle',selectedTrack:'shinjuku-real'};
 }
 
 export function normalizeCareerProfile(value) {
@@ -13,6 +13,7 @@ export function normalizeCareerProfile(value) {
   if(!owned.includes('sports'))owned.unshift('sports');
   return {
     ...base,
+    version:2,
     credits:number(value.credits,base.credits,0,999999999),
     sessions:Math.floor(number(value.sessions,0,0,1e7)),
     totalScore:number(value.totalScore,0),
@@ -20,6 +21,10 @@ export function normalizeCareerProfile(value) {
     bestCombo:number(value.bestCombo,1,1,99),
     totalDistance:number(value.totalDistance,0),
     lastReward:number(value.lastReward,0,0,999999),
+    lastScore:number(value.lastScore,0,0,1e15),
+    lastCombo:number(value.lastCombo,1,1,99),
+    lastDriftSeconds:number(value.lastDriftSeconds,0,0,1e9),
+    lastRewardBreakdown:(()=>{const v=value.lastRewardBreakdown&&typeof value.lastRewardBreakdown==='object'?value.lastRewardBreakdown:{};return {score:number(v.score,0,0,999999),combo:number(v.combo,0,0,999999),sectors:number(v.sectors,0,0,999999),drift:number(v.drift,0,0,999999),time:number(v.time,0,0,999999),mode:number(v.mode,0,0,999999),completion:number(v.completion,0,0,999999),total:number(v.total,0,0,999999)};})(),
     ownedCars:owned,
     selectedCar:typeof value.selectedCar==='string'&&owned.includes(value.selectedCar)?value.selectedCar:'sports',
     selectedMode:['freestyle','campaign','openworld','highway'].includes(value.selectedMode)?value.selectedMode:'freestyle',
@@ -41,11 +46,25 @@ export function saveCareerProfile(profile,storage=globalThis.localStorage) {
   } catch { return false; }
 }
 
-export function calculateSessionReward({score=0,combo=1,checkpoints=0,mode='freestyle',elapsedSeconds=0}={}) {
-  const safeScore=Math.max(0,Number.isFinite(Number(score))?Number(score):0);
-  const safeCombo=Math.min(10,Math.max(1,Number.isFinite(Number(combo))?Number(combo):1));
-  const safeCheckpoints=Math.max(0,Math.floor(Number(checkpoints)||0));
-  const timeBonus=Math.min(250,Math.floor(Math.max(0,Number(elapsedSeconds)||0)/30)*10);
-  const modeBonus=mode==='campaign'?350:mode==='highway'?180:mode==='openworld'?120:100;
-  return Math.max(100,Math.floor(safeScore/110)+Math.floor((safeCombo-1)*110)+safeCheckpoints*220+timeBonus+modeBonus);
+export function calculateSessionRewardBreakdown({score=0,combo=1,checkpoints=0,mode='freestyle',elapsedSeconds=0,driftSeconds=0,completed=false}={}) {
+  const safe=(value,fallback=0)=>Number.isFinite(Number(value))?Math.max(0,Number(value)):fallback;
+  const safeScore=safe(score);
+  const safeCombo=Math.min(8,Math.max(1,Number.isFinite(Number(combo))?Number(combo):1));
+  const safeCheckpoints=Math.min(1000,Math.floor(safe(checkpoints)));
+  const safeElapsed=Math.min(3600,safe(elapsedSeconds));
+  const safeDrift=Math.min(3600,safe(driftSeconds));
+  const scoreBonus=Math.floor(safeScore/45);
+  const comboBonus=Math.floor((safeCombo-1)*95);
+  const sectorBonus=safeCheckpoints*420;
+  const driftBonus=Math.min(650,Math.floor(safeDrift*4));
+  const timeBonus=Math.min(300,Math.floor(safeElapsed/60)*35);
+  const modeBonus=mode==='campaign'?275:mode==='highway'?225:mode==='openworld'?160:100;
+  const completionBonus=completed?900:0;
+  const total=Math.min(99999,Math.max(100,scoreBonus+comboBonus+sectorBonus+driftBonus+timeBonus+modeBonus+completionBonus));
+  return {score:scoreBonus,combo:comboBonus,sectors:sectorBonus,drift:driftBonus,time:timeBonus,mode:modeBonus,completion:completionBonus,total};
+}
+
+export function calculateSessionReward(input={}) {
+  return calculateSessionRewardBreakdown(input).total;
+}
 }

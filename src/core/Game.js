@@ -25,7 +25,7 @@ export class Game {
     this.gearboxMode=this.profile.gearbox||'auto';this.cameraMode=0;this.traffic=null;this.sessionStartedAt=0;this.sessionPaid=false;
     this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.bestCombo=1;
     this.quality='auto';this.paint=this.profile.paint||'#16b9c9';this.paused=true;this.started=false;this.running=true;
-    this.accumulator=0;this.fixedStep=1/120;this.lastFrame=0;this.mapClock=0;this.weatherClock=0;this.autoHeadlights=false;this.score=0;this.combo=1;this.comboTime=0;this.bestCombo=1;
+    this.accumulator=0;this.fixedStep=1/120;this.lastFrame=0;this.mapClock=0;this.weatherClock=0;this.autoHeadlights=false;this.score=0;this.combo=1;this.comboTime=0;this.bestCombo=1;this.driftSeconds=0;this.wasDrifting=false;this.lastDriftSide=0;this.driftScoreRate=0;this.currentTechnique='EN GRIP';
     this.config={power:1,grip:1,diff:.65,susp:.5,brakes:1,weight:0};this.toastTimer=0;this.lastCollision=0;
     this.damageState=createDamageState();this.lastDamageSequence=0;
     this.cameraTarget=new THREE.Vector3();this.cameraLook=new THREE.Vector3();this.cameraVelocity=new THREE.Vector3();
@@ -195,6 +195,11 @@ export class Game {
     if($('career-sessions'))$('career-sessions').textContent=String(this.profile.sessions??0);
     if($('career-best'))$('career-best').textContent=Math.floor(this.profile.bestScore??0).toLocaleString('fr-FR');
     if($('career-reward'))$('career-reward').textContent='+'+Math.floor(this.profile.lastReward??0).toLocaleString('fr-FR')+' CR';
+    if($('career-last-score'))$('career-last-score').textContent=Math.floor(this.profile.lastScore??0).toLocaleString('fr-FR');
+    if($('career-last-combo'))$('career-last-combo').textContent='×'+Number(this.profile.lastCombo??1).toFixed(1);
+    if($('career-last-drift'))$('career-last-drift').textContent=Math.floor(this.profile.lastDriftSeconds??0)+' S';
+    const breakdown=this.profile.lastRewardBreakdown??{};
+    if($('career-reward-detail'))$('career-reward-detail').textContent='DRIFT '+Math.floor(breakdown.score??0).toLocaleString('fr-FR')+' · COMBO '+Math.floor(breakdown.combo??0).toLocaleString('fr-FR')+' · SECTEURS '+Math.floor(breakdown.sectors??0).toLocaleString('fr-FR')+' CR';
     if($('career-distance'))$('career-distance').textContent=(Number(this.profile.totalDistance??0)/1000).toFixed(1)+' KM';
     this.updateCarOptions();
   }
@@ -292,8 +297,8 @@ export class Game {
       await this.prepareSessionWorld(mode,selectedTrack);
       this.sessionWorldReady=true;
       this.diagnostics.progress('session-start','Préparation de la session','Circuit et zone de départ prêts.',100);
-      this.resetCar();
-      this.state.gearboxMode=this.gearboxMode;this.bestCombo=1;this.sessionDistanceStart=this.state.totalDistance??0;this.sessionStartedAt=performance.now();this.sessionPaid=false;
+      this.resetCar({resetSessionStats:true});
+      this.state.gearboxMode=this.gearboxMode;this.sessionDistanceStart=this.state.totalDistance??0;this.sessionStartedAt=performance.now();this.sessionPaid=false;
       this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.campaignGateSample=null;
       this.renderer.updateLighting({time:this.time,wetness:this.weather==='rain'?.72:0,city:this.city});
       this.world?.setWeather?.(this.weather==='rain'?.72:0);
@@ -491,21 +496,21 @@ export class Game {
   finishSession() {
     if (!this.started || this.sessionPaid) return 0;
     const elapsedSeconds = this.sessionStartedAt > 0 ? Math.max(0, (performance.now() - this.sessionStartedAt) / 1000) : 0;
-    const baseReward = calculateSessionReward({
-      score: this.score,
-      combo: this.bestCombo,
-      checkpoints: this.campaignCheckpointsHit,
-      mode: this.mode,
-      elapsedSeconds: elapsedSeconds,
+    const rewardBreakdown = calculateSessionRewardBreakdown({
+      score: this.score, combo: this.bestCombo, checkpoints: this.campaignCheckpointsHit,
+      mode: this.mode, elapsedSeconds, driftSeconds: this.driftSeconds, completed: this.campaignComplete,
     });
-    const completionBonus = this.campaignComplete ? 1500 : 0;
-    const reward = baseReward + completionBonus;
+    const reward = rewardBreakdown.total;
     this.profile.sessions = (this.profile.sessions || 0) + 1;
     this.profile.totalScore = (this.profile.totalScore || 0) + Math.max(0, Math.floor(this.score));
     this.profile.bestScore = Math.max(this.profile.bestScore || 0, Math.floor(this.score));
     this.profile.bestCombo = Math.max(this.profile.bestCombo || 1, this.bestCombo || 1);
     this.profile.totalDistance = (this.profile.totalDistance || 0) + Math.max(0, (this.state?.totalDistance || 0) - (this.sessionDistanceStart || 0));
     this.profile.lastReward = reward;
+    this.profile.lastScore = Math.floor(this.score);
+    this.profile.lastCombo = this.bestCombo;
+    this.profile.lastDriftSeconds = this.driftSeconds;
+    this.profile.lastRewardBreakdown = rewardBreakdown;
     this.profile.credits = Math.min(999999999, Math.max(0, (this.profile.credits || 0) + reward));
     this.sessionPaid = true;
     saveCareerProfile(this.profile);
@@ -514,7 +519,7 @@ export class Game {
     return reward;
   }
 
-  toggleGaragePanel(panel) {
+  toggleGaragePanel(panel) {  toggleGaragePanel(panel) {
     const open=!Boolean(this.car?.panelState?.[panel]);
     if(!this.car?.setPanelOpen(panel,open)){
       this.toast('Les animations du véhicule seront disponibles après le chargement du modèle 3D.');
@@ -626,12 +631,12 @@ export class Game {
   resume(){this.paused=false;$('pause').classList.add('hidden');$('garage').classList.add('hidden');$('map-dialog').classList.add('hidden');}
   toggleLights(){this.headlights=!this.headlights;this.autoHeadlights=false;this.car?.setHeadlights(this.headlights);$('lights-toggle').textContent=this.headlights?'PHARES ON':'PHARES OFF';}
 
-  resetCar(){
+  resetCar({resetSessionStats=false}={}){
     this.campaignGateSample=null;
     const spawn=this.world?.spawnPoint??{x:0,z:0,yaw:0};
     const spawnX=spawn.x,spawnZ=spawn.z,spawnYaw=spawn.yaw??0;
     this.keys.clear();this.touchControls.clear();this.input={throttle:0,brake:0,reverse:0,steer:0,handbrake:0};this.accumulator=0;
-    this.state.x=spawnX;this.state.z=spawnZ;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=spawnYaw;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.reverseActive=false;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(spawnX,0,spawnZ);this.car.group.rotation.y=spawnYaw;this.score=0;this.combo=1;this.bestCombo=1;this.cameraMode=0;const forward=new THREE.Vector3(Math.sin(spawnYaw),0,Math.cos(spawnYaw));this.cameraTarget.set(spawnX,3.6,spawnZ).addScaledVector(forward,-8.6);this.cameraLook.set(spawnX,1.05,spawnZ).addScaledVector(forward,5.5);this.renderer.camera.position.copy(this.cameraTarget);this.renderer.camera.lookAt(this.cameraLook);this.renderer.camera.fov=67;this.renderer.camera.updateProjectionMatrix();
+    this.state.x=spawnX;this.state.z=spawnZ;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=spawnYaw;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.reverseActive=false;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(spawnX,0,spawnZ);this.car.group.rotation.y=spawnYaw;this.combo=1;this.comboTime=0;this.wasDrifting=false;this.lastDriftSide=0;this.driftScoreRate=0;this.currentTechnique='EN GRIP';if(resetSessionStats){this.score=0;this.bestCombo=1;this.driftSeconds=0;}this.cameraMode=0;const forward=new THREE.Vector3(Math.sin(spawnYaw),0,Math.cos(spawnYaw));this.cameraTarget.set(spawnX,3.6,spawnZ).addScaledVector(forward,-8.6);this.cameraLook.set(spawnX,1.05,spawnZ).addScaledVector(forward,5.5);this.renderer.camera.position.copy(this.cameraTarget);this.renderer.camera.lookAt(this.cameraLook);this.renderer.camera.fov=67;this.renderer.camera.updateProjectionMatrix();
     if(this.started&&!this.paused)this.canvas?.focus?.({preventScroll:true});
   }
 
@@ -710,6 +715,7 @@ export class Game {
     this.syncDamageToPhysics();
     this.effects?.spawnImpact?.(collision.x, .68, collision.z, collision.nx, collision.nz, collision.impactSpeed);
     this.lastCollision = performance.now();
+    if(collision.impactSpeed>4){this.combo=1;this.comboTime=0;this.wasDrifting=false;this.lastDriftSide=0;this.driftScoreRate=0;this.currentTechnique='COMBO CASSÉ';}
     this.toast(`CHOC ${Math.round(collision.impactSpeed * 3.6)} km/h · ${label} · ${result.zone.toUpperCase()}`);
     this.updateDamageHUD();
     return true;
@@ -737,16 +743,71 @@ export class Game {
   }
 
   updateScore(dt){
-    const s=this.state;const angle=Math.abs(s.slipAngle);const good=s.speed>5&&angle>.20&&angle<1.18;
-    if(good){const pts=s.speed*angle*22*dt*this.combo;this.score+=pts;this.comboTime=1.5;this.combo=Math.min(5,this.combo+.015);}
-    else{this.comboTime-=dt;if(this.comboTime<=0)this.combo=Math.max(1,this.combo-dt*.8);}
+    const s=this.state;
+    const angle=Math.abs(s.slipAngle||0);
+    const angleDeg=angle*180/Math.PI;
+    const speedKmh=Math.hypot(s.vx,s.vz)*3.6;
+    const drifting=s.speed>7.5&&speedKmh>24&&angleDeg>=8&&angleDeg<=68;
+    this.driftScoreRate=0;
+
+    if(drifting){
+      const speedFactor=clamp(speedKmh/78,.42,1.85);
+      const angleQuality=clamp(1.18-Math.abs(angleDeg-34)/58,.30,1.16);
+      const yawQuality=clamp(Math.abs(s.yawRate||0)/.9,.48,1.28);
+      const baseRate=190*speedFactor*angleQuality*(.78+yawQuality*.22);
+      const side=Math.sign(s.slipAngle)||this.lastDriftSide||1;
+
+      if(!this.wasDrifting){
+        this.score+=220;
+        this.currentTechnique='INITIATION';
+      }else if(this.lastDriftSide&&side!==this.lastDriftSide&&this.comboTime>.35){
+        this.score+=420;
+        this.combo=Math.min(8,this.combo+.28);
+        this.currentTechnique='TRANSITION';
+      }else if(angleDeg>=46){
+        this.currentTechnique='GRAND ANGLE';
+      }else if(speedKmh>=115){
+        this.currentTechnique='HIGH SPEED';
+      }else{
+        this.currentTechnique='DRIFT MAINTENU';
+      }
+
+      this.comboTime=2.2;
+      this.combo=Math.min(8,this.combo+dt*(.24+speedFactor*.07));
+      this.driftScoreRate=baseRate*this.combo;
+      this.score+=this.driftScoreRate*dt;
+      this.driftSeconds+=dt;
+      this.wasDrifting=true;
+      this.lastDriftSide=side;
+    }else{
+      this.comboTime=Math.max(0,this.comboTime-dt);
+      if(this.comboTime<=0){
+        this.combo=Math.max(1,this.combo-dt*1.05);
+        this.wasDrifting=false;
+        this.lastDriftSide=0;
+        this.currentTechnique='EN GRIP';
+      }else{
+        this.currentTechnique='COMBO EN COURS';
+      }
+    }
+
     this.bestCombo=Math.max(this.bestCombo,this.combo);
-    $('score-label').textContent=Math.floor(this.score).toString().padStart(6,'0');$('combo-label').textContent=`COMBO ×${this.combo.toFixed(1)}`;
-    $('angle-label').textContent=`${Math.round(angle*180/Math.PI)}°`;
-    const temps=s.tyreTemperature.reduce((a,b)=>a+b,0)/4;$('tyre-label').textContent=temps<50?'FROIDS':temps<105?'EN TEMP.':'CHAUDS';
+    const scoreLabel=$('score-label');
+    if(scoreLabel)scoreLabel.textContent=Math.floor(this.score).toLocaleString('fr-FR').padStart(6,'0');
+    const comboLabel=$('combo-label');
+    if(comboLabel)comboLabel.textContent='COMBO ×'+this.combo.toFixed(1);
+    const angleLabel=$('angle-label');
+    if(angleLabel)angleLabel.textContent=Math.round(angleDeg)+'°';
+    const technique=$('drift-technique');
+    if(technique)technique.textContent=this.currentTechnique;
+    const rate=$('score-rate-label');
+    if(rate)rate.textContent=Math.floor(this.driftScoreRate).toLocaleString('fr-FR')+' PTS/S';
+    const temps=s.tyreTemperature.reduce((a,b)=>a+b,0)/4;
+    const tyre=$('tyre-label');
+    if(tyre)tyre.textContent=temps<50?'FROIDS':temps<105?'EN TEMP.':'CHAUDS';
   }
 
-  updateCamera(dt){
+  updateCamera(dt){  updateCamera(dt){
     const s=this.state;
     const forward=new THREE.Vector3(Math.sin(s.yaw),0,Math.cos(s.yaw));
     const speedFactor=clamp(s.speed/72,0,1);

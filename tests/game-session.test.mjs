@@ -93,7 +93,7 @@ test('la collection expose les circuits XL et deux nouveaux tracés', async () =
     assert.ok(world.includes("'" + id + "'"),id);
     assert.ok(html.includes('value="' + id + '"'),id);
   }
-  assert.ok(html.includes('30 CIRCUITS · 5 MODES · 8 VILLES'));
+  assert.ok(html.includes('30 CIRCUITS · 6 MODES · 8 VILLES'));
 });
 
 test('la course chronométrée valide trois tours et conserve le système de secteurs', async () => {

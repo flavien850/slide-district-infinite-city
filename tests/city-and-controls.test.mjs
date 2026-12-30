@@ -49,7 +49,6 @@ test('la Free Zone possède huit environnements sélectionnables et des monument
   assert.ok(world.includes("'tsukuba-circuit'"));
   assert.ok(world.includes("'volcano-ridge'"));
 });
-});
 
 test('les façades instancient vitrines, cadres, auvents et corniches', async () => {
   const world = await read('src/world/WorldStreamer.js');

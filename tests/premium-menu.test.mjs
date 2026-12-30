@@ -27,7 +27,8 @@ test('le menu premium conserve les commandes du jeu et expose une navigation act
   assert.ok(game.includes("button.dataset.menuAction==='garage'"));
   assert.ok(css.includes('.menu-showcase'));
   assert.ok(css.includes('.menu-nav-btn.is-active'));
-  for (const tab of ['DRIVE','GARAGE','CARS','PROFILE','OPTIONS']) assert.ok(html.includes('>' + tab + '</button>'),tab);
+  for (const tab of ['RACE','CARS','TUNING','PAINT','FAST RACE']) assert.ok(html.includes('>' + tab + '</button>'),tab);
+  for (const tab of ['options','career']) assert.ok(html.includes('data-menu-tab=\"' + tab + '\"'),tab);
   for (const mode of ['freestyle','openworld','race','campaign','drift','highway']) assert.ok(html.includes('data-mode-pick="' + mode + '"'),mode);
   for (const label of ['PRACTICE TRACK','FREE ROAM','TIME CHALLENGE','COMBO TRIAL','DRIFT ARENA','NIGHT HIGHWAY']) assert.ok(html.includes('<strong>'+label+'</strong>'),label);
   assert.ok(html.includes('menu-terrain-strip'));
@@ -153,4 +154,52 @@ test('la présentation et la scène de conduite démarrent de nuit avec une mét
   assert.ok(game.includes("this.timeMode='night';this.time=22.3"));
   assert.ok(game.includes("this.weatherMode='auto'"));
   assert.ok(renderer.includes('night * 0.18 + wet * 0.025'));
+});
+
+
+test('les sons moteur CC0 sont liés au régime, au drift et à la vitesse', async () => {
+  const audio = await read('src/audio/GameAudio.js');
+  const installer = await read('scripts/download-assets.mjs');
+  const credits = await read('public/audio/credits.md');
+  const game = await read('src/core/Game.js');
+  for (let index = 0; index < 6; index++) {
+    assert.ok(installer.includes("id: 'engine-loop-" + index + "'"));
+    assert.ok(installer.includes("loop_" + index + ".wav"));
+  }
+  assert.ok(installer.includes("license: 'CC0-1.0'"));
+  assert.ok(credits.includes('domasx2'));
+  assert.ok(audio.includes('state.rpm'));
+  assert.ok(audio.includes('wheelSlipAngle'));
+  assert.ok(audio.includes('windGain'));
+  assert.ok(game.includes('this.audio.update('));
+  assert.ok(game.includes('this.audio.unlock()'));
+});
+
+test('la boucle du jeu limite les mises à jour coûteuses et le rendu 3D derrière le garage', async () => {
+  const game = await read('src/core/Game.js');
+  const renderer = await read('src/core/Renderer.js');
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(game.includes('this.lightingClock>=.12'));
+  assert.ok(game.includes('this.hudClock>=.05'));
+  assert.ok(game.includes('this.driftHudClock<.08'));
+  assert.ok(game.includes('if(!menuVisible&&!garageVisible)this.renderer.render()'));
+  assert.ok(renderer.includes('this.scaleTimer > 1.5'));
+  assert.ok(renderer.includes('this.fps < 38'));
+  assert.ok(world.includes('this.lastWeatherApplied!==weather'));
+  assert.ok(world.includes('this.lastNightFactor)>.012'));
+});
+
+test('le menu propose cinq catégories façon garage avec aperçu 3D central', async () => {
+  const html = await read('index.html');
+  const game = await read('src/core/Game.js');
+  const css = await read('src/ui/style.css');
+  for (const page of ['race','cars','tuning','paint','fast-race']) assert.ok(html.includes('data-menu-tab="' + page + '"'),page);
+  for (const page of ['tuning','paint','fast-race']) assert.ok(html.includes('data-menu-panel="' + page + '"'),page);
+  assert.ok(html.includes('id="menu-car-prev"'));
+  assert.ok(html.includes('id="menu-car-next"'));
+  assert.ok(html.includes('id="fast-race-start"'));
+  assert.ok(game.includes('cycleMenuCar(direction)'));
+  assert.ok(game.includes("active==='cars'?null:active"));
+  assert.ok(css.includes('#main-menu .menu-nav'));
+  assert.ok(css.includes('#main-menu .menu-car-preview'));
 });

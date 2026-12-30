@@ -6,11 +6,18 @@ import { inflateRawSync } from 'node:zlib';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_MODEL_BYTES = 32 * 1024 * 1024;
 const MAX_TEXTURE_BYTES = 20 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
 const TIMEOUT_MS = 40_000;
 
 // Only resources whose model page/download and CC0 status were checked are listed here.
 // A failed optional asset never prevents the playable procedural fallback from starting.
 export const MANIFEST = [
+  { id: 'engine-loop-0', category: 'audio', url: 'https://opengameart.org/sites/default/files/loop_0.wav', source: 'https://opengameart.org/content/racing-car-engine-sound-loops', author: 'domasx2', file: 'public/audio/engine/loop_0.wav', license: 'CC0-1.0' },
+  { id: 'engine-loop-1', category: 'audio', url: 'https://opengameart.org/sites/default/files/loop_1.wav', source: 'https://opengameart.org/content/racing-car-engine-sound-loops', author: 'domasx2', file: 'public/audio/engine/loop_1.wav', license: 'CC0-1.0' },
+  { id: 'engine-loop-2', category: 'audio', url: 'https://opengameart.org/sites/default/files/loop_2.wav', source: 'https://opengameart.org/content/racing-car-engine-sound-loops', author: 'domasx2', file: 'public/audio/engine/loop_2.wav', license: 'CC0-1.0' },
+  { id: 'engine-loop-3', category: 'audio', url: 'https://opengameart.org/sites/default/files/loop_3.wav', source: 'https://opengameart.org/content/racing-car-engine-sound-loops', author: 'domasx2', file: 'public/audio/engine/loop_3.wav', license: 'CC0-1.0' },
+  { id: 'engine-loop-4', category: 'audio', url: 'https://opengameart.org/sites/default/files/loop_4.wav', source: 'https://opengameart.org/content/racing-car-engine-sound-loops', author: 'domasx2', file: 'public/audio/engine/loop_4.wav', license: 'CC0-1.0' },
+  { id: 'engine-loop-5', category: 'audio', url: 'https://opengameart.org/sites/default/files/loop_5.wav', source: 'https://opengameart.org/content/racing-car-engine-sound-loops', author: 'domasx2', file: 'public/audio/engine/loop_5.wav', license: 'CC0-1.0' },
   { id: 'sports-car', category: 'cars', url: 'https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb', file: 'public/assets/models/sports-car.glb', license: 'CC0-1.0' },
   { id: 'city-blue-sports', category: 'traffic-vehicles', url: 'https://mint.gg/free-3d-models/download/blue-sports-car.glb', file: 'public/assets/models/city-blue-sports.glb', license: 'CC0-1.0' },
   { id: 'city-modern-sedan', category: 'traffic-vehicles', url: 'https://mint.gg/free-3d-models/download/realistic-modern-car.glb', file: 'public/assets/models/city-modern-sedan.glb', license: 'CC0-1.0' },
@@ -233,7 +240,24 @@ async function installAmbientCG(asset) {
   return { id: asset.id, status: 'downloaded', files: outputs, archiveBytes: archive.length, license: asset.license, source: asset.url };
 }
 
+async function installAudio(asset) {
+  if (await existingFile(asset.file, 44)) {
+    const info = await stat(path.join(ROOT, asset.file));
+    return { id: asset.id, status: 'present', file: asset.file, bytes: info.size, license: asset.license, source: asset.source, author: asset.author };
+  }
+  console.log(`TÉLÉCHARGEMENT AUDIO ${asset.id} depuis OpenGameArt`);
+  const bytes = await fetchWithTimeout(asset.url, MAX_AUDIO_BYTES);
+  if (bytes.subarray(0, 4).toString('ascii') !== 'RIFF' || bytes.subarray(8, 12).toString('ascii') !== 'WAVE') {
+    throw new Error('La source audio n’a pas renvoyé un fichier WAV valide.');
+  }
+  const target = path.join(ROOT, asset.file);
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, bytes);
+  return { id: asset.id, status: 'downloaded', file: asset.file, bytes: bytes.length, license: asset.license, source: asset.source, author: asset.author };
+}
+
 async function installAsset(asset) {
+  if (asset.category === 'audio') return installAudio(asset);
   if (asset.type === 'ambientcg-zip') return installAmbientCG(asset);
   return installGLBOrHDR(asset);
 }

@@ -73,6 +73,7 @@ export class WorldStreamer {
     this.scene = scene;
     this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.track = track; this.profile = quality; this.weather = weather;
     this.chunks = new Map(); this.colliders = []; this.trackColliders = []; this.trackGroup = null; this.trackLayoutBuilt = false; this.lastCenter = null; this.lastRadius = null; this.disposed = false; this.ready = false; this.trackCheckpoints = []; this.trackCurve = null;
+    this.lastWeatherApplied = null; this.lastNightFactor = -1; this.environmentClock = 0;
     this.makeMaterials();
     this.buildSharedGeometries();
     this.externalPbrTextures = [];
@@ -2610,24 +2611,33 @@ export class WorldStreamer {
     if (this.ready) this.updateAround(state.x, state.z);
     this.processChunkQueue(1);
     this.pedestrians.update(dt, state.x, state.z);
-    this.rain.visible = weather === 'rain';
-    const wetRoadFactor = weather === 'rain' ? 1 : 0;
-    for (const [material, dryRoughness, wetRoughness, dryClearcoat] of [
-      [this.materials.asphalt, 0.88, 0.22, 0.12],
-      [this.materials.asphaltAlt, 0.84, 0.20, 0.16],
-    ]) {
-      material.roughness = THREE.MathUtils.lerp(dryRoughness, wetRoughness, wetRoadFactor);
-      material.clearcoat = THREE.MathUtils.lerp(dryClearcoat, 0.98, wetRoadFactor);
-      material.clearcoatRoughness = THREE.MathUtils.lerp(0.52, 0.06, wetRoadFactor);
+    if(this.lastWeatherApplied!==weather){
+      const wetRoadFactor=weather==='rain'?1:0;this.rain.visible=wetRoadFactor>0;
+      for(const [material,dryRoughness,wetRoughness,dryClearcoat] of [
+        [this.materials.asphalt,0.88,0.22,0.12],
+        [this.materials.asphaltAlt,0.84,0.20,0.16],
+      ]){
+        material.roughness=THREE.MathUtils.lerp(dryRoughness,wetRoughness,wetRoadFactor);
+        material.clearcoat=THREE.MathUtils.lerp(dryClearcoat,0.98,wetRoadFactor);
+        material.clearcoatRoughness=THREE.MathUtils.lerp(0.52,0.06,wetRoadFactor);
+      }
+      this.materials.puddle.opacity=wetRoadFactor?0.68:0;
+      this.rain.material.opacity=wetRoadFactor?0.36:0;
+      this.lastWeatherApplied=weather;
     }
-    const nightFactor = Math.pow(1 - Math.max(0, Math.sin((time - 6) / 24 * Math.PI * 2)), 0.82);
-    this.materials.volumetric.opacity = this.profile.name === 'ÉCONOMIE' ? 0 : 0.018 + nightFactor * 0.048;
-    this.materials.volumetricSoft.opacity = this.profile.name === 'ÉCONOMIE' ? 0 : 0.006 + nightFactor * 0.018;
-    this.materials.windowLit.emissiveIntensity = 0.045 + nightFactor * 0.92;
-    this.materials.roadReflector.emissiveIntensity = 0.10 + nightFactor * 0.48;
-    this.materials.cityNeon.emissiveIntensity = (this.profile.name === 'ÉCONOMIE' ? 1.05 : 2.15) * nightFactor;
-    this.materials.puddle.opacity = weather === 'rain' ? 0.68 : 0.0;
-    this.rain.material.opacity = weather === 'rain' ? 0.36 : 0.0;
+    this.environmentClock+=dt;
+    if(this.environmentClock>=.12){
+      this.environmentClock%=.12;
+      const nightFactor=Math.pow(1-Math.max(0,Math.sin((time-6)/24*Math.PI*2)),0.82);
+      if(Math.abs(nightFactor-this.lastNightFactor)>.012){
+        this.materials.volumetric.opacity=this.profile.name==='ÉCONOMIE'?0:0.018+nightFactor*0.048;
+        this.materials.volumetricSoft.opacity=this.profile.name==='ÉCONOMIE'?0:0.006+nightFactor*0.018;
+        this.materials.windowLit.emissiveIntensity=0.045+nightFactor*0.92;
+        this.materials.roadReflector.emissiveIntensity=0.10+nightFactor*0.48;
+        this.materials.cityNeon.emissiveIntensity=(this.profile.name==='ÉCONOMIE'?1.05:2.15)*nightFactor;
+        this.lastNightFactor=nightFactor;
+      }
+    }
     if (this.rain.visible) {
       const positions = this.rain.geometry.attributes.position.array;
       const count = positions.length / 6;

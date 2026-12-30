@@ -36,6 +36,7 @@ const installer = await readFile('scripts/download-assets.mjs', 'utf8');
 const dracoInstaller = await readFile('scripts/copy-draco-decoders.mjs', 'utf8');
 const traffic = await readFile('src/world/TrafficSystem.js', 'utf8');
 const renderer = await readFile('src/core/Renderer.js', 'utf8');
+const gameAudio = await readFile('src/audio/GameAudio.js', 'utf8');
 const assets = JSON.parse(await readFile('assets.json', 'utf8'));
 
 const requiredChecks = [
@@ -68,6 +69,9 @@ const requiredChecks = [
   [shinjukuWorld.includes('GLTFExtensionsPlugin') && shinjukuWorld.includes('new DRACOLoader()') && shinjukuWorld.includes("draco/gltf/"), 'décompression Draco des tuiles urbaines'],
   [packageData.scripts?.prebuild === 'node scripts/copy-draco-decoders.mjs' && packageData.scripts?.predev === 'node scripts/copy-draco-decoders.mjs' && dracoInstaller.includes('draco_decoder.wasm'), 'décodeurs Draco locaux copiés avant dev et build'],
   [game.includes('new ShinjukuWorld') && game.includes('new WorldStreamer') && game.includes('prepareSessionWorld'), 'quartier réel et circuits procéduraux sélectionnables'],
+  [gameAudio.includes('ENGINE_FILES') && gameAudio.includes('state.rpm') && gameAudio.includes('wheelSlipAngle') && game.includes('new GameAudio()'), 'moteur audio WebAudio, transitions de régime et crissement de pneus'],
+  [installer.includes('racing-car-engine-sound-loops') && installer.includes('loop_5.wav') && installer.includes(\"category: 'audio'\"), 'six boucles moteur CC0 installables depuis OpenGameArt'],
+  [renderer.includes('this.scaleTimer > 1.5') && game.includes('this.lightingClock>=.12') && game.includes('if(!menuVisible&&!garageVisible)this.renderer.render()'), 'rendu adaptatif et suspension du rendu 3D derrière les panneaux'],
   [game.includes('new TrafficSystem') && game.includes('resolvePlayerCollision') && game.includes('traffic?.update'), 'trafic IA branché aux modes Open World et Highway'],
   [game.includes('trackCheckpoints') && game.includes('updateCampaignProgress'), 'portiques et progression de campagne'],
   [game.includes('shiftGear') && game.includes("gearboxMode !== 'manual'"), 'boîte manuelle fonctionnelle'],

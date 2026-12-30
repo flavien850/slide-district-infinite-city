@@ -299,10 +299,14 @@ export class GameRenderer {
     this.fpsTime += dt;
     this.scaleTimer += dt;
     if (this.fpsTime > 1) { this.fps = this.fpsFrames / this.fpsTime; this.fpsFrames = 0; this.fpsTime = 0; }
-    if (this.scaleTimer > 3) {
+    if (this.scaleTimer > 1.5) {
       this.scaleTimer = 0;
-      if (this.fps < 34 && this.renderer.getPixelRatio() > 0.75) this.renderer.setPixelRatio(Math.max(0.75, this.renderer.getPixelRatio() * 0.88));
-      else if (this.fps > 56 && this.renderer.getPixelRatio() < this.profile.pixelRatio) this.renderer.setPixelRatio(Math.min(this.profile.pixelRatio, this.renderer.getPixelRatio() * 1.04));
+      const ratio=this.renderer.getPixelRatio();
+      const target=Math.min(window.devicePixelRatio||1,this.profile.pixelRatio);
+      if (this.fps < 38 && ratio > 0.62) this.renderer.setPixelRatio(Math.max(0.62,ratio*0.84));
+      else if (this.fps < 47 && ratio > 0.68) this.renderer.setPixelRatio(Math.max(0.68,ratio*0.92));
+      else if (this.fps < 53 && ratio > 0.74) this.renderer.setPixelRatio(Math.max(0.74,ratio*0.97));
+      else if (this.fps > 58 && ratio < target) this.renderer.setPixelRatio(Math.min(target,ratio*1.025));
     }
   }
 

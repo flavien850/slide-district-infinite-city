@@ -11,6 +11,7 @@ import { applyImpactDamage, createDamageState, getVehicleCondition, repairVehicl
 import { DriftEffects } from '../effects/DriftEffects.js';
 import { GarageCarPreview } from '../ui/GarageCarPreview.js';
 import { clamp, damp } from '../utils/math.js';
+import { GameAudio } from '../audio/GameAudio.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = { throttle:['KeyW','KeyZ','ArrowUp'], brake:['KeyS','ArrowDown'], left:['KeyA','KeyQ','ArrowLeft'], right:['KeyD','ArrowRight'], handbrake:['Space'] };
@@ -39,7 +40,7 @@ const PERFORMANCE_TIERS = {
 export class Game {
   constructor(diagnostics = loadDiagnostics) {
     this.diagnostics = diagnostics;
-    this.canvas=$('game');this.renderer=null;this.world=null;this.car=null;this.effects=null;this.garagePreview=null;
+    this.canvas=$('game');this.renderer=null;this.world=null;this.car=null;this.effects=null;this.garagePreview=null;this.audio=new GameAudio();
     this.state=null;this.input={throttle:0,brake:0,steer:0,handbrake:0};this.keys=new Set();this.invertSteering=true;
     this.profile=loadCareerProfile();
     this.performanceTier=this.profile.performanceTier??'stock';
@@ -52,7 +53,7 @@ export class Game {
     this.gearboxMode=this.profile.gearbox||'auto';this.cameraMode=0;this.traffic=null;this.sessionStartedAt=0;this.sessionPaid=false;
     this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.bestCombo=1;
     this.quality='auto';this.paint=this.profile.paint||'#16b9c9';this.paused=true;this.started=false;this.running=true;
-    this.accumulator=0;this.fixedStep=1/120;this.lastFrame=0;this.mapClock=0;this.weatherClock=0;this.menuPreviewClock=0;this.autoHeadlights=false;this.score=0;this.combo=1;this.comboTime=0;this.bestCombo=1;this.driftSeconds=0;this.wasDrifting=false;this.lastDriftSide=0;this.driftScoreRate=0;this.currentTechnique='EN GRIP';
+    this.accumulator=0;this.fixedStep=1/120;this.lastFrame=0;this.mapClock=0;this.weatherClock=0;this.menuPreviewClock=0;this.garagePreviewClock=0;this.lightingClock=0;this.hudClock=0;this.driftHudClock=0;this.clockHudClock=0;this.lastClockLabel='';this.lastWeatherApplied=null;this.autoHeadlights=false;this.score=0;this.combo=1;this.comboTime=0;this.bestCombo=1;this.driftSeconds=0;this.wasDrifting=false;this.lastDriftSide=0;this.driftScoreRate=0;this.currentTechnique='EN GRIP';
     this.config={power:1,grip:1,diff:.65,susp:.5,brakes:1,weight:0};this.toastTimer=0;this.lastCollision=0;
     this.damageState=createDamageState();this.lastDamageSequence=0;
     this.cameraTarget=new THREE.Vector3();this.cameraLook=new THREE.Vector3();this.cameraVelocity=new THREE.Vector3();
@@ -163,7 +164,7 @@ export class Game {
     if($('mode-select'))$('mode-select').value=this.profile.selectedMode??'freestyle';
     if($('track-select'))$('track-select').value=this.profile.selectedTrack??'shinjuku-real';
     if($('city-select'))$('city-select').value=FREE_CITIES.has(this.profile.selectedCity)?this.profile.selectedCity:'tokyo';
-    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();
+    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.setMenuTab('cars');
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>{
       const action=()=>this.setMenuTab(button.dataset.menuTab);button.addEventListener('click',action);
       this.eventHandlers.push(()=>button.removeEventListener('click',action));
@@ -192,6 +193,13 @@ export class Game {
     on('car-select','change',(e)=>this.selectCar(e.target.value));
     on('paint-select','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('garage-paint').value=this.paint;this.profile.paint=this.paint;saveCareerProfile(this.profile);this.updateMenuCarSummary();});
     on('start-game','click',()=>this.startFromMenu().catch((error)=>{this.diagnostics.error('start-game','Démarrage de partie',error?.stack||error?.message||String(error));this.diagnostics.setLoadingVisible(false);this.diagnostics.showPanel(true);}));
+    on('menu-car-prev','click',()=>this.cycleMenuCar(-1));
+    on('menu-car-next','click',()=>this.cycleMenuCar(1));
+    on('fast-race-start','click',()=>{if($('mode-select'))$('mode-select').value='race';if($('track-select'))$('track-select').value=$('quick-track')?.value??'tokyo-expressway';$('start-game')?.click();});
+    on('audio-volume','input',(event)=>{this.audio.setVolume(Number(event.target.value)/100);const output=$('audio-volume-value');if(output)output.textContent=event.target.value+'%';});
+    on('audio-toggle-menu','click',()=>this.toggleAudio());
+    on('audio-toggle','click',()=>this.toggleAudio());
+    document.querySelectorAll('[data-paint-pick]').forEach((button)=>{const action=()=>{const input=$('paint-select');if(input){input.value=button.dataset.paintPick;input.dispatchEvent(new Event('input',{bubbles:true}));}};button.addEventListener('click',action);this.eventHandlers.push(()=>button.removeEventListener('click',action));});
     on('garage-open','click',()=>this.showDialog('garage'));
     on('map-open','click',()=>{this.showDialog('map-dialog');this.drawMaps();});
     on('pause-open','click',()=>this.pause());on('resume-game','click',()=>this.resume());
@@ -254,9 +262,25 @@ export class Game {
   }
 
   setMenuTab(name) {
-    const valid=['cars','race','options','career'];const active=valid.includes(name)?name:'race';
-    document.querySelectorAll('[data-menu-panel]').forEach((panel)=>panel.classList.toggle('hidden',panel.dataset.menuPanel!==active));
+    const valid=['cars','race','tuning','paint','fast-race','options','career'];const active=valid.includes(name)?name:'cars';
+    const visiblePanel=active==='cars'?null:active;
+    document.querySelectorAll('[data-menu-panel]').forEach((panel)=>panel.classList.toggle('hidden',panel.dataset.menuPanel!==visiblePanel));
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>button.classList.toggle('is-active',button.dataset.menuTab===active));
+  }
+
+  cycleMenuCar(direction) {
+    const available=Object.keys(CAR_CATALOG).filter((id)=>this.profile.ownedCars.includes(id));
+    if(!available.length)return false;
+    const current=available.indexOf(this.car?.id);
+    const next=available[(Math.max(0,current)+(direction<0?-1:1)+available.length)%available.length];
+    const selector=$('car-select');if(selector)selector.value=next;
+    this.selectCar(next);return true;
+  }
+
+  toggleAudio() {
+    const enabled=this.audio.toggle();
+    for(const id of ['audio-toggle-menu','audio-toggle']){const button=$(id);if(button)button.textContent=enabled?'SON ON':'SON OFF';}
+    return enabled;
   }
 
   updateCityPreview(city='tokyo') {
@@ -389,6 +413,7 @@ export class Game {
 
   async startFromMenu() {
     if(this.loadingStart)return;
+    this.audio.unlock();
     this.loadingStart=true;
     this.sessionWorldReady=false;
     this.diagnostics.start('session-start','Préparation de la session','Chargement du monde, du circuit et des véhicules.');
@@ -932,31 +957,20 @@ export class Game {
       const phase=Math.sin(this.weatherClock/165);
       this.weather=phase>.42?'rain':'dry';
     }
-    $('weather-label').textContent=this.weather==='rain'?'PLUIE':'SEC';
     const wet=this.weather==='rain'?.72:0;
-    this.world?.setWeather?.(wet);
-    const materials=this.world?.materials;
-    // The real-world tileset owns its road surfaces; only the legacy offline
-    // renderer needs the procedural PBR material controls below.
-    if(materials){
-      const roadMaterials=[materials.asphalt,materials.asphaltAlt].filter(Boolean);
-      roadMaterials.forEach((material)=>{
-        material.roughness=this.weather==='rain'?.24:.88;
-        material.metalness=this.weather==='rain'?.19:.02;
-        material.clearcoat=this.weather==='rain'?.92:.12;
-        material.clearcoatRoughness=this.weather==='rain'?.075:.55;
-        material.envMapIntensity=this.weather==='rain'?1.65:1.0;
-      });
-      if(materials.roadPatch)materials.roadPatch.roughness=this.weather==='rain'?.62:.96;
-      if(materials.puddle)materials.puddle.opacity=this.weather==='rain'?.72:0;
+    if(this.lastWeatherApplied!==this.weather){
+      const label=$('weather-label');if(label)label.textContent=this.weather==='rain'?'PLUIE':'SEC';
+      this.world?.setWeather?.(wet);
+      // WorldStreamer owns the PBR transition and updates it only when weather changes.
+      this.lastWeatherApplied=this.weather;
     }
     return wet;
   }
 
   updateTime(dt){
     if(this.timeMode==='cycle')this.time=(this.time+dt*.035)%24;
-    const hour=Math.floor(this.time),minute=Math.floor((this.time-hour)*60);
-    $('clock-label').textContent=`${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`;
+    this.clockHudClock+=dt;
+    if(this.clockHudClock>=.25){this.clockHudClock=0;const hour=Math.floor(this.time),minute=Math.floor((this.time-hour)*60);const label=`${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`;if(label!==this.lastClockLabel){const clock=$('clock-label');if(clock)clock.textContent=label;this.lastClockLabel=label;}}
     const night=this.time>19.5||this.time<5.7;
     if(night!==this.autoHeadlights){this.autoHeadlights=night;this.headlights=night;this.car?.setHeadlights(night);}
   }
@@ -1047,6 +1061,7 @@ export class Game {
     }
 
     this.bestCombo=Math.max(this.bestCombo,this.combo);
+    this.driftHudClock+=dt;if(this.driftHudClock<.08)return;this.driftHudClock=0;
     const scoreLabel=$('score-label');
     if(scoreLabel)scoreLabel.textContent=Math.floor(this.score).toLocaleString('fr-FR').padStart(6,'0');
     const comboLabel=$('combo-label');
@@ -1115,32 +1130,51 @@ export class Game {
   applySceneQualityLabel(){$('gpu-label').textContent=`WEBGL 2 · ${this.renderer.profile.name}`;}
 
   update(dt){
+    const menuVisible=!$('main-menu')?.classList.contains('hidden');
+    const garageVisible=!$('garage')?.classList.contains('hidden');
+    const live=this.started&&!this.paused;
     this.updateTime(dt);const wet=this.updateWeather(dt);
-    this.renderer.updateLighting({time:this.time,wetness:wet,city:this.city});
-    if(!this.paused&&this.started){
+    this.lightingClock+=dt;
+    if(this.lightingClock>=.12){this.lightingClock%=.12;this.renderer.updateLighting({time:this.time,wetness:wet,city:this.city});}
+    if(live){
       this.accumulator+=Math.min(dt,.05);let steps=0;
       while(this.accumulator>=this.fixedStep&&steps<6){this.fixedUpdate(this.fixedStep);this.accumulator-=this.fixedStep;steps++;}
       if(steps===6)this.accumulator=0;
       this.effects.update(dt,this.state,this.input);
     }
-    this.car.update(this.state,dt,this.started&&!this.paused?this.input:{brake:0});this.updateCamera(dt);
-    if(this.world?.update)this.world.update(dt,this.state,this.time,this.weather);else this.world?.updateTiles?.();
-    if(!this.paused&&this.started)this.traffic?.update(dt,this.state.x,this.state.z);
-    this.updateHUD();
+    if(this.started){
+      this.car.update(this.state,dt,live?this.input:{brake:0});
+      if(live){
+        this.updateCamera(dt);
+        if(this.world?.update)this.world.update(dt,this.state,this.time,this.weather);else this.world?.updateTiles?.();
+        this.traffic?.update(dt,this.state.x,this.state.z);
+      }
+    }
+    const angle=Math.abs(this.state?.slipAngle||0);
+    const driftIntensity=live&&this.state.speed>7.5?clamp(angle/.62,0,1.4):0;
+    this.audio.update(dt,this.state,live?this.input:{throttle:0,handbrake:0},driftIntensity,live);
+    this.hudClock+=dt;if(this.started&&this.hudClock>=.05){this.hudClock%=.05;this.updateHUD();}
     this.renderer.update(dt);
-    if(!$('main-menu')?.classList.contains('hidden')&&$('garage')?.classList.contains('hidden')){
+    if(menuVisible){
       this.menuPreviewClock+=dt;
-      if(this.menuPreviewClock>=1/12){this.menuCarPreview?.render(this.menuPreviewClock);this.menuPreviewClock=0;}
-    }else this.menuPreviewClock=0;
-    if(!$('garage')?.classList.contains('hidden'))this.garagePreview?.render(dt);
-    this.mapClock+=dt;if(this.mapClock>.25){this.mapClock=0;this.drawMaps();}
+      if(this.menuPreviewClock>=1/30){this.menuCarPreview?.render(this.menuPreviewClock);this.menuPreviewClock=0;}
+      this.garagePreviewClock=0;
+    }else{
+      this.menuPreviewClock=0;
+      if(garageVisible){
+        this.garagePreviewClock+=dt;
+        if(this.garagePreviewClock>=1/30){this.garagePreview?.render(this.garagePreviewClock);this.garagePreviewClock=0;}
+      }else this.garagePreviewClock=0;
+    }
+    if(this.started){this.mapClock+=dt;if(this.mapClock>.25){this.mapClock=0;this.drawMaps();}}
+    if(!menuVisible&&!garageVisible)this.renderer.render();
   }
 
   loop=(now)=>{
     if(!this.running)return;
     const dt=Math.min(.05,Math.max(0,(now-this.lastFrame)/1000||0));this.lastFrame=now;
-    this.update(dt);this.renderer.render();requestAnimationFrame(this.loop);
+    this.update(dt);requestAnimationFrame(this.loop);
   };
 
-  dispose(){this.running=false;this.eventHandlers.forEach(fn=>fn());this.menuCarPreview?.dispose();this.garagePreview?.dispose();this.traffic?.dispose();this.car?.dispose();this.effects?.dispose();this.world?.dispose();this.renderer?.dispose();}
+  dispose(){this.running=false;this.eventHandlers.forEach(fn=>fn());this.audio?.dispose();this.menuCarPreview?.dispose();this.garagePreview?.dispose();this.traffic?.dispose();this.car?.dispose();this.effects?.dispose();this.world?.dispose();this.renderer?.dispose();}
 }

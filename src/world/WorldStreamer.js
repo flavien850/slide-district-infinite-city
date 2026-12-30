@@ -3364,7 +3364,7 @@ export class WorldStreamer {
     }
     for (const chunk of this.chunks.values()) this.disposeChunk(chunk);
     this.chunks.clear();
-    this.pedestrians.dispose();
+    this.pedestrians?.dispose();
     this.scene.remove(this.rain);
     this.rain.geometry?.dispose();
     this.rain.material?.dispose();

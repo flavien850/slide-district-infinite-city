@@ -182,9 +182,34 @@ try {
   });
 
   await page.bringToFront();
+  await page.evaluate(() => {
+    window.__slideDistrictQaKeyTrace = [];
+    window.addEventListener('keydown', event => {
+      window.__slideDistrictQaKeyTrace.push({
+        code:event.code,target:event.target?.id ?? event.target?.tagName ?? null,
+        active:document.activeElement?.id ?? document.activeElement?.tagName ?? null
+      });
+    }, true);
+  });
   await page.locator('#game').evaluate((canvas) => canvas.focus());
   await page.keyboard.down('z');
-  await page.waitForTimeout(1100);
+  await page.waitForTimeout(100);
+  const heldThrottleInput = await page.evaluate(() => {
+    const game = window.slideDistrict;
+    return {
+      keys:[...game.keys],
+      input:game.readInput(),
+      active:document.activeElement?.id ?? document.activeElement?.tagName ?? null,
+      trace:(window.__slideDistrictQaKeyTrace ?? []).slice(-8),
+      paused:game.paused,
+      started:game.started,
+    };
+  });
+  report.controls = { ...(report.controls || {}), throttleHeld:safeJSON(heldThrottleInput) };
+  if (!heldThrottleInput.keys.includes('KeyZ') || heldThrottleInput.input.throttle < 0.5) {
+    throw new Error('La touche Z n’est pas reçue par le jeu : ' + JSON.stringify(heldThrottleInput));
+  }
+  await page.waitForTimeout(1000);
   await page.keyboard.up('z');
   await page.waitForTimeout(250);
   const afterThrottle = await page.evaluate(() => {

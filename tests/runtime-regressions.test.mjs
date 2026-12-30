@@ -270,3 +270,9 @@ test('la lumière de jour conserve le contraste des véhicules et réduit le voi
   assert.ok(citySource.includes('color: 0xc9d0d2'));
   assert.ok(citySource.includes('toneMapped: true'));
 });
+
+test('les commandes clavier du jeu sont capturées avant les contrôles du HUD', () => {
+  assert.ok(game.includes("window.addEventListener('keydown',down,{capture:true,passive:false})"));
+  assert.ok(game.includes("window.addEventListener('keyup',up,{capture:true})"));
+  assert.ok(game.includes("window.removeEventListener('keydown',down,true)"));
+});

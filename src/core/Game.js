@@ -232,8 +232,8 @@ export class Game {
     };
     const up=(e)=>this.keys.delete(e.code);
     const blur=()=>this.keys.clear();
-    window.addEventListener('keydown',down,{passive:false});window.addEventListener('keyup',up);window.addEventListener('blur',blur);
-    this.eventHandlers.push(()=>window.removeEventListener('keydown',down),()=>window.removeEventListener('keyup',up),()=>window.removeEventListener('blur',blur));
+    window.addEventListener('keydown',down,{capture:true,passive:false});window.addEventListener('keyup',up,{capture:true});window.addEventListener('blur',blur);
+    this.eventHandlers.push(()=>window.removeEventListener('keydown',down,true),()=>window.removeEventListener('keyup',up,true),()=>window.removeEventListener('blur',blur));
   }
 
   bindTouchControls() {

@@ -260,13 +260,13 @@ test('le reset de la voiture ne met pas la simulation en pause et neutralise les
   assert.equal(reset.includes('this.pause()'), false);
 });
 
-test('la lumière de jour conserve le contraste des véhicules et réduit le voile atmosphérique', () => {
-  const renderer = require('node:fs').readFileSync(new URL('../src/core/Renderer.js', import.meta.url), 'utf8');
-  const city = require('node:fs').readFileSync(new URL('../src/world/ShinjukuWorld.js', import.meta.url), 'utf8');
-  assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.76'));
-  assert.ok(renderer.includes('0.00011 + night * 0.00010 + wet * 0.00006'));
-  assert.ok(renderer.includes('0.62 + day * 0.24 + dusk * 0.07 - wet * 0.025'));
-  assert.ok(renderer.includes('this.bloomPass.threshold = Math.max(0.82'));
-  assert.ok(city.includes('color: 0xc9d0d2'));
-  assert.ok(city.includes('toneMapped: true'));
+test('la lumière de jour conserve le contraste des véhicules et réduit le voile atmosphérique', async () => {
+  const rendererSource = await readFile(new URL('../src/core/Renderer.js', import.meta.url), 'utf8');
+  const citySource = await readFile(new URL('../src/world/ShinjukuWorld.js', import.meta.url), 'utf8');
+  assert.ok(rendererSource.includes('this.renderer.toneMappingExposure = 0.76'));
+  assert.ok(rendererSource.includes('0.00011 + night * 0.00010 + wet * 0.00006'));
+  assert.ok(rendererSource.includes('0.62 + day * 0.24 + dusk * 0.07 - wet * 0.025'));
+  assert.ok(rendererSource.includes('this.bloomPass.threshold = Math.max(0.82'));
+  assert.ok(citySource.includes('color: 0xc9d0d2'));
+  assert.ok(citySource.includes('toneMapped: true'));
 });

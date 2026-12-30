@@ -300,7 +300,7 @@ try {
   await page.locator('#mode-select').selectOption('campaign');
   await page.locator('#track-select').selectOption('paris-ring');
   await page.locator('#start-game').click();
-  await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.world?.constructor?.name === 'WorldStreamer', null, { timeout: 15000 });
+  await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.mode === 'campaign' && window.slideDistrict?.track === 'paris-ring' && Boolean(window.slideDistrict?.world?.ready), null, { timeout: 15000 });
   await page.waitForFunction(() => (window.slideDistrict?.world?.trackCheckpoints?.length ?? 0) >= 5, null, { timeout: 10000 });
   const circuit = await page.evaluate(() => ({
     mode: window.slideDistrict.mode, track: window.slideDistrict.track,

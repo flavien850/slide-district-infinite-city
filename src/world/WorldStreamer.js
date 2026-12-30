@@ -3218,6 +3218,162 @@ export class WorldStreamer {
     this.addCircuitTracksideDressing(curve,track,halfWidth);
   }
 
+  addCircuitSurfaceDetails(curve, track, halfWidth) {
+    const group = this.trackGroup;
+    const length = curve.getLength();
+    if (!group || !Number.isFinite(length) || length < 30) return;
+
+    const rural = ['alps', 'forest', 'desert'].includes(track.city) && track.landscape !== 'sarthe';
+    const segmentCount = Math.max(180, Math.min(1400, Math.ceil(length / 6)));
+    const shoulderPositions = [], shoulderUvs = [], shoulderIndices = [];
+
+    // Continuous paved shoulders form the transition from asphalt to the verge.
+    for (const side of [-1, 1]) {
+      const base = shoulderPositions.length / 3;
+      for (let i = 0; i <= segmentCount; i++) {
+        const t = i / segmentCount;
+        const point = curve.getPointAt(t);
+        const tangent = curve.getTangentAt(t).normalize();
+        const nx = -tangent.z, nz = tangent.x;
+        shoulderPositions.push(
+          point.x + nx * side * (halfWidth + .06), .052, point.z + nz * side * (halfWidth + .06),
+          point.x + nx * side * (halfWidth + 1.28), .052, point.z + nz * side * (halfWidth + 1.28)
+        );
+        shoulderUvs.push(0, t * length / 7, 1, t * length / 7);
+        if (i < segmentCount) {
+          const a = base + i * 2;
+          if (side > 0) shoulderIndices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+          else shoulderIndices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+        }
+      }
+    }
+    const shoulderGeometry = new THREE.BufferGeometry();
+    shoulderGeometry.setAttribute('position', new THREE.Float32BufferAttribute(shoulderPositions, 3));
+    shoulderGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(shoulderUvs, 2));
+    shoulderGeometry.setIndex(shoulderIndices);
+    shoulderGeometry.computeVertexNormals();
+    const shoulders = new THREE.Mesh(shoulderGeometry, this.materials.asphaltAlt);
+    shoulders.name = 'circuit-track-shoulders';
+    shoulders.receiveShadow = true;
+    group.add(shoulders);
+
+    // Curvature samples locate the outside of real bends rather than painting gravel on straights.
+    const curvature = new Float32Array(segmentCount + 1);
+    const probeT = Math.min(.012, Math.max(.0015, 3.2 / length));
+    for (let i = 1; i < segmentCount; i++) {
+      const t = i / segmentCount;
+      const before = curve.getTangentAt(Math.max(0, t - probeT)).normalize();
+      const after = curve.getTangentAt(Math.min(1, t + probeT)).normalize();
+      const cross = before.x * after.z - before.z * after.x;
+      const dot = THREE.MathUtils.clamp(before.x * after.x + before.z * after.z, -1, 1);
+      curvature[i] = Math.atan2(cross, dot) / Math.max(1, 2 * probeT * length);
+    }
+
+    const zones = [];
+    let zoneStart = -1, zoneEnd = -1, zoneSign = 0;
+    const finishZone = () => {
+      if (zoneStart >= 0 && zoneEnd > zoneStart && (zoneEnd - zoneStart) * length / segmentCount >= 10) {
+        zones.push({ start: zoneStart, end: zoneEnd, sign: zoneSign });
+      }
+      zoneStart = -1;
+      zoneEnd = -1;
+      zoneSign = 0;
+    };
+    for (let i = 2; i < segmentCount - 2; i++) {
+      const magnitude = Math.abs(curvature[i]);
+      if (zoneStart < 0) {
+        if (magnitude >= .007) {
+          zoneStart = i;
+          zoneEnd = i;
+          zoneSign = Math.sign(curvature[i]);
+        }
+      } else if (magnitude >= .0042 && Math.sign(curvature[i]) === zoneSign) {
+        zoneEnd = i;
+      } else {
+        finishZone();
+        if (magnitude >= .007) {
+          zoneStart = i;
+          zoneEnd = i;
+          zoneSign = Math.sign(curvature[i]);
+        }
+      }
+    }
+    finishZone();
+
+    const gravelPositions = [], gravelUvs = [], gravelIndices = [];
+    const rubberPositions = [], rubberIndices = [];
+    zones.forEach((zone) => {
+      const startT = Math.max(0, (zone.start - 2) / segmentCount);
+      const endT = Math.min(1, (zone.end + 2) / segmentCount);
+      const outsideSide = zone.sign < 0 ? 1 : -1;
+      const insideSide = -outsideSide;
+      const steps = Math.max(6, Math.ceil((endT - startT) * length / 3));
+
+      if (rural) {
+        const base = gravelPositions.length / 3;
+        for (let i = 0; i <= steps; i++) {
+          const t = startT + (endT - startT) * i / steps;
+          const point = curve.getPointAt(t);
+          const tangent = curve.getTangentAt(t).normalize();
+          const nx = -tangent.z, nz = tangent.x;
+          const inner = halfWidth + 1.52, outer = halfWidth + 8.45;
+          gravelPositions.push(
+            point.x + nx * outsideSide * inner, .056, point.z + nz * outsideSide * inner,
+            point.x + nx * outsideSide * outer, .056, point.z + nz * outsideSide * outer
+          );
+          gravelUvs.push(0, t * length / 3.8, 1, t * length / 3.8);
+          if (i < steps) {
+            const a = base + i * 2;
+            if (outsideSide > 0) gravelIndices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+            else gravelIndices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+          }
+        }
+      }
+
+      // Twin rubber lines follow the inside rear-wheel paths through each bend.
+      for (const wheelOffset of [-.72, .72]) {
+        const base = rubberPositions.length / 3;
+        for (let i = 0; i <= steps; i++) {
+          const t = startT + (endT - startT) * i / steps;
+          const point = curve.getPointAt(t);
+          const tangent = curve.getTangentAt(t).normalize();
+          const nx = -tangent.z, nz = tangent.x;
+          const centreOffset = insideSide * halfWidth * .30 + wheelOffset;
+          const x = point.x + nx * centreOffset;
+          const z = point.z + nz * centreOffset;
+          rubberPositions.push(x + nx * .105, .068, z + nz * .105, x - nx * .105, .068, z - nz * .105);
+          if (i < steps) {
+            const a = base + i * 2;
+            rubberIndices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+          }
+        }
+      }
+    });
+
+    if (gravelIndices.length) {
+      const gravelGeometry = new THREE.BufferGeometry();
+      gravelGeometry.setAttribute('position', new THREE.Float32BufferAttribute(gravelPositions, 3));
+      gravelGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(gravelUvs, 2));
+      gravelGeometry.setIndex(gravelIndices);
+      gravelGeometry.computeVertexNormals();
+      const gravel = new THREE.Mesh(gravelGeometry, this.materials.circuitGravel);
+      gravel.name = 'circuit-gravel-runoff';
+      gravel.receiveShadow = true;
+      group.add(gravel);
+    }
+
+    if (rubberIndices.length) {
+      const rubberGeometry = new THREE.BufferGeometry();
+      rubberGeometry.setAttribute('position', new THREE.Float32BufferAttribute(rubberPositions, 3));
+      rubberGeometry.setIndex(rubberIndices);
+      rubberGeometry.computeVertexNormals();
+      const rubber = new THREE.Mesh(rubberGeometry, this.materials.circuitRubber);
+      rubber.name = 'circuit-rubber-deposits';
+      rubber.renderOrder = 2;
+      group.add(rubber);
+    }
+  }
+
   addCircuitUrbanBuildings(points, halfWidth) {
     const urbanCities = ['tokyo', 'paris', 'la', 'london', 'seoul', 'dubai', 'neo'];
     if (!urbanCities.includes(this.city) || !this.trackGroup || !points?.length) return;
@@ -3317,6 +3473,9 @@ export class WorldStreamer {
     });
 
     shells.name = 'night-city-trackside-building-facades';
+    shells.castShadow = true;
+    shells.receiveShadow = true;
+    roofs.castShadow = true;
     roofs.name = 'night-city-trackside-rooftops';
     litWindows.name = 'night-city-illuminated-windows';
     darkWindows.name = 'night-city-dark-window-glass';

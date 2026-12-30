@@ -12,6 +12,10 @@ const TIMEOUT_MS = 40_000;
 // A failed optional asset never prevents the playable procedural fallback from starting.
 export const MANIFEST = [
   { id: 'sports-car', category: 'cars', url: 'https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb', file: 'public/assets/models/sports-car.glb', license: 'CC0-1.0' },
+  { id: 'city-blue-sports', category: 'traffic-vehicles', url: 'https://mint.gg/free-3d-models/download/blue-sports-car.glb', file: 'public/assets/models/city-blue-sports.glb', license: 'CC0-1.0' },
+  { id: 'city-modern-sedan', category: 'traffic-vehicles', url: 'https://mint.gg/free-3d-models/download/realistic-modern-car.glb', file: 'public/assets/models/city-modern-sedan.glb', license: 'CC0-1.0' },
+  { id: 'city-navy-sedan', category: 'traffic-vehicles', url: 'https://mint.gg/free-3d-models/download/navy-blue-sedan-car.glb', file: 'public/assets/models/city-navy-sedan.glb', license: 'CC0-1.0' },
+  { id: 'city-blue-sedan', category: 'traffic-vehicles', url: 'https://mint.gg/free-3d-models/download/blue-sedan-car.glb', file: 'public/assets/models/city-blue-sedan.glb', license: 'CC0-1.0' },
   { id: 'sport-hatch', category: 'cars', url: 'https://cdn.3dassets.dev/assets/32494/v1/model.glb', file: 'public/assets/models/sport-hatch.glb', license: 'CC0-1.0' },
   { id: 'premium-sedan', category: 'cars', url: 'https://cdn.3dassets.dev/assets/32492/v1/model.glb', file: 'public/assets/models/premium-sedan.glb', license: 'CC0-1.0' },
   { id: 'gt-coupe', category: 'cars', url: 'https://cdn.3dassets.dev/assets/32488/v1/model.glb', file: 'public/assets/models/gt-coupe.glb', license: 'CC0-1.0' },

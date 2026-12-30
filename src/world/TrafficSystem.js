@@ -13,17 +13,10 @@ const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x1d3443, metalness: .5
 const ROAD_GRID = 120;
 let trafficSystemSequence = 0;
 const MODEL_URLS = [
-  { kind: 'car', length: 4.25, local: `${import.meta.env.BASE_URL}assets/models/sport-hatch.glb`, remote: 'https://cdn.3dassets.dev/assets/32494/v1/model.glb' },
-  { kind: 'car', length: 4.25, local: `${import.meta.env.BASE_URL}assets/models/premium-sedan.glb`, remote: 'https://cdn.3dassets.dev/assets/32492/v1/model.glb' },
-  { kind: 'car', length: 4.25, local: `${import.meta.env.BASE_URL}assets/models/gt-coupe.glb`, remote: 'https://cdn.3dassets.dev/assets/32488/v1/model.glb' },
-  { kind: 'car', length: 4.25, local: `${import.meta.env.BASE_URL}assets/models/sport-sedan.glb`, remote: 'https://cdn.3dassets.dev/assets/32514/v1/model.glb' },
-  { kind: 'car', length: 4.25, local: `${import.meta.env.BASE_URL}assets/models/coupe-suv.glb`, remote: 'https://cdn.3dassets.dev/assets/32518/v1/model.glb' },
-  { kind: 'car', length: 4.25, local: `${import.meta.env.BASE_URL}assets/models/convertible.glb`, remote: 'https://cdn.3dassets.dev/assets/32491/v1/model.glb' },
-  { kind: 'bus', length: 7.65, local: `${import.meta.env.BASE_URL}assets/models/city-transit-bus.glb`, remote: 'https://cdn.3dassets.dev/assets/20030/v1/model.glb' },
-  { kind: 'taxi', length: 4.82, local: `${import.meta.env.BASE_URL}assets/models/yellow-taxi-cab.glb`, remote: 'https://cdn.3dassets.dev/assets/32522/v1/model.glb' },
-  { kind: 'van', length: 5.39, local: `${import.meta.env.BASE_URL}assets/models/electric-delivery-van.glb`, remote: 'https://cdn.3dassets.dev/assets/32525/v1/model.glb' },
-  { kind: 'motorcycle', length: 2.30, local: `${import.meta.env.BASE_URL}assets/models/blue-sport-bike.glb`, remote: 'https://cdn.3dassets.dev/assets/18683/v1/model.glb' },
-  { kind: 'bus', length: 11.14, local: `${import.meta.env.BASE_URL}assets/models/double-decker-bus.glb`, remote: 'https://cdn.3dassets.dev/assets/34196/v1/model.glb' },
+  { kind: 'car', length: 4.35, local: `${import.meta.env.BASE_URL}assets/models/city-blue-sports.glb`, remote: 'https://mint.gg/free-3d-models/download/blue-sports-car.glb' },
+  { kind: 'car', length: 4.45, local: `${import.meta.env.BASE_URL}assets/models/city-modern-sedan.glb`, remote: 'https://mint.gg/free-3d-models/download/realistic-modern-car.glb' },
+  { kind: 'car', length: 4.5, local: `${import.meta.env.BASE_URL}assets/models/city-navy-sedan.glb`, remote: 'https://mint.gg/free-3d-models/download/navy-blue-sedan-car.glb' },
+  { kind: 'car', length: 4.45, local: `${import.meta.env.BASE_URL}assets/models/city-blue-sedan.glb`, remote: 'https://mint.gg/free-3d-models/download/blue-sedan-car.glb' },
 ];
 
 function disposeAssetRoot(root) {

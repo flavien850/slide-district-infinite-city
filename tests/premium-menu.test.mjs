@@ -84,3 +84,17 @@ test('le garage expose les onglets performance, stance, roues et carrosserie fon
   assert.ok(car.includes('setWheelColor(color='));
   assert.ok(css.includes('.garage-subnav'));
 });
+
+test('le showroom principal affiche la voiture 3D sélectionnée et suit les changements de châssis', async () => {
+  const html = await read('index.html');
+  const game = await read('src/core/Game.js');
+  const css = await read('src/ui/style.css');
+  assert.ok(html.includes('id="menu-car-preview-canvas"'));
+  assert.ok(html.includes('aria-label="Modèle 3D de la voiture sélectionnée"'));
+  assert.ok(game.includes('this.ensureMenuCarPreview()'));
+  assert.ok(game.includes('new GarageCarPreview(canvas)'));
+  assert.ok(game.includes('this.menuCarPreview?.setVehicle(vehicle)'));
+  assert.ok(game.includes('this.menuCarPreview?.render(dt)'));
+  assert.ok(game.includes('this.menuCarPreview?.dispose()'));
+  assert.ok(css.includes('.menu-car-preview'));
+});

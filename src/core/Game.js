@@ -71,7 +71,7 @@ export class Game {
       this.diagnostics.done('vehicle-physics','Physique automobile','Moteur physique et état des quatre roues initialisés.');
 
       this.diagnostics.start('player-vehicle','Voiture du joueur','Création immédiate de la voiture de secours. Le GLB détaillé se charge en parallèle.');
-      this.car=new CarModel(this.renderer.scene,{id:initialCarId,color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();this.garagePreview?.setVehicle(vehicle);}}});
+      this.car=new CarModel(this.renderer.scene,{id:initialCarId,color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();this.garagePreview?.setVehicle(vehicle);this.menuCarPreview?.setVehicle(vehicle);}}});
       const firstCar=this.car;
       this.syncCarGeometryToPhysics(firstCar);
       firstCar.loadPromise.then(()=>this.diagnostics.done('player-vehicle','Voiture du joueur',firstCar.imported?'Modèle GLB détaillé prêt.':'Voiture de secours pilotable.')).catch((error)=>this.diagnostics.fallback('player-vehicle','Voiture du joueur',error?.message||String(error)));
@@ -81,7 +81,7 @@ export class Game {
       this.effects=new DriftEffects(this.renderer.scene,this.renderer.profile);
       this.diagnostics.done('drift-effects','Effets de drift','Systèmes de particules initialisés.');
 
-      this.bindUI();this.bindKeyboard();this.bindTouchControls();
+      this.bindUI();this.bindKeyboard();this.bindTouchControls();this.ensureMenuCarPreview();
       this.renderer.updateLighting({time:this.time,wetness:0,city:this.city});
       // Generate a small playable city area behind the main menu instead of
       // leaving the car floating against an empty sky while the player selects.
@@ -596,11 +596,12 @@ export class Game {
   changeCar(id) {
     const spec=CAR_CATALOG[id]??CAR_CATALOG.sports;
     const old=this.car;
-    const next=new CarModel(this.renderer.scene,{id,color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();this.garagePreview?.setVehicle(vehicle);}}});
+    const next=new CarModel(this.renderer.scene,{id,color:this.paint,onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();this.garagePreview?.setVehicle(vehicle);this.menuCarPreview?.setVehicle(vehicle);}}});
     next.group.position.set(this.state?.x??0,0,this.state?.z??-8);
     this.car=next;
     if(old)old.dispose();
     this.garagePreview?.setVehicle(next);
+    this.menuCarPreview?.setVehicle(next);
     this.damageState=createDamageState();this.lastDamageSequence=0;
     const oldState=this.state;
     const tier=PERFORMANCE_TIERS[this.performanceTier]??PERFORMANCE_TIERS.stock;
@@ -731,6 +732,18 @@ export class Game {
     if(garageLabel)garageLabel.textContent=`${condition}%`;
     const repair=$('garage-repair');
     if(repair)repair.disabled=condition>99;
+  }
+
+  ensureMenuCarPreview(){
+    const canvas=$('menu-car-preview-canvas');
+    if(!canvas)return null;
+    if(!this.menuCarPreview){
+      try{this.menuCarPreview=new GarageCarPreview(canvas);}
+      catch(error){this.diagnostics.fallback('menu-car-preview','Aperçu de la voiture sélectionnée',error?.message||String(error));return null;}
+    }
+    this.menuCarPreview.setVehicle(this.car);
+    requestAnimationFrame(()=>this.menuCarPreview?.resize());
+    return this.menuCarPreview;
   }
 
   ensureGaragePreview(){
@@ -997,6 +1010,7 @@ export class Game {
     if(!this.paused&&this.started)this.traffic?.update(dt,this.state.x,this.state.z);
     this.updateHUD();
     this.renderer.update(dt);
+    if(!$('main-menu')?.classList.contains('hidden')&&$('garage')?.classList.contains('hidden'))this.menuCarPreview?.render(dt);
     if(!$('garage')?.classList.contains('hidden'))this.garagePreview?.render(dt);
     this.mapClock+=dt;if(this.mapClock>.25){this.mapClock=0;this.drawMaps();}
   }
@@ -1007,5 +1021,5 @@ export class Game {
     this.update(dt);this.renderer.render();requestAnimationFrame(this.loop);
   };
 
-  dispose(){this.running=false;this.eventHandlers.forEach(fn=>fn());this.garagePreview?.dispose();this.traffic?.dispose();this.car?.dispose();this.effects?.dispose();this.world?.dispose();this.renderer?.dispose();}
+  dispose(){this.running=false;this.eventHandlers.forEach(fn=>fn());this.menuCarPreview?.dispose();this.garagePreview?.dispose();this.traffic?.dispose();this.car?.dispose();this.effects?.dispose();this.world?.dispose();this.renderer?.dispose();}
 }

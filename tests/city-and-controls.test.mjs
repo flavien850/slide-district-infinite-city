@@ -462,3 +462,39 @@ test('le compteur de vitesse est séparé de la mini-carte dans le HUD', async (
   assert.ok(styles.includes('#hud .minimap'));
   assert.ok(styles.includes('top:78px'));
 });
+
+test('les circuits utilisent des lignes de gomme, des accotements, des bâtiments urbains et des glissières adaptées', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const smoke = await read('scripts/browser-smoke.mjs');
+  assert.ok(world.includes("shoulders.name = 'circuit-track-shoulders'"));
+  assert.ok(world.includes("rubber.name = 'circuit-rubber-deposits'"));
+  assert.ok(world.includes("gravel.name = 'circuit-gravel-runoff'"));
+  assert.ok(world.includes("shells.name = 'night-city-trackside-building-facades'"));
+  assert.ok(world.includes("litWindows.name = 'night-city-illuminated-windows'"));
+  assert.ok(world.includes("'circuit-triple-rail-armco'"));
+  assert.ok(world.includes("'circuit-guardrail-support-posts'"));
+  assert.ok(smoke.includes('cityBuildings'));
+  assert.ok(smoke.includes('!driftArena.gravelRunoff'));
+  assert.ok(smoke.includes('!leMans.shoulders'));
+});
+
+test('la ligne mesurée du Mans sépare chaque point par une virgule JavaScript', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const trackStart = world.indexOf("'le-mans-24h': {");
+  const pointsStart = world.indexOf('points: [', trackStart);
+  assert.ok(trackStart >= 0 && pointsStart > trackStart);
+  const open = world.indexOf('[', pointsStart);
+  let depth = 0, close = -1;
+  for (let index = open; index < world.length; index++) {
+    if (world[index] === '[') depth++;
+    if (world[index] === ']') {
+      depth--;
+      if (depth === 0) { close = index; break; }
+    }
+  }
+  assert.ok(close > open);
+  const points = world.slice(open, close + 1);
+  assert.doesNotMatch(points, /\\]\\s*\\n\\s*\\[/, 'les lignes de points ne doivent pas être concaténées sans virgule');
+  const pairs = [...points.matchAll(/\\[\\s*-?[\\d.]+\\s*,\\s*-?[\\d.]+\\s*\\]/g)];
+  assert.ok(pairs.length > 2000, 'la géométrie complète du Mans est présente');
+});

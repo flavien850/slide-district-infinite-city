@@ -13,7 +13,7 @@ test('la publication suit le build et précède le contrôle Chromium post-dépl
   assert.ok(build >= 0 && publish > build, 'publication après build validé');
   assert.ok(pages > publish && chromium > pages, 'Chromium après activation Pages');
   assert.ok(smoke > chromium && report > smoke, 'QA Chromium et rapport conservés après publication');
-  assert.ok(workflow.includes('timeout-minutes: 6'));
+  assert.ok(workflow.includes('timeout-minutes: 10'));
   assert.ok(!workflow.includes('continue-on-error: true'), 'un échec Chromium doit faire échouer le workflow');
 });
 
@@ -29,6 +29,6 @@ test('le job de publication possède un timeout borné et la QA Chromium est blo
   const workflow = await readFile(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
   const smoke = await readFile(new URL('../scripts/browser-smoke.mjs', import.meta.url), 'utf8');
   assert.ok(workflow.includes('timeout-minutes: 15'));
-  assert.ok(smoke.includes('BROWSER_QA_HARD_TIMEOUT=300000ms'));
-  assert.ok(smoke.includes('}, 300000);'));
+  assert.ok(smoke.includes('BROWSER_QA_HARD_TIMEOUT=540000ms'));
+  assert.ok(smoke.includes('}, 540000);'));
 });

@@ -81,7 +81,21 @@ async function clickStartGame() {
       && !game?.loadingStart && !game?.started;
   }, null, { timeout: 12000 });
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  await page.locator('#start-game').click({timeout:15000});
+  // Starting a scene can synchronously hide/disable this control while WebGL and
+  // streamed city layers begin loading. Dispatch the real DOM click directly so
+  // Playwright does not wait for a post-click stability poll on a transitioning panel.
+  const dispatched=await page.evaluate(()=>{
+    const button=document.querySelector('#start-game');
+    const game=window.slideDistrict;
+    if(!button||button.disabled||!game||game.loadingStart||game.started)return false;
+    button.click();
+    return true;
+  });
+  if(!dispatched)throw new Error('Le bouton DÉMARRER n’était plus disponible au moment du clic.');
+  await page.waitForFunction(()=>{
+    const game=window.slideDistrict;
+    return Boolean(game?.loadingStart||game?.started);
+  },null,{timeout:10000});
 }
 
 async function assertPauseDialogVisible(context) {
@@ -1065,6 +1079,8 @@ try {
 
   await returnToRaceMenu();
   await page.locator('#mode-select').selectOption('openworld');
+  // The earlier Free Roam preview deliberately selected Seoul; this case asserts Tokyo.
+  await page.locator('#city-select').selectOption('tokyo');
   await clickStartGame();
   await page.waitForFunction(() => {
     const game = window.slideDistrict;

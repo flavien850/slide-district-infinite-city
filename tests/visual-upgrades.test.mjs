@@ -465,6 +465,15 @@ test('la QA mesure la planche de référence, ses deux images et ses zones inter
 });
 
 
+test('le smoke démarre une session avec le clic DOM et attend loadingStart avant le chargement WebGL', async () => {
+  const smoke = await read('scripts/browser-smoke.mjs');
+  assert.ok(smoke.includes("const button=document.querySelector('#start-game')"));
+  assert.ok(smoke.includes('button.click();'));
+  assert.ok(smoke.includes('game.loadingStart||game.started'));
+  assert.ok(!smoke.includes("await page.locator('#start-game').click({timeout:15000});"));
+  assert.ok(smoke.includes("await page.locator('#city-select').selectOption('tokyo');"));
+});
+
 test('la QA Pause instrumente le handler de redémarrage et sépare le reset physique du chrono', async () => {
   const smoke = await read('scripts/browser-smoke.mjs');
   assert.ok(smoke.includes('window.__slideDistrictRestartTrace=null'));

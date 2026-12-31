@@ -236,6 +236,28 @@ try {
   report.journeys.push({name:'Navigation mobile · cinq onglets visibles',status:'passed',observed:'5 onglets visibles sans débordement à 375 px.'});
   await page.setViewportSize({width:960,height:540});
   await page.waitForTimeout(120);
+  await page.locator('[data-menu-tab="race"]').click();
+  await page.locator('[data-track-filter="endurance"]').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#track-card-grid [data-track-pick]').length>0,null,{timeout:5000});
+  await page.locator('[data-track-pick="le-mans-24h"]').click();
+  await page.waitForFunction(()=>document.querySelector('#track-select')?.value==='le-mans-24h',null,{timeout:5000});
+  await page.locator('#track-preview-canvas').scrollIntoViewIfNeeded();
+  const routePreview=await page.evaluate(()=>{
+    const canvas=document.querySelector('#track-preview-canvas'),rect=canvas?.getBoundingClientRect();
+    return {selected:document.querySelector('#track-select')?.value??null,
+      name:document.querySelector('#track-preview-name')?.textContent??'',
+      code:document.querySelector('#track-preview-code')?.textContent??'',
+      length:document.querySelector('#track-preview-length')?.textContent??'',
+      cards:document.querySelectorAll('#track-card-grid [data-track-pick]').length,
+      canvasWidth:rect?.width??0,canvasHeight:rect?.height??0};
+  });
+  report.routeBrowser=routePreview;
+  if(routePreview.selected!=='le-mans-24h'||!routePreview.name.includes('LE MANS')||routePreview.cards<1||routePreview.canvasWidth<100||routePreview.canvasHeight<50){
+    throw new Error('La bibliothèque visuelle de circuits ne synchronise pas la sélection : '+JSON.stringify(routePreview));
+  }
+  report.journeys.push({name:'Bibliothèque de circuits · carte et sélection visuelle',status:'passed',
+    observed:routePreview.name+' · '+routePreview.length+' · '+routePreview.cards+' circuit(s) dans le filtre endurance.'});
+
   await page.locator('[data-menu-tab="options"]').scrollIntoViewIfNeeded();
   await page.locator('[data-menu-tab="options"]').click({timeout:15000});
   await page.locator('#quality-select').selectOption('high');

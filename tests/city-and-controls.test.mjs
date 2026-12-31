@@ -513,3 +513,16 @@ test('les circuits urbains instancient des arbres de rue et des jardinières lum
   assert.ok(smoke.includes("selectOption('shinjuku-real')"));
   assert.ok(smoke.includes("selectOption('night')"));
 });
+
+
+test('les routes Shinjuku reçoivent une vraie couleur asphalte et une rugosité non miroir', async () => {
+  const world = await read('src/world/ShinjukuWorld.js');
+  const pbr = await read('src/world/PBRTextures.js');
+  assert.ok(world.includes('material.map = this.roadPBRTextures.map'));
+  assert.ok(world.includes('material.normalMap = this.roadPBRTextures.normalMap'));
+  assert.ok(world.includes('material.roughnessMap = this.roadPBRTextures.roughnessMap'));
+  assert.ok(world.includes('material.roughness = 0.86'));
+  assert.ok(world.includes('material.metalness = 0.025'));
+  assert.ok(pbr.includes('asphalt: { base: [48, 53, 56]'));
+  assert.ok(world.includes('applyRoadWetness(tiles.group)'));
+});

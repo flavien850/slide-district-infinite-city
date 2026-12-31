@@ -20,6 +20,7 @@ const MODEL_URLS = [
   { kind: 'taxi', length: 4.82, local: import.meta.env.BASE_URL + 'assets/models/yellow-taxi-cab.glb', remote: 'https://cdn.3dassets.dev/assets/32522/v1/model.glb' },
   { kind: 'van', length: 5.35, local: import.meta.env.BASE_URL + 'assets/models/electric-delivery-van.glb', remote: 'https://cdn.3dassets.dev/assets/32525/v1/model.glb' },
   { kind: 'bus', length: 7.65, local: import.meta.env.BASE_URL + 'assets/models/city-transit-bus.glb', remote: 'https://cdn.3dassets.dev/assets/20030/v1/model.glb' },
+  { kind: 'motorcycle', length: 2.25, local: import.meta.env.BASE_URL + 'assets/models/blue-sport-bike.glb', remote: 'https://cdn.3dassets.dev/assets/18683/v1/model.glb' },
 ];
 
 function disposeAssetRoot(root) {

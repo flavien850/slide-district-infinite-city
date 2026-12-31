@@ -26,7 +26,7 @@ test('Tokyo peut recevoir une vitrine et un escalier japonais détaillés depuis
 
 test('le trafic gère bus, taxi, fourgon et moto avec des échelles adaptées', async () => {
   const source = await read('src/world/TrafficSystem.js');
-  for (const token of ['city-blue-sports.glb','city-modern-sedan.glb','city-navy-sedan.glb','city-blue-sedan.glb']) assert.ok(source.includes(token),token);
+  for (const token of ['premium-sedan.glb','sport-sedan.glb','gt-coupe.glb','coupe-suv.glb','yellow-taxi-cab.glb','electric-delivery-van.glb','city-transit-bus.glb','blue-sport-bike.glb']) assert.ok(source.includes(token),token);
   for (const token of ["kind:'taxi'","kind:'van'","kind:'bus'","kind:'motorcycle'",'length:7.7','length:2.25']) assert.ok(source.includes(token),token);
   assert.ok(source.includes('offset += 2'), 'chargement par lots');
 });
@@ -198,9 +198,9 @@ test('les nouveaux modèles du garage ont des sources CC0 et sont disponibles lo
   const cars = await read('src/vehicle/CarModel.js');
   const downloader = await read('scripts/download-assets.mjs');
   for (const id of ['driftClassic', 'redCoupe', 'retroWedge','blueSports','navySedan']) assert.ok(cars.includes(id), id);
-  for (const file of ['blue-hatchback-car.glb','black-sedan-car.glb','jdm-tuner-sports-car.glb',
-    'silver-sedan-car.glb','black-suv.glb','luxury-convertible.glb','1990s-tuner-coupe.glb',
-    'red-sports-car.glb','1980s-wedge-sports-car.glb','city-blue-sports.glb','city-navy-sedan.glb']) assert.ok(downloader.includes(file), file);
+  for (const file of ['sport-hatch.glb','premium-sedan.glb','gt-coupe.glb',
+    'sport-sedan.glb','coupe-suv.glb','convertible.glb','drift-classic-coupe.glb',
+    'red-sports-coupe.glb','retro-wedge.glb','city-blue-sports.glb','city-navy-sedan.glb']) assert.ok(downloader.includes(file), file);
   const html=await read('index.html');
   for (const id of ['blueSports','navySedan']) assert.ok(html.includes('option value="'+id+'"'));
   assert.ok(html.includes('12 VOITURES DISPONIBLES'));

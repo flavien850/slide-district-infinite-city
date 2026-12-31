@@ -7,10 +7,10 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 test('Shinjuku active une foule 3D ancrée au niveau réel de la chaussée', () => {
   const world = read('src/world/ShinjukuWorld.js');
   const people = read('src/world/PedestrianSystem.js');
-  assert.match(world, /new PedestrianSystem\(this\.scene, crowdSize, \{ groundY: anchor\.y \?\? 0 \}\)/);
+  assert.match(world, /new PedestrianSystem\(this\.scene, crowdSize, \{ groundY: anchor\.y \?\? 0, centerX: anchor\.x \?\? 0, centerZ: anchor\.z \?\? 0 \}\)/);
   assert.match(world, /this\.pedestrians\.update\(delta, _state\.x, _state\.z\)/);
   assert.match(people, /this\.groundY/);
-  assert.match(people, /animations\.find\(c=>\/walk\/i/);
+  assert.match(people, /animations\.find\(c\s*=>\s*\/walk\/i/);
 });
 
 test('Le trafic Shinjuku suit les deux sens de circulation de la route locale', () => {

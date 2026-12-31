@@ -3472,8 +3472,8 @@ export class WorldStreamer {
     const brakeBoards=[[.295,'300 M','DAYTONA CHICANE'],[.315,'200 M','DAYTONA CHICANE'],[.335,'100 M','DAYTONA CHICANE'],
       [.435,'300 M','MICHELIN CHICANE'],[.455,'200 M','MICHELIN CHICANE'],[.475,'100 M','MICHELIN CHICANE'],
       [.595,'200 M','MULSANNE CORNER'],[.615,'100 M','MULSANNE CORNER']];
-    for(const [t,distance,section] of brakeBoards)addSign(t,distance,section,1,halfWidth+20);
-    for(const landmark of track.landmarks??[])addSign(landmark.t,landmark.label,landmark.detail,-1,halfWidth+24);
+    for(const [t,distance,section] of brakeBoards)addSign(t,distance,section,1,20);
+    for(const landmark of track.landmarks??[])addSign(landmark.t,landmark.label,landmark.detail,-1,24);
     const marshalTs=[.07,.145,.22,.34,.47,.62,.72,.79,.875,.965];
     marshalTs.forEach(t=>{
       const p=positionAtProfile(t,-1,20),post=new THREE.Group();post.name='le-mans-marshal-post';

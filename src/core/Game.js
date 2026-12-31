@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GameRenderer } from './Renderer.js';
+import { disposeGLTFModelTranscoders } from './GLTFModelLoader.js';
 import { loadDiagnostics } from './LoadDiagnostics.js';
 import { ShinjukuWorld } from '../world/ShinjukuWorld.js';
 import { WorldStreamer, TRACKS, getTrackWorldScale } from '../world/WorldStreamer.js';
@@ -92,7 +93,7 @@ export class Game {
       this.diagnostics.done('vehicle-physics','Physique automobile','Moteur physique et état des quatre roues initialisés.');
 
       this.diagnostics.start('player-vehicle','Voiture du joueur','Création immédiate de la voiture de secours. Le GLB détaillé se charge en parallèle.');
-      this.car=new CarModel(this.renderer.scene,{id:initialCarId,color:this.paint,aero:{spoiler:this.spoilerStyle,exhaust:this.exhaustStyle},onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();this.garagePreview?.setVehicle(vehicle);this.menuCarPreview?.setVehicle(vehicle);}}});
+      this.car=new CarModel(this.renderer.scene,{renderer:this.renderer.renderer,id:initialCarId,color:this.paint,aero:{spoiler:this.spoilerStyle,exhaust:this.exhaustStyle},onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();this.garagePreview?.setVehicle(vehicle);this.menuCarPreview?.setVehicle(vehicle);}}});
       const firstCar=this.car;
       this.syncCarGeometryToPhysics(firstCar);
       firstCar.loadPromise.then(()=>this.diagnostics.done('player-vehicle','Voiture du joueur',firstCar.imported?'Modèle GLB détaillé prêt.':'Voiture de secours pilotable.')).catch((error)=>this.diagnostics.fallback('player-vehicle','Voiture du joueur',error?.message||String(error)));
@@ -540,7 +541,7 @@ export class Game {
       this.traffic = new TrafficSystem(this.renderer.scene, {
         ...this.renderer.profile,
         traffic: Math.min(this.renderer.profile.traffic ?? 7, 7),
-      }, this.diagnostics, { corridor: this.world.spawnPoint });
+      }, this.diagnostics, { corridor: this.world.spawnPoint, renderer: this.renderer.renderer });
       return this.world;
     }
 
@@ -587,7 +588,7 @@ export class Game {
     previousWorld?.dispose();
 
     if (mode === 'openworld' || mode === 'highway') {
-      this.traffic = new TrafficSystem(this.renderer.scene, this.renderer.profile, this.diagnostics);
+      this.traffic = new TrafficSystem(this.renderer.scene, this.renderer.profile, this.diagnostics, { renderer: this.renderer.renderer });
     }
     return this.world;
   }
@@ -758,7 +759,7 @@ export class Game {
   changeCar(id) {
     const spec=CAR_CATALOG[id]??CAR_CATALOG.sports;
     const old=this.car;
-    const next=new CarModel(this.renderer.scene,{id,color:this.paint,aero:{spoiler:this.spoilerStyle,exhaust:this.exhaustStyle},onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();this.garagePreview?.setVehicle(vehicle);this.menuCarPreview?.setVehicle(vehicle);}}});
+    const next=new CarModel(this.renderer.scene,{renderer:this.renderer.renderer,id,color:this.paint,aero:{spoiler:this.spoilerStyle,exhaust:this.exhaustStyle},onModelChanged:(vehicle)=>{if(this.car===vehicle){this.syncCarGeometryToPhysics(vehicle);this.updateGaragePanelControls();this.garagePreview?.setVehicle(vehicle);this.menuCarPreview?.setVehicle(vehicle);}}});
     next.group.position.set(this.state?.x??0,0,this.state?.z??-8);
     this.car=next;
     if(old)old.dispose();
@@ -1308,5 +1309,5 @@ export class Game {
     this.running=false;
     if(this.loopWatchdogId!==null){clearInterval(this.loopWatchdogId);this.loopWatchdogId=null;}
     if(this.loopFallbackId!==null){clearInterval(this.loopFallbackId);this.loopFallbackId=null;}
-    if(this.loopFrameId!==null){cancelAnimationFrame(this.loopFrameId);this.loopFrameId=null;}this.eventHandlers.forEach(fn=>fn());this.audio?.dispose();this.menuCarPreview?.dispose();this.garagePreview?.dispose();this.traffic?.dispose();this.car?.dispose();this.effects?.dispose();this.world?.dispose();this.renderer?.dispose();}
+    if(this.loopFrameId!==null){cancelAnimationFrame(this.loopFrameId);this.loopFrameId=null;}this.eventHandlers.forEach(fn=>fn());this.audio?.dispose();this.menuCarPreview?.dispose();this.garagePreview?.dispose();this.traffic?.dispose();this.car?.dispose();this.effects?.dispose();this.world?.dispose();disposeGLTFModelTranscoders(this.renderer?.renderer);this.renderer?.dispose();}
 }

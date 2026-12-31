@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createGLTFModelLoader } from '../core/GLTFModelLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { loadGLTFWithStatus } from '../core/AssetLoading.js';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
@@ -179,7 +179,7 @@ function buildFallbackCar(color = '#16b9c9', id = 'sports') {
 }
 
 export class CarModel {
-  constructor(scene, { id='sports', color='#16b9c9', onModelChanged = null, aero = {} } = {}) {
+  constructor(scene, { id='sports', color='#16b9c9', renderer, onModelChanged = null, aero = {} } = {}) {
     this.scene=scene;this.id=id;this.color=color;this.group=new THREE.Group();this.scene.add(this.group);this.disposed=false;this.worldHeight=0;
     this.onModelChanged=onModelChanged;
     this.wheelLayout=[];this.wheelSpinAxis='x';this.wheelNodesAreVirtual=false;this.panelAnimationProfiles=new Map();
@@ -188,7 +188,7 @@ export class CarModel {
     this.exhaustStyle=['factory','dual','quad','titanium'].includes(aero.exhaust)?aero.exhaust:'factory';
     this.aeroDefaults=new Map();this.customAeroGroup=null;this.aeroBounds=null;
     this.animationClips=new Map();this.animationActions=new Map();this.panelState={doors:false,bonnet:false,boot:false};
-    this.loader=new GLTFLoader();this.model=null;this.wheelNodes=[];this.wheelBase=[];this.paintMaterials=[];this.mixer=null;this.rollAction=null;this.steerAction=null;this.imported=false;this.fallbackParts=null;this.damageOverlays=[];
+    this.loader=createGLTFModelLoader(renderer);this.model=null;this.wheelNodes=[];this.wheelBase=[];this.paintMaterials=[];this.mixer=null;this.rollAction=null;this.steerAction=null;this.imported=false;this.fallbackParts=null;this.damageOverlays=[];
     // The fallback car is installed synchronously. A slow or blocked model host
     // can never keep the start menu waiting for the vehicle to appear.
     this.installFallback();

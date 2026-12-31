@@ -34,6 +34,7 @@ const damage = await readFile('src/vehicle/VehicleDamage.js', 'utf8');
 const car = await readFile('src/vehicle/CarModel.js', 'utf8');
 const installer = await readFile('scripts/download-assets.mjs', 'utf8');
 const dracoInstaller = await readFile('scripts/copy-draco-decoders.mjs', 'utf8');
+const modelLoader = await readFile('src/core/GLTFModelLoader.js', 'utf8');
 const traffic = await readFile('src/world/TrafficSystem.js', 'utf8');
 const renderer = await readFile('src/core/Renderer.js', 'utf8');
 const gameAudio = await readFile('src/audio/GameAudio.js', 'utf8');
@@ -69,7 +70,8 @@ const requiredChecks = [
   [shinjukuWorld.includes('createFallbackStartStreet') && shinjukuWorld.includes('timeoutMs = 6500') && game.includes('setInterval(()=>{'), 'démarrage non bloquant avec progression visible et rue locale de secours'],
   [packageData.devDependencies?.playwright === '1.66.1' && packageData.scripts?.['test:browser'] === 'node scripts/browser-smoke.mjs', 'smoke test Chromium intégré au projet'],
   [shinjukuWorld.includes('GLTFExtensionsPlugin') && shinjukuWorld.includes('new DRACOLoader()') && shinjukuWorld.includes("draco/gltf/"), 'décompression Draco des tuiles urbaines'],
-  [packageData.scripts?.prebuild === 'node scripts/copy-draco-decoders.mjs' && packageData.scripts?.predev === 'node scripts/copy-draco-decoders.mjs' && dracoInstaller.includes('draco_decoder.wasm'), 'décodeurs Draco locaux copiés avant dev et build'],
+  [packageData.scripts?.prebuild === 'node scripts/copy-draco-decoders.mjs' && packageData.scripts?.predev === 'node scripts/copy-draco-decoders.mjs' && dracoInstaller.includes('draco_decoder.wasm') && dracoInstaller.includes('basis_transcoder.wasm') && modelLoader.includes('detectSupport(renderer)') && modelLoader.includes("setTranscoderPath(import.meta.env.BASE_URL + 'basis/')"), 'décodeurs locaux Draco et Basis KTX2 copiés avant dev et build'],
+  [car.includes('createGLTFModelLoader(renderer)') && traffic.includes('createGLTFModelLoader(renderer)') && shinjukuWorld.includes('renderer: this.renderer'), 'chargeur GLB avec textures KTX2 branché aux voitures, au trafic et à la ville'],
   [game.includes('new ShinjukuWorld') && game.includes('new WorldStreamer') && game.includes('prepareSessionWorld'), 'quartier réel et circuits procéduraux sélectionnables'],
   [gameAudio.includes('ENGINE_FILES') && gameAudio.includes('state.rpm') && gameAudio.includes('wheelSlipAngle') && game.includes('new GameAudio()'), 'moteur audio WebAudio, transitions de régime et crissement de pneus'],
   [installer.includes('racing-car-engine-sound-loops') && installer.includes('loop_5.wav') && installer.includes("category: 'audio'"), 'six boucles moteur CC0 installables depuis OpenGameArt'],

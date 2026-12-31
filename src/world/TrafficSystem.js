@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createGLTFModelLoader } from '../core/GLTFModelLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { seeded } from '../utils/math.js';
 import { loadGLTFWithStatus } from '../core/AssetLoading.js';
@@ -45,7 +45,7 @@ function disposeAssetRoot(root) {
 }
 
 export class TrafficSystem {
-  constructor(scene, quality, diagnostics = loadDiagnostics, { corridor = null } = {}) {
+  constructor(scene, quality, diagnostics = loadDiagnostics, { corridor = null, renderer } = {}) {
     this.scene = scene;
     this.diagnostics = diagnostics;
     this.max = quality.traffic;
@@ -56,7 +56,7 @@ export class TrafficSystem {
       ? { x: corridor.x ?? 0, y: corridor.y ?? 0, z: corridor.z ?? 0, yaw: corridor.yaw }
       : null;
     this.spawnSeed = ((Date.now() >>> 0) ^ Math.imul(++trafficSystemSequence, 0x9e3779b9)) >>> 0;
-    this.loader = new GLTFLoader();
+    this.loader = createGLTFModelLoader(renderer);
     this.templates = [];
     this.ownedTemplates = [];
     this.spawn(this.corridor?.x ?? 0, this.corridor?.z ?? 0);

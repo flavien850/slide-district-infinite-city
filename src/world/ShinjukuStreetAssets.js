@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createGLTFModelLoader } from '../core/GLTFModelLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadGLTFWithStatus } from '../core/AssetLoading.js';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
@@ -78,7 +78,7 @@ function mergeStaticScene(root) {
 }
 
 export class ShinjukuStreetAssets {
-  constructor(scene, anchor = {}, { onReady = null } = {}) {
+  constructor(scene, anchor = {}, { onReady = null, renderer } = {}) {
     this.scene = scene;
     this.anchor = {
       x: Number.isFinite(anchor.x) ? anchor.x : 0,
@@ -87,7 +87,7 @@ export class ShinjukuStreetAssets {
       yaw: Number.isFinite(anchor.yaw) ? anchor.yaw : 0,
     };
     this.onReady = typeof onReady === 'function' ? onReady : null;
-    this.loader = new GLTFLoader();
+    this.loader = createGLTFModelLoader(renderer);
     this.models = new Map();
     this.disposed = false;
     this.hasVegetation = false;

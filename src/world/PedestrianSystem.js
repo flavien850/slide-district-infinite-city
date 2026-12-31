@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createGLTFModelLoader } from '../core/GLTFModelLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { loadGLTFWithStatus } from '../core/AssetLoading.js';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
@@ -32,8 +32,8 @@ function disposeGLTFScene(root) {
 }
 
 export class PedestrianSystem {
-  constructor(scene, max = 16, { groundY = 0, centerX = 0, centerZ = 0 } = {}) {
-    this.scene=scene;this.max=max;this.groundY=Number.isFinite(groundY)?groundY:0;this.centerX=Number.isFinite(centerX)?centerX:0;this.centerZ=Number.isFinite(centerZ)?centerZ:0;this.people=[];this.loader=new GLTFLoader();this.models=[];this.highDetailModels=[];this.loaded=false;this.disposed=false;this.lodClock=0;
+  constructor(scene, max = 16, { groundY = 0, centerX = 0, centerZ = 0, renderer } = {}) {
+    this.scene=scene;this.max=max;this.groundY=Number.isFinite(groundY)?groundY:0;this.centerX=Number.isFinite(centerX)?centerX:0;this.centerZ=Number.isFinite(centerZ)?centerZ:0;this.people=[];this.loader=createGLTFModelLoader(renderer);this.models=[];this.highDetailModels=[];this.loaded=false;this.disposed=false;this.lodClock=0;
     for(let i=0;i<max;i++){const axis=i%2?'x':'z',side=(i%4<2?-1:1)*(15.8+Math.random()*1.8);this.people.push({x:this.centerX+(axis==='z'?side:0),z:this.centerZ+(axis==='x'?side:0),axis,dir:i%3===0?-1:1,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,side,model:null,mixer:null,actions:{},idleClock:Math.random()*14});}
     this.createFallback();this.loadModels();
   }

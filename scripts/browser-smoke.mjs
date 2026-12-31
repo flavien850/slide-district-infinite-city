@@ -138,7 +138,7 @@ async function returnToRaceMenu() {
   await page.waitForFunction(() => !document.querySelector('#main-menu')?.classList.contains('hidden')
     && document.querySelector('#main-menu')?.classList.contains('is-home')
     && !document.querySelector('#menu-home-panel')?.classList.contains('hidden'), null, { timeout: 5000 });
-  await page.locator('[data-menu-tab="race"]').click();
+  await page.locator('#main-menu .nfd-home-primary').click();
   await page.waitForFunction(()=>!document.querySelector('#menu-session-panel')?.classList.contains('hidden'),null,{timeout:5000});
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
   report.journeys.push({ name: 'Retour au menu et panneau Race', status: 'passed', observed: 'La session est arrêtée, le HUD est masqué ; l’accueil puis le panneau Race redeviennent accessibles.' });
@@ -241,11 +241,11 @@ try {
   report.journeys.push({name:'Accueil NIGHT FOR DRIFT · mosaïque et voiture 3D',status:'passed',
     observed:homeDashboard.featureCards+' cartes interactives · '+homeDashboard.modeButtons+' raccourcis de mode · aperçu 3D '+Math.round(homeDashboard.carPreview.width)+'×'+Math.round(homeDashboard.carPreview.height)+'.'});
 
-  await page.locator('[data-menu-tab="race"]').click();
+  await page.locator('#main-menu .nfd-home-primary').click();
   await page.waitForFunction(()=>!document.querySelector('#menu-session-panel')?.classList.contains('hidden'),null,{timeout:5000});
   const menuCategories=['race','cars','tuning','paint','fast-race'];
   for(const category of menuCategories){
-    await page.locator('[data-menu-tab="'+category+'"]').click();
+    await page.locator('#main-menu .menu-nav-btn[data-menu-tab="'+category+'"]').click();
     // Wait for the selected category to be committed to the flex layout.
     // The browser may deliver the click and its next animation frame separately.
     await page.waitForFunction((name)=>{
@@ -298,7 +298,7 @@ try {
     throw new Error('La navigation mobile ne tient pas sur une ligne : '+JSON.stringify(mobileCarousel));
   }
   report.journeys.push({name:'Navigation mobile · cinq onglets visibles',status:'passed',observed:'5 onglets visibles sans débordement à 375 px.'});
-  await page.locator('[data-menu-tab="home"]').click();
+  await page.locator('#main-menu .menu-top-action[data-menu-tab="home"]').click();
   const mobileHome=await page.evaluate(()=>{
     const shortcuts=document.querySelector('#menu-home-panel .nfd-home-mobile-shortcuts');
     const rect=shortcuts?.getBoundingClientRect();
@@ -316,10 +316,10 @@ try {
   }
   report.journeys.push({name:'Accueil mobile · raccourcis lisibles et empilés',status:'passed',
     observed:mobileHome.shortcutCount+' raccourcis visibles à 375 px, sans débordement horizontal.'});
-  await page.locator('[data-menu-tab="race"]').click();
+  await page.locator('#main-menu .nfd-home-primary').click();
   await page.setViewportSize({width:960,height:540});
   await page.waitForTimeout(120);
-  await page.locator('[data-menu-tab="cars"]').click();
+  await page.locator('#main-menu .menu-nav-btn[data-menu-tab="cars"]').click();
   await page.waitForFunction(()=>document.querySelectorAll('#car-collection-grid [data-car-pick]').length===12,null,{timeout:5000});
   const collection=await page.evaluate(()=>({
     count:document.querySelectorAll('#car-collection-grid [data-car-pick]').length,
@@ -329,7 +329,7 @@ try {
   report.carCollection=collection;
   if(collection.count!==12||collection.active!=='sports'||!collection.cards)throw new Error('La collection visuelle des voitures est incomplète : '+JSON.stringify(collection));
   report.journeys.push({name:'Collection voitures · douze fiches visuelles et prix',status:'passed',observed:'12 fiches voiture, silhouettes, puissances, transmission et statut de propriété.'});
-  await page.locator('[data-menu-tab="race"]').click();
+  await page.locator('#main-menu .menu-nav-btn[data-menu-tab="race"]').click();
   await page.locator('[data-track-filter="endurance"]').click();
   await page.waitForFunction(()=>document.querySelectorAll('#track-card-grid [data-track-pick]').length>0,null,{timeout:5000});
   await page.locator('[data-track-pick="le-mans-24h"]').click();
@@ -351,7 +351,7 @@ try {
   report.journeys.push({name:'Bibliothèque de circuits · carte et sélection visuelle',status:'passed',
     observed:routePreview.name+' · '+routePreview.length+' · '+routePreview.cards+' circuit(s) dans le filtre endurance.'});
 
-  await page.locator('[data-menu-tab="race"]').click();
+  await page.locator('#main-menu .menu-nav-btn[data-menu-tab="race"]').click();
   await page.locator('[data-mode-pick="openworld"]').click();
   await page.waitForFunction(()=>!document.querySelector('#city-browser')?.classList.contains('hidden'),null,{timeout:5000});
   await page.locator('[data-city-pick="seoul"]').click();
@@ -367,7 +367,7 @@ try {
   await page.locator('[data-mode-pick="freestyle"]').click();
   await page.waitForFunction(()=>document.querySelector('#city-browser')?.classList.contains('hidden'),null,{timeout:5000});
 
-  await page.locator('[data-menu-tab="tuning"]').click();
+  await page.locator('#main-menu .menu-nav-btn[data-menu-tab="tuning"]').click();
   const tuning=await page.evaluate(()=>({
     name:document.querySelector('#tuning-car-name')?.textContent??'',
     power:document.querySelector('#tuning-car-power')?.textContent??'',
@@ -380,7 +380,7 @@ try {
     throw new Error('Le résumé tuning n’est pas synchronisé avec le châssis : '+JSON.stringify(tuning));
   }
   report.journeys.push({name:'Tuning · statistiques dynamiques du châssis',status:'passed',observed:tuning.name+' · '+tuning.power+' · '+tuning.torque+' · kit '+tuning.tier+'.'});
-  await page.locator('[data-menu-tab="paint"]').click();
+  await page.locator('#main-menu .menu-nav-btn[data-menu-tab="paint"]').click();
   await page.locator('#paint-select').fill('#ad33cc');
   await page.waitForFunction(()=>document.querySelector('#paint-live-hex')?.textContent==='#AD33CC',null,{timeout:5000});
   const paint=await page.evaluate(()=>({hex:document.querySelector('#paint-live-hex')?.textContent??'',name:document.querySelector('#paint-live-name')?.textContent??'',color:document.querySelector('#paint-live-chip')?.style.backgroundColor??''}));
@@ -388,21 +388,21 @@ try {
   if(paint.hex!=='#AD33CC'||!paint.name.includes('PERSONNALISÉE'))throw new Error('Le panneau peinture ne reflète pas la couleur appliquée : '+JSON.stringify(paint));
   report.journeys.push({name:'Paint · aperçu de couleur synchronisé',status:'passed',observed:paint.name+' · '+paint.hex+'.'});
   await page.locator('#paint-select').fill('#16b9c9');
-  await page.locator('[data-menu-tab="career"]').click();
+  await page.locator('#main-menu .menu-top-action[data-menu-tab="career"]').click();
   const career=await page.evaluate(()=>({wallet:document.querySelector('#career-credits')?.textContent??'',count:document.querySelector('#career-owned-count')?.textContent??'',cars:document.querySelectorAll('#career-owned-cars .career-owned-car').length}));
   report.careerPanel=career;
   if(!career.wallet.includes('CR')||career.cars<1||!career.count.includes('VOITURES'))throw new Error('Le garage carrière ne liste pas les véhicules possédés : '+JSON.stringify(career));
   report.journeys.push({name:'Career · portefeuille et véhicules possédés',status:'passed',observed:career.wallet+' · '+career.count+'.'});
-  await page.locator('[data-menu-tab="race"]').click();
-  await page.locator('[data-menu-tab="options"]').scrollIntoViewIfNeeded();
-  await page.locator('[data-menu-tab="options"]').click({timeout:15000});
+  await page.locator('#main-menu .menu-nav-btn[data-menu-tab="race"]').click();
+  await page.locator('#main-menu .menu-top-action[data-menu-tab="options"]').scrollIntoViewIfNeeded();
+  await page.locator('#main-menu .menu-top-action[data-menu-tab="options"]').click({timeout:15000});
   await page.locator('#quality-select').selectOption('high');
   await page.locator('#gearbox-select').selectOption('manual');
-  await page.locator('[data-menu-tab="career"]').click();
+  await page.locator('#main-menu .menu-top-action[data-menu-tab="career"]').click();
   await page.waitForFunction(() => !document.querySelector('#menu-panel-career')?.classList.contains('hidden'), null, { timeout: 5000 });
   const careerWallet = (await page.locator('#career-credits').textContent()) || '';
   if (!careerWallet.includes('CR')) throw new Error('Le portefeuille de carrière ne s’affiche pas : ' + careerWallet);
-  await page.locator('[data-menu-tab="cars"]').click();
+  await page.locator('#main-menu .menu-nav-btn[data-menu-tab="cars"]').click();
   await page.locator('#car-select').selectOption('gt');
   await page.waitForFunction(() => window.slideDistrict?.car?.id === 'gt', null, { timeout: 10000 });
   const menuCarLabel = (await page.locator('#menu-car-name').textContent()) || '';
@@ -459,13 +459,13 @@ try {
   await page.locator('#garage button[data-close="garage"]').click();
   await page.waitForFunction(() => document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
   await screenshot('menu', 36);
-  await page.locator('[data-menu-tab="race"]').click();
+  await page.locator('#main-menu .menu-nav-btn[data-menu-tab="race"]').click();
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
   await screenshot('race-menu', 36);
   report.journeys.push({ name: 'Menu garage, sélection voiture, carrière et panneau Race', status: 'passed', observed: 'Navigation CARS/RACE/TUNING/PAINT/FAST RACE, sélecteur voiture, garage et solde du pilote contrôlés.' });
 
   // Validate the circuit shown in the user's current gameplay recording before Tokyo.
-  await page.locator('[data-menu-tab="fast-race"]').click();
+  await page.locator('#main-menu .menu-nav-btn[data-menu-tab="fast-race"]').click();
   await page.locator('#quick-track').selectOption('le-mans-24h');
   await page.locator('#fast-race-start').click();
   await page.waitForFunction(() => {
@@ -580,9 +580,9 @@ try {
     observed:'Le Mans conservé · vitesse nulle · score nul · combo ×1.0.'});
   await returnToRaceMenu();
 
-  await page.locator('[data-menu-tab="options"]').click();
+  await page.locator('#main-menu .menu-top-action[data-menu-tab="options"]').click();
   await page.locator('#time-select').selectOption('night');
-  await page.locator('[data-menu-tab="race"]').click();
+  await page.locator('#main-menu .menu-nav-btn[data-menu-tab="race"]').click();
   await page.locator('#mode-select').selectOption('freestyle');
   await page.locator('#track-select').selectOption('shinjuku-real');
   await clickStartGame();

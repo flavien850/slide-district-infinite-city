@@ -3151,13 +3151,16 @@ export class WorldStreamer {
     edgeLines.name='circuit-white-boundary-lines';
     group.add(edgeLines);
 
-    const kerbStride = track.circuitType === 'endurance' ? 24 : 8;
-    const kerbCount = Math.ceil(segments / kerbStride) * 2 + 2;
+    // Endurance kerbs are generated as continuous red/white zones from the
+    // circuit's surveyed kerbZones below. Sparse 100 m boxes look like debris.
+    const enduranceTrack = track.circuitType === 'endurance';
+    const kerbStride = 8;
+    const kerbCount = enduranceTrack ? 1 : Math.ceil(segments / kerbStride) * 2 + 2;
     const kerbs=new THREE.InstancedMesh(this.geos.trackKerb,this.materials.trackKerb,kerbCount);
     kerbs.name='real-circuit-inspired-apex-kerbs';
     const dummy=new THREE.Object3D();
     let index=0;
-    for(let i=4;i<segments;i+=kerbStride){
+    for(let i=4;!enduranceTrack&&i<segments;i+=kerbStride){
       const sample=samples[i];
       for(const side of [-1,1]){
         const x=sample.point.x+sample.nx*side*(halfWidth-.42);
@@ -4035,39 +4038,67 @@ export class WorldStreamer {
     const pit=new THREE.Group();pit.name='le-mans-pit-complex';pit.position.set(pitCenter.x,0,pitCenter.z);pit.rotation.y=pitYaw;
     const foundation=new THREE.Mesh(new THREE.BoxGeometry(460,.72,42),this.materials.circuitConcrete);
     foundation.position.y=.36;foundation.receiveShadow=true;pit.add(foundation);
-    const shell=new THREE.Mesh(new THREE.BoxGeometry(452,13,38),this.materials.concrete);
-    shell.position.set(0,7.05,0);shell.castShadow=true;pit.add(shell);
-    const glazing=new THREE.Mesh(new THREE.BoxGeometry(446,3.2,.22),this.materials.circuitGlass);
-    glazing.position.set(0,10.12,-19.45);pit.add(glazing);
-    const shutters=new THREE.InstancedMesh(new THREE.BoxGeometry(10.8,4.2,.18),this.materials.black,28);
-    const frames=new THREE.InstancedMesh(new THREE.BoxGeometry(11.25,4.52,.22),this.materials.circuitFence,28);
-    for(let i=0;i<28;i++){
-      const x=-202.5+i*15;
-      dummy.position.set(x,2.55,-19.55);dummy.updateMatrix();shutters.setMatrixAt(i,dummy.matrix);
-      dummy.position.set(x,2.55,-19.42);dummy.updateMatrix();frames.setMatrixAt(i,dummy.matrix);
-      for(let rib=0;rib<6;rib++){
-        const slat=new THREE.Mesh(new THREE.BoxGeometry(10.1,.035,.05),this.materials.metal);
-        slat.position.set(x,.8+rib*.52,-19.68);pit.add(slat);
-      }
-      const header=new THREE.Mesh(new THREE.BoxGeometry(10.4,.15,.24),this.materials.circuitYellowPaint);
-      header.position.set(x,4.86,-19.48);pit.add(header);
-      const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,.16),new THREE.MeshBasicMaterial({color:0xffe6a4}));
-      lamp.position.set(x,5.25,-19.65);pit.add(lamp);
+    // Build the pit building as a real open-front garage block. The old single
+    // 452 x 13 m concrete box hid every garage shutter because the detailed
+    // doors were attached to its far side; the player only saw a blank wall.
+    const pitLength=330,pitDepth=38,bayCount=24,bayPitch=13.0;
+    const backWall=new THREE.Mesh(new THREE.BoxGeometry(pitLength,13,1.15),this.materials.circuitConcrete);
+    backWall.position.set(0,6.5,-pitDepth/2+.58);backWall.castShadow=true;pit.add(backWall);
+    const sideWalls=new THREE.InstancedMesh(new THREE.BoxGeometry(1.15,13,pitDepth),this.materials.circuitConcrete,2);
+    for(const side of [-1,1]){
+      dummy.position.set(side*(pitLength/2-.58),6.5,0);dummy.updateMatrix();sideWalls.setMatrixAt(side===-1?0:1,dummy.matrix);
     }
-    shutters.instanceMatrix.needsUpdate=true;frames.instanceMatrix.needsUpdate=true;pit.add(shutters,frames);
-    const roof=new THREE.Mesh(new THREE.BoxGeometry(458,.68,42),this.materials.circuitRoof);roof.position.set(0,13.8,0);pit.add(roof);
-    for(let i=0;i<18;i++){
-      const x=-210+i*24,hvac=new THREE.Group();
+    sideWalls.instanceMatrix.needsUpdate=true;sideWalls.name='le-mans-pit-side-walls';pit.add(sideWalls);
+    const frontHeader=new THREE.Mesh(new THREE.BoxGeometry(pitLength,3.6,1.15),this.materials.circuitConcrete);
+    frontHeader.position.set(0,11.15,pitDepth/2-.58);frontHeader.castShadow=true;pit.add(frontHeader);
+    const upperGlass=new THREE.InstancedMesh(new THREE.BoxGeometry(10.7,2.85,.16),this.materials.circuitGlass,bayCount);
+    const upperFrames=new THREE.InstancedMesh(new THREE.BoxGeometry(.20,3.05,.26),this.materials.circuitFence,bayCount+1);
+    const shutters=new THREE.InstancedMesh(new THREE.BoxGeometry(10.55,4.25,.18),this.materials.black,bayCount);
+    const frames=new THREE.InstancedMesh(new THREE.BoxGeometry(11.25,4.55,.22),this.materials.circuitFence,bayCount);
+    const columns=new THREE.InstancedMesh(new THREE.BoxGeometry(.72,5.45,1.05),this.materials.circuitConcrete,bayCount+1);
+    for(let i=0;i<bayCount;i++){
+      const x=-(bayCount-1)*bayPitch*.5+i*bayPitch;
+      dummy.position.set(x,8.0,pitDepth/2-.92);dummy.updateMatrix();upperGlass.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(x,2.55,pitDepth/2-.72);dummy.updateMatrix();shutters.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(x,2.55,pitDepth/2-.57);dummy.updateMatrix();frames.setMatrixAt(i,dummy.matrix);
+      // The roll-up garage door is composed of thin horizontal slats, not a flat wall.
+      for(let rib=0;rib<7;rib++){
+        const slat=new THREE.Mesh(new THREE.BoxGeometry(10.12,.035,.05),this.materials.metal);
+        slat.position.set(x,.72+rib*.56,pitDepth/2-.45);pit.add(slat);
+      }
+      const header=new THREE.Mesh(new THREE.BoxGeometry(10.5,.15,.24),this.materials.circuitYellowPaint);
+      header.position.set(x,4.88,pitDepth/2-.44);pit.add(header);
+      const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,.16),new THREE.MeshBasicMaterial({color:0xffe6a4}));
+      lamp.position.set(x,5.22,pitDepth/2-.50);pit.add(lamp);
+    }
+    for(let i=0;i<=bayCount;i++){
+      const x=-(bayCount*.5)*bayPitch+i*bayPitch;
+      dummy.position.set(x,2.72,pitDepth/2-.55);dummy.updateMatrix();columns.setMatrixAt(i,dummy.matrix);
+      if(i<bayCount){
+        dummy.position.set(x,8.0,pitDepth/2-.78);dummy.updateMatrix();upperFrames.setMatrixAt(i,dummy.matrix);
+      }
+    }
+    dummy.position.set(pitLength*.5-bayPitch*.5,8.0,pitDepth/2-.78);dummy.updateMatrix();upperFrames.setMatrixAt(bayCount,dummy.matrix);
+    upperGlass.instanceMatrix.needsUpdate=true;upperFrames.instanceMatrix.needsUpdate=true;
+    shutters.instanceMatrix.needsUpdate=true;frames.instanceMatrix.needsUpdate=true;columns.instanceMatrix.needsUpdate=true;
+    upperGlass.name='le-mans-pit-upper-glazing';upperFrames.name='le-mans-pit-window-mullions';
+    shutters.name='le-mans-open-front-garage-shutters';frames.name='le-mans-garage-bay-frames';columns.name='le-mans-garage-columns';
+    pit.add(upperGlass,upperFrames,shutters,frames,columns);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(pitLength+8,.68,pitDepth+4),this.materials.circuitRoof);
+    roof.position.set(0,13.8,0);roof.castShadow=true;pit.add(roof);
+    const hvacCount=12;
+    for(let i=0;i<hvacCount;i++){
+      const x=-(hvacCount-1)*13.2+i*26.4,hvac=new THREE.Group();
       const body=new THREE.Mesh(new THREE.BoxGeometry(8,1.7,5),this.materials.metal);body.position.y=.85;hvac.add(body);
       for(let fan=0;fan<2;fan++){
         const disc=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,.12,16),this.materials.black);disc.position.set(-2+fan*4,1.8,0);hvac.add(disc);
       }
-      hvac.position.set(x,14.18,7);pit.add(hvac);
+      hvac.position.set(x,14.18,0);pit.add(hvac);
     }
-    const fascia=new THREE.Mesh(new THREE.PlaneGeometry(340,3.8),boardMaterial('CIRCUIT DES 24 HEURES','PIT BUILDING'));
-    fascia.position.set(0,11.9,-19.6);pit.add(fascia);group.add(pit);
-    const pitExtentX=Math.abs(pitSample.tangent.x)*232+Math.abs(pitSample.normal.x)*22;
-    const pitExtentZ=Math.abs(pitSample.tangent.z)*232+Math.abs(pitSample.normal.z)*22;
+    const fascia=new THREE.Mesh(new THREE.PlaneGeometry(250,3.8),boardMaterial('CIRCUIT DES 24 HEURES','PIT BUILDING'));
+    fascia.position.set(0,11.9,pitDepth/2-.30);pit.add(fascia);group.add(pit);
+    const pitExtentX=Math.abs(pitSample.tangent.x)*(pitLength*.5+4)+Math.abs(pitSample.normal.x)*(pitDepth*.5+2);
+    const pitExtentZ=Math.abs(pitSample.tangent.z)*(pitLength*.5+4)+Math.abs(pitSample.normal.z)*(pitDepth*.5+2);
     this.trackColliders.push({minX:pitCenter.x-pitExtentX,maxX:pitCenter.x+pitExtentX,minZ:pitCenter.z-pitExtentZ,maxZ:pitCenter.z+pitExtentZ,type:'le-mans-pit-complex'});
 
     // Start grid and grandstand with seating, roof trusses and crowd.
@@ -4077,7 +4108,9 @@ export class WorldStreamer {
       dummy.position.set(at.x,.105,at.z);dummy.rotation.y=p.yaw;dummy.updateMatrix();gridBoxes.setMatrixAt(i,dummy.matrix);
     }
     gridBoxes.instanceMatrix.needsUpdate=true;gridBoxes.name='le-mans-start-grid-boxes';group.add(gridBoxes);
-    const standCenter=positionAt(.022,-1,halfWidth+39),stand=new THREE.Group();
+    // The main grandstand sits opposite the pit garages, as on a real circuit;
+    // putting both oversized structures on one side formed a continuous blank wall.
+    const standCenter=positionAt(.022,1,halfWidth+39),stand=new THREE.Group();
     stand.name='le-mans-grandstand';stand.position.set(standCenter.x,0,standCenter.z);stand.rotation.y=pointAt(.022).yaw;
     const standBase=new THREE.Mesh(new THREE.BoxGeometry(245,1.4,36),this.materials.circuitConcrete);standBase.position.y=.7;stand.add(standBase);
     const rows=12,columns=48,capacity=rows*columns,dummyCrowd=new THREE.Object3D();
@@ -4101,7 +4134,7 @@ export class WorldStreamer {
     for(let i=0;i<18;i++){dummy.position.set(-120+i*14,8.7,16);dummy.updateMatrix();trusses.setMatrixAt(i,dummy.matrix);}
     trusses.instanceMatrix.needsUpdate=true;stand.add(trusses);
     const standSign=new THREE.Mesh(new THREE.PlaneGeometry(86,2.1),boardMaterial('TRIBUNES','CIRCUIT DES 24 HEURES'));
-    standSign.position.set(0,12.8,-18.22);stand.add(standSign);group.add(stand);
+    standSign.position.set(0,12.8,18.22);stand.add(standSign);group.add(stand);
     const standSample=pointAt(.022);
     const standExtentX=Math.abs(standSample.tangent.x)*130+Math.abs(standSample.normal.x)*20;
     const standExtentZ=Math.abs(standSample.tangent.z)*130+Math.abs(standSample.normal.z)*20;
@@ -4201,18 +4234,18 @@ export class WorldStreamer {
       const p=positionAt(t,-1,halfWidth+20),post=new THREE.Group();post.name='le-mans-marshal-post';
       post.position.set(p.x,0,p.z);post.rotation.y=pointAt(t).yaw;
       const cabin=new THREE.Mesh(new THREE.BoxGeometry(3.1,2.65,2.4),this.materials.circuitYellowPaint);cabin.position.y=1.32;post.add(cabin);
-      const window=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.05,.08),this.materials.circuitGlass);window.position.set(0,1.82,-1.24);post.add(window);
+      const window=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.05,.08),this.materials.circuitGlass);window.position.set(0,1.82,1.24);post.add(window);
       const roof=new THREE.Mesh(new THREE.BoxGeometry(3.45,.2,2.75),this.materials.circuitRoof);roof.position.y=2.7;post.add(roof);
-      const extinguisher=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.82,10),this.materials.red);extinguisher.position.set(1.25,.55,-1.18);post.add(extinguisher);group.add(post);
+      const extinguisher=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.82,10),this.materials.red);extinguisher.position.set(1.25,.55,1.18);post.add(extinguisher);group.add(post);
     });
-    const tireGeo=new THREE.TorusGeometry(.43,.13,9,20),tires=new THREE.InstancedMesh(tireGeo,this.materials.circuitTire,200);
+    const tireGeo=new THREE.TorusGeometry(.43,.13,9,20),tires=new THREE.InstancedMesh(tireGeo,this.materials.circuitTire,120);
     tires.name='le-mans-stacked-tyre-barriers';let tireIndex=0;
     for(const t of [.335,.475,.625,.785,.925]){
       const p=pointAt(t);
       for(const side of [-1,1]){
-        const center=positionAt(t,side,halfWidth+9);
-        for(let stack=0;stack<4;stack++)for(let layer=0;layer<5;layer++){
-          dummy.position.set(center.x+(stack-1.5)*.62,layer*.27+.2,center.z);dummy.rotation.set(Math.PI/2,p.yaw,0);dummy.updateMatrix();tires.setMatrixAt(tireIndex++,dummy.matrix);
+        const center=positionAt(t,side,halfWidth+10.5);
+        for(let stack=0;stack<3;stack++)for(let layer=0;layer<4;layer++){
+          dummy.position.set(center.x+(stack-1)*.62,layer*.27+.18,center.z);dummy.rotation.set(Math.PI/2,p.yaw,0);dummy.updateMatrix();tires.setMatrixAt(tireIndex++,dummy.matrix);
         }
       }
     }

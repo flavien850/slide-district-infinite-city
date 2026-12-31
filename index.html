@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#071018" />
-  <meta name="description" content="SLIDE DISTRICT : jeu de drift 3D nocturne, voitures personnalisables, circuits urbains, touge et garage de préparation." />
+  <meta name="theme-color" content="#060711" />
+  <meta name="description" content="NIGHT FOR DRIFT : jeu de conduite et de drift 3D nocturne, voitures sportives, routes urbaines et cols de montagne." />
   <meta name="color-scheme" content="dark" />
   <meta name="robots" content="index,follow" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="SLIDE DISTRICT — Night Drift Racing" />
-  <meta property="og:description" content="Prends le volant dans une ville 3D ouverte : drift, garage, météo dynamique et routes à explorer." />
+  <meta property="og:title" content="NIGHT FOR DRIFT — Neon Drift Experience" />
+  <meta property="og:description" content="Prends le volant, maîtrise les dérapages et explore des routes nocturnes en 3D." />
   <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <title>SLIDE DISTRICT — Night Drift Racing</title>
+  <title>NIGHT FOR DRIFT — Neon Drift Experience</title>
   <link rel="stylesheet" href="./src/ui/style.css" />
+  <link rel="stylesheet" href="./src/ui/night-for-drift.css" />
   <script>
     // This tiny inline guard runs before the bundled game module. It can still
     // report a missing/failed script chunk, unlike diagnostics inside the app.
@@ -32,13 +33,13 @@
     });
   </script>
 </head>
-<body>
+<body class="night-for-drift">
   <canvas id="game" tabindex="0" aria-label="Vue du jeu"></canvas>
   <div id="speed-lines" class="speed-lines" aria-hidden="true"></div>
   <div id="loading" class="loading">
     <div class="loading-card">
-      <div class="loader-mark">SD</div>
-      <div id="loading-title" class="loading-title">SLIDE DISTRICT</div>
+      <div class="loader-mark">NF</div>
+      <div id="loading-title" class="loading-title">NIGHT FOR DRIFT</div>
       <div id="loading-msg" class="loading-msg">Initialisation du moteur de jeu local…</div>
       <div class="loading-progress-row"><span id="loading-current">Démarrage…</span><strong id="load-percent">0%</strong></div>
       <div class="loading-track"><i id="load-progress-fill"></i></div>
@@ -65,7 +66,7 @@
   <div class="menu-shell">
     <header class="menu-topbar">
       <div class="menu-account"><span class="menu-live-dot"></span><span>GARAGE FUNDS</span><strong id="menu-wallet">25 000 CR</strong></div>
-      <div class="brand"><span class="brand-icon">S</span><div><b>SLIDE DISTRICT</b><small>NIGHT DRIFT · MOTORSPORT</small></div></div>
+      <div class="brand"><span class="brand-icon">N</span><div><b>SLIDE DISTRICT</b><small>NIGHT DRIFT · MOTORSPORT</small></div></div>
       <div class="menu-top-meta">
         <button type="button" class="menu-top-action" data-menu-tab="career">PROFILE</button>
         <button type="button" class="menu-top-action" data-menu-tab="options">OPTIONS</button>
@@ -88,12 +89,12 @@
       <section class="menu-showcase">
         <div class="showcase-grid" aria-hidden="true"></div>
         <div class="showcase-topline"><span class="showcase-live"></span> SLIDE DISTRICT MOTORSPORT <i>BUILD / 1.3</i></div>
-        <p class="eyebrow">NIGHT CITY · MOUNTAIN TOUGE · HIGHWAY</p>
-        <h1>OWN THE<br><em>NIGHT.</em></h1>
+        <p class="eyebrow">DRIFT NOCTURNE · ROUTES URBAINES · TOUGE</p>
+        <h1>FEEL THE<br><em>DRIFT.</em></h1>
         <p class="showcase-copy">Des rues urbaines éclairées aux cols sinueux et autoroutes de nuit : prépare ton châssis, choisis ta route et enchaîne les combos de drift.</p>
         <div class="world-preview" id="world-preview" aria-live="polite">
           <div class="world-preview-top"><span id="world-preview-source">PROJECT PLATEAU · DONNÉES URBAINES 2025</span><strong id="world-preview-code">JPN / TYO</strong></div>
-          <div class="world-preview-main"><div><small id="world-preview-kicker">NISHI-SHINJUKU → KABUKICHO</small><b id="world-preview-name">SHINJUKU · TOKYO</b><p id="world-preview-detail">Bâtiments et routes réels issus du modèle urbain officiel de Shinjuku.</p></div><span class="world-preview-stamp">SD<br/>01</span></div>
+          <div class="world-preview-main"><div><small id="world-preview-kicker">NISHI-SHINJUKU → KABUKICHO</small><b id="world-preview-name">SHINJUKU · TOKYO</b><p id="world-preview-detail">Bâtiments et routes réels issus du modèle urbain officiel de Shinjuku.</p></div><span class="world-preview-stamp">NFD<br/>01</span></div>
           <div class="world-preview-meter"><i></i><span id="world-preview-extent">ZONE URBAINE RÉELLE / SHINJUKU</span></div>
         </div>
         <div class="menu-terrain-strip" aria-label="Environnements disponibles">

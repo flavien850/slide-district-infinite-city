@@ -482,7 +482,8 @@ test('la navigation mobile garde cinq onglets lisibles lorsque les flèches sont
   const end = css.indexOf('/* Visual route library:', start);
   assert.ok(start >= 0 && end > start);
   const mobileRules = css.slice(start, end);
-  assert.ok(mobileRules.includes('#main-menu .menu-nav-arrow{display:none!important}'));
+  const baseCss = await read('src/ui/style.css');
+  assert.ok(baseCss.includes('#main-menu .menu-nav-arrow{display:none!important}'));
   assert.ok(mobileRules.includes('grid-template-columns:minmax(0,1fr);'));
   assert.ok(mobileRules.includes('grid-template-columns:repeat(5,minmax(0,1fr));'));
   assert.ok(mobileRules.includes('grid-column:1;'));

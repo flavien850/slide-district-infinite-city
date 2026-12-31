@@ -2710,6 +2710,111 @@ export class WorldStreamer {
     const {group,gx,gz,colliders}=chunk;
     const dummy=new THREE.Object3D();
 
+    // Original daytime city landmarks make each new destination recognisable at street level.
+    if(this.city==='newyork' && Math.abs(gx*17+gz*11)%6===0){
+      const tower=new THREE.Group();tower.name='newyork-midtown-stepped-glass-tower';
+      const x=33,z=-33;
+      const podium=new THREE.Mesh(new THREE.BoxGeometry(25,3,21),this.materials.concrete);
+      podium.position.set(x,1.5,z);podium.receiveShadow=true;tower.add(podium);
+      const lower=new THREE.Mesh(new THREE.BoxGeometry(17,34,15),this.materials.cityFacade);
+      lower.position.set(x,20,z);lower.castShadow=true;lower.receiveShadow=true;tower.add(lower);
+      const upper=new THREE.Mesh(new THREE.BoxGeometry(12,25,11),this.materials.shopGlass);
+      upper.position.set(x+1.1,49.5,z-.8);upper.castShadow=true;tower.add(upper);
+      for(const level of [5,13,21,29,39,49,58]){
+        const width=level<34?18:13,depth=level<34?16:12;
+        const band=new THREE.Mesh(new THREE.BoxGeometry(width,.18,depth),this.materials.metal);
+        band.position.set(x,level,z);tower.add(band);
+      }
+      const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,18,8),this.materials.metal);
+      antenna.position.set(x,71,z);tower.add(antenna);
+      const beacon=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),this.materials.cityNeon);
+      beacon.position.set(x,80,z);tower.add(beacon);
+      group.add(tower);
+      colliders.push({minX:gx*CHUNK+x-13,maxX:gx*CHUNK+x+13,minZ:gz*CHUNK+z-11,maxZ:gz*CHUNK+z+11,type:'newyork-midtown-landmark'});
+    }
+
+    if(this.city==='barcelona' && Math.abs(gx*13+gz*7)%6===0){
+      const hall=new THREE.Group();hall.name='barcelona-modernist-market-hall';
+      const x=-33,z=-32;
+      const base=new THREE.Mesh(new THREE.BoxGeometry(27,10,19),this.materials.cityFacade);
+      base.position.set(x,5,z);base.castShadow=true;base.receiveShadow=true;hall.add(base);
+      const cornice=new THREE.Mesh(new THREE.BoxGeometry(28,.48,20),this.materials.concrete);
+      cornice.position.set(x,10.1,z);hall.add(cornice);
+      const dome=new THREE.Mesh(new THREE.SphereGeometry(8,16,10,0,Math.PI*2,0,Math.PI/2),this.materials.chaletRoof);
+      dome.position.set(x,10.3,z);dome.scale.set(1.34,.9,1.05);dome.castShadow=true;hall.add(dome);
+      const mosaicRing=new THREE.Mesh(new THREE.TorusGeometry(8.7,.32,8,32),this.materials.cityNeon);
+      mosaicRing.position.set(x,10.55,z);hall.add(mosaicRing);
+      for(let side=-1;side<=1;side++){
+        const balcony=new THREE.Mesh(new THREE.BoxGeometry(6.6,.24,.85),this.materials.concrete);
+        balcony.position.set(x+side*8,6.1,z+9.85);hall.add(balcony);
+        const rail=new THREE.Mesh(new THREE.BoxGeometry(6.6,.62,.12),this.materials.metal);
+        rail.position.set(x+side*8,6.52,z+10.2);hall.add(rail);
+      }
+      const tower=new THREE.Mesh(new THREE.CylinderGeometry(2.2,3.2,15,8),this.materials.cityFacade);
+      tower.position.set(x+11,17,z-3);tower.castShadow=true;hall.add(tower);
+      const cap=new THREE.Mesh(new THREE.ConeGeometry(3,4.2,8),this.materials.chaletRoof);
+      cap.position.set(x+11,26.2,z-3);hall.add(cap);
+      group.add(hall);
+      colliders.push({minX:gx*CHUNK+x-14,maxX:gx*CHUNK+x+14,minZ:gz*CHUNK+z-10,maxZ:gz*CHUNK+z+10,type:'barcelona-modernist-hall'});
+    }
+
+    if(this.city==='rome' && Math.abs(gx*11+gz*19)%6===0){
+      const arena=new THREE.Group();arena.name='rome-colosseum-style-stone-arena';
+      const x=33,z=33;
+      const shell=new THREE.Mesh(new THREE.CylinderGeometry(12.5,13.2,8.5,28,2,false),this.materials.cityFacade);
+      shell.position.set(x,4.25,z);shell.castShadow=true;shell.receiveShadow=true;arena.add(shell);
+      const lowerArcade=new THREE.Mesh(new THREE.TorusGeometry(12.9,.46,8,36),this.materials.concrete);
+      lowerArcade.position.set(x,2.0,z);lowerArcade.rotation.x=Math.PI/2;arena.add(lowerArcade);
+      const upperArcade=new THREE.Mesh(new THREE.TorusGeometry(12.55,.42,8,36),this.materials.chaletRoof);
+      upperArcade.position.set(x,7.15,z);upperArcade.rotation.x=Math.PI/2;arena.add(upperArcade);
+      for(let i=0;i<20;i++){
+        const angle=i/20*Math.PI*2;
+        const column=new THREE.Mesh(new THREE.BoxGeometry(.52,7.2,.72),this.materials.concrete);
+        column.position.set(x+Math.cos(angle)*12.75,3.6,z+Math.sin(angle)*12.75);
+        column.rotation.y=-angle;column.castShadow=true;arena.add(column);
+      }
+      const innerFloor=new THREE.Mesh(new THREE.CircleGeometry(9.7,32),this.materials.roadPatch);
+      innerFloor.rotation.x=-Math.PI/2;innerFloor.position.set(x,.04,z);arena.add(innerFloor);
+      group.add(arena);
+      colliders.push({minX:gx*CHUNK+x-13.6,maxX:gx*CHUNK+x+13.6,minZ:gz*CHUNK+z-13.6,maxZ:gz*CHUNK+z+13.6,type:'rome-stone-arena'});
+    }
+
+    if(this.city==='sydney' && Math.abs(gx*7+gz*17)%6===0){
+      const bridge=new THREE.Group();bridge.name='sydney-harbour-steel-arch-bridge';
+      const x=-32,z=32;
+      const deck=new THREE.Mesh(new THREE.BoxGeometry(56,.78,6.6),this.materials.concrete);
+      deck.position.set(x,4.2,z);deck.castShadow=true;deck.receiveShadow=true;bridge.add(deck);
+      const archPoints=[
+        new THREE.Vector3(x-27,4.6,z),new THREE.Vector3(x-21,10.5,z),
+        new THREE.Vector3(x-12,16,z),new THREE.Vector3(x,19,z),
+        new THREE.Vector3(x+12,16,z),new THREE.Vector3(x+21,10.5,z),
+        new THREE.Vector3(x+27,4.6,z),
+      ];
+      const archCurve=new THREE.CatmullRomCurve3(archPoints,false,'centripetal',.5);
+      const arch=new THREE.Mesh(new THREE.TubeGeometry(archCurve,48,.58,10,false),this.materials.metal);
+      arch.castShadow=true;bridge.add(arch);
+      const hangers=[];
+      for(let i=0;i<=12;i++){
+        const t=i/12,point=archCurve.getPointAt(t),end=new THREE.Vector3(x-27+t*54,4.78,z);
+        const delta=end.clone().sub(point),rod=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,delta.length(),6),this.materials.metal);
+        rod.position.copy(point).add(end).multiplyScalar(.5);
+        rod.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+        hangers.push(rod);
+      }
+      bridge.add(...hangers);
+      for(const side of [-1,1]){
+        const pylon=new THREE.Mesh(new THREE.BoxGeometry(.92,5.1,.92),this.materials.metal);
+        pylon.position.set(x+side*25,2.55,z);bridge.add(pylon);
+      }
+      const lights=new THREE.InstancedMesh(new THREE.BoxGeometry(.42,.12,.32),this.materials.cityNeon,9);
+      for(let i=0;i<9;i++){
+        dummy.position.set(x-24+i*6,4.7,z+1.8);dummy.updateMatrix();lights.setMatrixAt(i,dummy.matrix);
+      }
+      lights.instanceMatrix.needsUpdate=true;bridge.add(lights);
+      group.add(bridge);
+      colliders.push({minX:gx*CHUNK+x-29,maxX:gx*CHUNK+x+29,minZ:gz*CHUNK+z-4.2,maxZ:gz*CHUNK+z+4.2,type:'sydney-harbour-bridge-deck'});
+    }
+
     // Port terminal: container gantry cranes, stacked freight and hazard-marked aprons.
     if(this.city==='port' && Math.abs(gx*7+gz*11)%3===0){
       const yard=new THREE.Group();yard.name='yokohama-container-terminal-crane';

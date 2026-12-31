@@ -86,7 +86,7 @@ export class TrafficSystem {
       await new Promise(resolve => requestAnimationFrame(() => resolve()));
     }
     if (this.disposed) {
-      validModels.forEach(disposeAssetRoot);
+      validModels.forEach((item) => disposeAssetRoot(item.scene));
       return;
     }
     this.ownedTemplates.push(...validModels.map(item => item.scene));

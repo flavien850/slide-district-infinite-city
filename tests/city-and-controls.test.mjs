@@ -531,6 +531,7 @@ test('les routes Shinjuku reçoivent une vraie couleur asphalte et une rugosité
 test('la ville Shinjuku conserve façades et enseignes quand les routes PLATEAU remplacent la rue de secours', async () => {
   const world = await read('src/world/ShinjukuWorld.js');
   assert.ok(world.includes('this.promoteFallbackStreetToNightDressing(realSpawn)'));
+  assert.ok(world.includes('if (!this.fallbackGroup && !this.nightDressingGroup) this.createFallbackStartStreet()'));
   assert.ok(world.includes("dressing.name = 'shinjuku-night-district-dressing'"));
   assert.ok(world.includes('this.nightDressingGroup = dressing'));
   assert.ok(world.includes('this.nightDressingColliders = this.fallbackColliders.map'));

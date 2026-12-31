@@ -165,6 +165,9 @@ try {
   const menuCategories=['race','cars','tuning','paint','fast-race'];
   for(const category of menuCategories){
     await page.locator('[data-menu-tab="'+category+'"]').click();
+    // Allow the menu's CSS transitions and the browser layout pass to settle
+    // before comparing rendered tab order with the active category.
+    await page.waitForTimeout(260);
     const carousel=await page.evaluate(()=>{
       const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
       const visible=buttons.filter(button=>{
@@ -181,7 +184,7 @@ try {
   report.journeys.push({name:'Carrousel de menu · catégorie centrée avec deux voisines de chaque côté',status:'passed',
     observed:'Les cinq catégories sont visibles ; la catégorie sélectionnée est en troisième position.'});
   await page.setViewportSize({width:375,height:812});
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(260);
   const mobileCarousel=await page.evaluate(()=>{
     const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
     const visible=buttons.filter(button=>{

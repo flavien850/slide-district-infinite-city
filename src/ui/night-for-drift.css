@@ -595,3 +595,46 @@ button{color:inherit}
 @media(prefers-reduced-motion:reduce){
   #main-menu *,#hud *{scroll-behavior:auto!important;transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+/* Large-format showroom: closer to the full workshop presentation in the reference recording. */
+#main-menu .menu-car-preview{
+  height:clamp(220px,27vh,310px);
+  min-height:210px;
+}
+#main-menu .menu-car-card{gap:9px;padding:15px 16px 16px}
+#main-menu .menu-car-name{font-size:23px}
+#garage.dialog{padding:clamp(12px,1.8vw,30px)}
+#garage .dialog-card{
+  width:min(1720px,96vw);
+  height:min(1050px,94vh);
+  max-height:94vh;
+  padding:0;
+}
+#garage .dialog-card>header{padding:20px 28px 16px}
+#garage .garage-layout{
+  grid-template-columns:minmax(0,1.32fr) minmax(350px,.68fr);
+  gap:0;
+  padding:18px 22px 22px;
+}
+#garage .car-preview{min-height:0;height:100%}
+#garage .garage-controls{max-height:100%;padding-right:10px}
+
+@media(max-width:1100px){
+  #garage .dialog-card{width:97vw}
+  #garage .garage-layout{grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr)}
+  #main-menu .menu-car-preview{height:220px;min-height:190px}
+}
+@media(max-width:820px){
+  #main-menu .menu-car-preview{height:185px;min-height:160px}
+  #garage.dialog{align-items:flex-start;overflow-y:auto}
+  #garage .dialog-card{width:100%;height:auto;max-height:none;overflow:visible}
+  #garage .dialog-card>header{padding:14px 15px 12px}
+  #garage .garage-layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px}
+  #garage .car-preview{height:min(48vh,460px);min-height:280px}
+  #garage .garage-controls{max-height:none;overflow:visible;padding:0 3px 6px}
+}
+@media(max-width:520px){
+  #main-menu .menu-car-preview{height:155px;min-height:145px}
+  #main-menu .menu-car-name{font-size:20px}
+  #garage .car-preview{height:300px;min-height:260px}
+}

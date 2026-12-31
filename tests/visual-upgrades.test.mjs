@@ -168,7 +168,7 @@ test('le monde réel utilise un ciel atmosphérique dynamique et un brouillard q
   assert.ok(renderer.includes('skyUniforms.sunPosition.value.copy(this.skySunPosition)'));
   assert.ok(renderer.includes('skyUniforms.turbidity.value'));
   assert.ok(renderer.includes('this.sky.position.copy(this.camera.position)'));
-  assert.ok(renderer.includes('0.000045 + night * 0.00006 + wet * 0.00003'));
+  assert.ok(renderer.includes('0.000018 + night * 0.00004 + wet * 0.00002'));
   assert.ok(renderer.includes('this.sky.geometry.dispose()'));
 });
 

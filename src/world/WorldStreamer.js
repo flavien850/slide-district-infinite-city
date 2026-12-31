@@ -3491,6 +3491,98 @@ export class WorldStreamer {
     if (shells.instanceColor) shells.instanceColor.needsUpdate = true;
     if (litWindows.instanceColor) litWindows.instanceColor.needsUpdate = true;
     this.trackGroup.add(shells, roofs, litWindows, darkWindows, neonSigns);
+    this.addCircuitUrbanStreetTrees(points, halfWidth);
+  }
+
+  addCircuitUrbanStreetTrees(points, halfWidth) {
+    const group = this.trackGroup;
+    if (!group || !points?.length) return;
+    const economy = this.profile.name === 'ÉCONOMIE';
+    const entries = economy ? points.filter((_, index) => index % 2 === 0) : points;
+    const treeCount = entries.length * 2;
+    if (!treeCount) return;
+
+    // One instanced planter, trunk and three canopy clusters per tree keep draw calls low.
+    const planters = new THREE.InstancedMesh(this.geos.trackPlanter, this.materials.concrete, treeCount);
+    const trunks = new THREE.InstancedMesh(this.geos.treeTrunk, this.materials.trunk, treeCount);
+    const canopies = new THREE.InstancedMesh(this.geos.treeCrown, this.materials.foliage, treeCount * 3);
+    const planterLights = new THREE.InstancedMesh(this.geos.trackPlanterGlow, this.materials.cityNeon, treeCount);
+    planters.name = 'night-city-trackside-tree-planters';
+    trunks.name = 'night-city-trackside-tree-trunks';
+    canopies.name = 'night-city-trackside-tree-canopies';
+    planterLights.name = 'night-city-trackside-planter-light-strips';
+
+    const foliagePalette = this.city === 'tokyo' || this.city === 'seoul'
+      ? [0x294f43, 0x355d49, 0x426b4e, 0x24483e]
+      : this.city === 'dubai' || this.city === 'la'
+        ? [0x3e633f, 0x527448, 0x647b47, 0x35563a]
+        : [0x31553c, 0x426747, 0x52724b, 0x385c40];
+    const dummy = new THREE.Object3D();
+    let treeIndex = 0, canopyIndex = 0;
+
+    entries.forEach((entry, pointIndex) => {
+      const yaw = Math.atan2(-entry.tangent.z, entry.tangent.x);
+      for (const side of [-1, 1]) {
+        const offset = halfWidth + 24.5 + (pointIndex % 3) * .55;
+        const x = entry.point.x + entry.normal.x * side * offset;
+        const z = entry.point.z + entry.normal.z * side * offset;
+
+        dummy.position.set(x, .27, z);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        planters.setMatrixAt(treeIndex, dummy.matrix);
+
+        dummy.position.set(x, 1.86, z);
+        dummy.rotation.set(0, yaw + (pointIndex % 2) * .24, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        trunks.setMatrixAt(treeIndex, dummy.matrix);
+
+        const crownClusters = [
+          { along: 0, height: 3.9, scale: [1.32, 1.08, 1.2] },
+          { along: -.78, height: 3.5, scale: [.88, .92, .92] },
+          { along: .78, height: 3.56, scale: [.92, 1.0, .94] },
+        ];
+        crownClusters.forEach((cluster, clusterIndex) => {
+          dummy.position.set(
+            x + entry.tangent.x * cluster.along,
+            cluster.height + ((pointIndex + clusterIndex) % 3) * .08,
+            z + entry.tangent.z * cluster.along
+          );
+          dummy.rotation.set(0, yaw + clusterIndex * .71 + pointIndex * .17, 0);
+          dummy.scale.set(...cluster.scale);
+          dummy.updateMatrix();
+          canopies.setMatrixAt(canopyIndex, dummy.matrix);
+          canopies.setColorAt(canopyIndex, new THREE.Color(foliagePalette[(pointIndex + clusterIndex) % foliagePalette.length]));
+          canopyIndex++;
+        });
+
+        dummy.position.set(x + entry.normal.x * side * .76, .57, z + entry.normal.z * side * .76);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        planterLights.setMatrixAt(treeIndex, dummy.matrix);
+
+        const extent = .42;
+        this.trackColliders.push({
+          minX: x - extent, maxX: x + extent,
+          minZ: z - extent, maxZ: z + extent,
+          type: 'circuit-urban-tree-trunk',
+        });
+        treeIndex++;
+      }
+    });
+
+    for (const mesh of [planters, trunks, canopies, planterLights]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.frustumCulled = true;
+    }
+    if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
+    trunks.castShadow = true;
+    canopies.castShadow = true;
+    canopies.receiveShadow = true;
+    group.add(planters, trunks, canopies, planterLights);
   }
 
   addCircuitTracksideDressing(curve,track,halfWidth){

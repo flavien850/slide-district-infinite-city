@@ -646,6 +646,7 @@ export class Game {
     set('tuning-car-power',powerCv+' CH');
     set('tuning-car-torque',Math.round(spec.torque)+' NM');
     set('tuning-car-mass',Math.round(spec.mass)+' KG');
+    set('tuning-car-mass-copy',Math.round(spec.mass)+' KG');
     set('tuning-car-tier',tier.label.toUpperCase());
     const owned=this.profile?.ownedUpgrades?.includes(this.performanceTier)??(this.performanceTier==='stock');
     set('tuning-car-tier-state',owned?'KIT ACQUIS':'KIT À INSTALLER');

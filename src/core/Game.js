@@ -938,9 +938,10 @@ export class Game {
   resetCar({resetSessionStats=false}={}){
     this.campaignGateSample=null;
     const spawn=this.world?.spawnPoint??{x:0,z:0,yaw:0};
-    const spawnX=spawn.x,spawnZ=spawn.z,spawnYaw=spawn.yaw??0;
+    const spawnX=spawn.x,spawnZ=spawn.z,spawnY=Number.isFinite(spawn.y)?spawn.y:0,spawnYaw=spawn.yaw??0;
+    this.carWorldY=spawnY;
     this.keys.clear();this.touchControls.clear();this.input={throttle:0,brake:0,reverse:0,steer:0,handbrake:0};this.accumulator=0;
-    this.state.x=spawnX;this.state.z=spawnZ;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=spawnYaw;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.reverseActive=false;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(spawnX,0,spawnZ);this.car.group.rotation.y=spawnYaw;this.combo=1;this.comboTime=0;this.wasDrifting=false;this.lastDriftSide=0;this.driftScoreRate=0;this.currentTechnique='EN GRIP';if(resetSessionStats){this.score=0;this.bestCombo=1;this.driftSeconds=0;}this.cameraMode=0;const forward=new THREE.Vector3(Math.sin(spawnYaw),0,Math.cos(spawnYaw));this.cameraTarget.set(spawnX,3.6,spawnZ).addScaledVector(forward,-8.6);this.cameraLook.set(spawnX,1.05,spawnZ).addScaledVector(forward,5.5);this.renderer.camera.position.copy(this.cameraTarget);this.renderer.camera.lookAt(this.cameraLook);this.renderer.camera.fov=67;this.renderer.camera.updateProjectionMatrix();
+    this.state.x=spawnX;this.state.z=spawnZ;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=spawnYaw;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.reverseActive=false;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(spawnX,spawnY,spawnZ);this.car.group.rotation.y=spawnYaw;this.combo=1;this.comboTime=0;this.wasDrifting=false;this.lastDriftSide=0;this.driftScoreRate=0;this.currentTechnique='EN GRIP';if(resetSessionStats){this.score=0;this.bestCombo=1;this.driftSeconds=0;}this.cameraMode=0;const forward=new THREE.Vector3(Math.sin(spawnYaw),0,Math.cos(spawnYaw));this.cameraTarget.set(spawnX,spawnY+3.6,spawnZ).addScaledVector(forward,-8.6);this.cameraLook.set(spawnX,spawnY+1.05,spawnZ).addScaledVector(forward,5.5);this.renderer.camera.position.copy(this.cameraTarget);this.renderer.camera.lookAt(this.cameraLook);this.renderer.camera.fov=67;this.renderer.camera.updateProjectionMatrix();
     if(this.started&&!this.paused)this.canvas?.focus?.({preventScroll:true});
   }
 
@@ -1109,23 +1110,48 @@ export class Game {
     const currentSpawn = this.world.spawnPoint;
     if (!currentSpawn || Math.hypot(currentSpawn.x-realSpawn.x,currentSpawn.z-realSpawn.z) > .25) return false;
 
-    // Never reset controls or relocate a driver once a session has begun.
-    // The new real-road spawn is retained for the player's next manual recovery (R).
-    if (this.started) {
-      this.toast('Voirie PLATEAU chargée · touche R pour rejoindre la chaussée, sans interrompre la session.');
-      return false;
-    }
     const distanceFromFallback = Math.hypot(
       this.state.x - fallbackSpawn.x,
       this.state.z - fallbackSpawn.z,
     );
     const speed = Math.hypot(this.state.vx ?? 0, this.state.vz ?? 0);
+    // If the player has already left the temporary street, preserve the session and
+    // expose the new real spawn for the manual R recovery. Never surprise-teleport a driver.
     if (distanceFromFallback > 22 || speed > 1.8) {
       this.toast('Voirie PLATEAU chargée · position conservée, touche R pour rejoindre la chaussée.');
       return false;
     }
-    this.resetCar();
-    this.toast('Shinjuku réel · départ réaligné sur la chaussée.');
+
+    const spawnX = realSpawn.x, spawnZ = realSpawn.z;
+    const spawnY = Number.isFinite(realSpawn.y) ? realSpawn.y : 0;
+    const spawnYaw = realSpawn.yaw ?? 0;
+    const yawDelta = spawnYaw - (this.state.yaw ?? 0);
+    const cos = Math.cos(yawDelta), sin = Math.sin(yawDelta);
+    const velocityX = this.state.vx ?? 0, velocityZ = this.state.vz ?? 0;
+
+    // Rotate low-speed world velocity with the new road heading, but do not clear
+    // this.keys, touchControls, input, throttle, brakes, score or session statistics.
+    this.state.vx = velocityX * cos + velocityZ * sin;
+    this.state.vz = -velocityX * sin + velocityZ * cos;
+    this.state.x = spawnX;
+    this.state.z = spawnZ;
+    this.state.yaw = spawnYaw;
+    this.carWorldY = spawnY;
+    this.car.group.position.set(spawnX, spawnY, spawnZ);
+    this.car.group.rotation.y = spawnYaw;
+
+    const forward = new THREE.Vector3(Math.sin(spawnYaw), 0, Math.cos(spawnYaw));
+    this.cameraTarget.set(spawnX, spawnY + 3.6, spawnZ).addScaledVector(forward, -8.6);
+    this.cameraLook.set(spawnX, spawnY + 1.05, spawnZ).addScaledVector(forward, 5.5);
+    this.renderer.camera.position.copy(this.cameraTarget);
+    this.renderer.camera.lookAt(this.cameraLook);
+    this.renderer.camera.fov = 67;
+    this.renderer.camera.updateProjectionMatrix();
+    if (this.started && !this.paused) this.canvas?.focus?.({ preventScroll: true });
+
+    this.toast(this.started
+      ? 'Shinjuku réel · chaussée chargée, commandes et session conservées.'
+      : 'Shinjuku réel · départ réaligné sur la chaussée.');
     return true;
   }
 
@@ -1137,13 +1163,14 @@ export class Game {
     const lateralDrift=clamp(s.yawRate*.052,-.16,.16)*speedFactor;
     const followDistance=this.cameraMode===1?5.8:8.6+speedFactor*3.4;
     const behind=forward.clone().multiplyScalar(this.cameraMode===2?-.22:-followDistance);
-    const target=new THREE.Vector3(s.x,this.cameraMode===2?1.42:1.05,s.z).add(behind);
+    const worldY=this.carWorldY??0;
+    const target=new THREE.Vector3(s.x,worldY+(this.cameraMode===2?1.42:1.05),s.z).add(behind);
     target.x-=Math.cos(s.yaw)*lateralDrift;
     target.z+=Math.sin(s.yaw)*lateralDrift;
     target.y+=this.cameraMode===2?.10:(this.cameraMode===1?2.05:2.55-speedFactor*.18);
     this.cameraTarget.copy(target);
     const lookAhead=this.cameraMode===2?42:5.5+speedFactor*8.0;
-    const look=new THREE.Vector3(s.x,1.05,s.z).add(forward.clone().multiplyScalar(lookAhead));
+    const look=new THREE.Vector3(s.x,worldY+1.05,s.z).add(forward.clone().multiplyScalar(lookAhead));
     look.x-=Math.sin(driftYaw)*2.35;
     look.y+=.38+speedFactor*.16;
     const smooth=1-Math.exp(-(3.8+speedFactor*.7)*dt);

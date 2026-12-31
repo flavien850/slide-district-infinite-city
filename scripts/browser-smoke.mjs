@@ -454,7 +454,9 @@ try {
   await page.locator('#car-select').selectOption('sports');
   await page.waitForFunction(()=>window.slideDistrict?.car?.id==='sports'&&window.slideDistrict.car.imported===true,null,{timeout:20000});
 
-  await page.locator('[data-menu-action="garage"]').first().click();
+  await page.locator('#main-menu .menu-top-action[data-menu-tab="home"]').click();
+  await page.waitForFunction(()=>!document.querySelector('#menu-home-panel')?.classList.contains('hidden'),null,{timeout:5000});
+  await page.locator('#menu-home-panel [data-menu-action="garage"]').first().click();
   await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('#garage button[data-close="garage"]').click();
   await page.waitForFunction(() => document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });

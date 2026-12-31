@@ -94,7 +94,19 @@
           <p>Ressens la vitesse. Maîtrise le drift. Vis une expérience unique.</p>
           <button type="button" class="nfd-home-primary" data-menu-tab="race">JOUER MAINTENANT <span>↗</span></button>
         </div>
-        <div class="nfd-home-car-slot" id="home-car-slot" aria-label="Voiture sélectionnée"></div>
+        <div class="nfd-home-car-slot" id="home-car-slot" aria-label="Voiture sélectionnée">
+          <div class="menu-car-card">
+            <div class="menu-car-card-head"><span>SELECTED MACHINE · LIVE 3D</span><span class="menu-paint-dot" id="menu-paint-dot" aria-label="Couleur de carrosserie"></span></div>
+            <div class="menu-car-preview"><canvas id="menu-car-preview-canvas" aria-label="Modèle 3D de la voiture sélectionnée"></canvas><span class="menu-car-preview-hint">FAIS GLISSER POUR TOURNER</span></div>
+            <div class="menu-car-name" id="menu-car-name">COUPÉ SPORTIF</div>
+            <div class="menu-car-specs"><span><strong id="menu-car-power">421</strong><small>CH</small></span><i></i><span id="menu-car-drive">RWD · 470 NM</span></div>
+            <div class="menu-car-power-track"><b id="menu-car-power-fill"></b></div>
+            <div class="menu-car-price" id="menu-car-price">VÉHICULE POSSÉDÉ</div>
+            <div class="menu-car-selector"><label>CHOISIS TA VOITURE<select id="car-select">
+              <option value="sports">Coupé sportif · Spectral GT RS</option><option value="hatch">Compacte bleue</option><option value="sedan">Berline noire</option><option value="gt">Coupé JDM widebody</option><option value="sportSedan">Berline argentée</option><option value="suv">SUV noir</option><option value="convertible">Cabriolet grand tourisme</option><option value="driftClassic">Coupé tuner années 90</option><option value="redCoupe">Coupé sport rouge</option><option value="retroWedge">Sportive rétro années 80</option><option value="blueSports">Night Runner · coupé bleu</option><option value="navySedan">Midnight Executive · berline AWD</option>
+            </select></label><button type="button" class="menu-car-garage" data-menu-action="garage">OPEN GARAGE ↗</button></div>
+          </div>
+        </div>
         <aside class="nfd-home-about">
           <span class="nfd-home-card-kicker">L’EXPÉRIENCE NFD</span>
           <h2>À PROPOS DU JEU</h2>

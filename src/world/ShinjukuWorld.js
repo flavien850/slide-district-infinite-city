@@ -838,7 +838,12 @@ export class ShinjukuWorld {
   findNearestRoad() {
     const roads = this.layers.get('roads')?.tiles;
     if (!roads || this.loadedModels.roads < 1) return null;
-    const isRoadAt = (x, z) => {
+
+    // Shinjuku has overpasses and elevated expressways. With firstHitOnly=true the
+    // raycaster returns the upper deck and can place the player above the street.
+    const previousFirstHitOnly = this.raycaster.firstHitOnly;
+    this.raycaster.firstHitOnly = false;
+    const findRoadSurface = (x, z) => {
       this.raycaster.set(
         new THREE.Vector3(x, 280, z),
         new THREE.Vector3(0, -1, 0),
@@ -847,39 +852,65 @@ export class ShinjukuWorld {
       this.raycaster.far = 520;
       this.intersections.length = 0;
       roads.raycast(this.raycaster, this.intersections);
-      return this.intersections.some((item) => Number.isFinite(item.point?.y));
-    };
-    const candidates = [{ x: 0, z: 0 }];
-    for (let radius = 18; radius <= 270; radius += 18) {
-      const steps = Math.max(12, Math.round(radius / 6));
-      for (let i = 0; i < steps; i++) {
-        const angle = i / steps * Math.PI * 2;
-        candidates.push({ x: Math.cos(angle) * radius, z: Math.sin(angle) * radius });
+      let best = null;
+      for (const item of this.intersections) {
+        const y = item.point?.y;
+        if (!Number.isFinite(y)) continue;
+        if (!best || Math.abs(y) < Math.abs(best.point.y)) best = item;
       }
-    }
-    for (const candidate of candidates) {
-      if (!isRoadAt(candidate.x, candidate.z)) continue;
+      return best;
+    };
 
-      // Sample the road in both axes so the car and chase camera start along
-      // the nearest street instead of pointing into a façade by default.
+    try {
+      const candidates = [{ x: 0, z: 0 }];
+      for (let radius = 18; radius <= 270; radius += 18) {
+        const steps = Math.max(12, Math.round(radius / 6));
+        for (let i = 0; i < steps; i++) {
+          const angle = i / steps * Math.PI * 2;
+          candidates.push({ x: Math.cos(angle) * radius, z: Math.sin(angle) * radius });
+        }
+      }
+
+      let bestFallback = null;
+      for (const candidate of candidates) {
+        const hit = findRoadSurface(candidate.x, candidate.z);
+        if (!hit) continue;
+        const heightError = Math.abs(hit.point.y);
+        const radialDistance = Math.hypot(candidate.x, candidate.z);
+        const score = heightError * 1.35 + radialDistance * .04;
+        const current = { ...candidate, y: hit.point.y, score };
+
+        // Prefer normal street elevation (within 12 m of this recentered city frame).
+        // If no such road is loaded, retain the least elevated valid road as a fallback.
+        if (!bestFallback || score < bestFallback.score) bestFallback = current;
+        if (heightError > 12) continue;
+
+        const probe = 15;
+        const eastWest = Number(Boolean(findRoadSurface(candidate.x - probe, candidate.z)))
+          + Number(Boolean(findRoadSurface(candidate.x + probe, candidate.z)));
+        const northSouth = Number(Boolean(findRoadSurface(candidate.x, candidate.z - probe)))
+          + Number(Boolean(findRoadSurface(candidate.x, candidate.z + probe)));
+        return {
+          x: candidate.x, z: candidate.z, y: hit.point.y,
+          yaw: eastWest > northSouth ? Math.PI / 2 : 0,
+          surface: 'street-level',
+        };
+      }
+
+      if (!bestFallback) return null;
       const probe = 15;
-      const eastWest = Number(isRoadAt(candidate.x - probe, candidate.z))
-        + Number(isRoadAt(candidate.x + probe, candidate.z));
-      const northSouth = Number(isRoadAt(candidate.x, candidate.z - probe))
-        + Number(isRoadAt(candidate.x, candidate.z + probe));
-      const yaw = eastWest > northSouth ? Math.PI / 2 : 0;
-      this.raycaster.set(
-        new THREE.Vector3(candidate.x, 280, candidate.z),
-        new THREE.Vector3(0, -1, 0),
-      );
-      this.raycaster.near = 0;
-      this.raycaster.far = 520;
-      this.intersections.length = 0;
-      roads.raycast(this.raycaster, this.intersections);
-      const hit = this.intersections.find((item) => Number.isFinite(item.point?.y));
-      if (hit) return { x: candidate.x, z: candidate.z, y: hit.point.y, yaw };
+      const eastWest = Number(Boolean(findRoadSurface(bestFallback.x - probe, bestFallback.z)))
+        + Number(Boolean(findRoadSurface(bestFallback.x + probe, bestFallback.z)));
+      const northSouth = Number(Boolean(findRoadSurface(bestFallback.x, bestFallback.z - probe)))
+        + Number(Boolean(findRoadSurface(bestFallback.x, bestFallback.z + probe)));
+      return {
+        x: bestFallback.x, z: bestFallback.z, y: bestFallback.y,
+        yaw: eastWest > northSouth ? Math.PI / 2 : 0,
+        surface: 'lowest-available-road',
+      };
+    } finally {
+      this.raycaster.firstHitOnly = previousFirstHitOnly;
     }
-    return null;
   }
 
   createProceduralVegetation() {

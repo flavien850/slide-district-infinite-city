@@ -15,8 +15,8 @@ import { GameAudio } from '../audio/GameAudio.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = { throttle:['KeyW','KeyZ','ArrowUp'], brake:['KeyS','ArrowDown'], left:['KeyA','KeyQ','ArrowLeft'], right:['KeyD','ArrowRight'], handbrake:['Space'] };
-const FREE_CITIES = new Set(['tokyo','paris','la','port','london','seoul','dubai','neo']);
-const FREE_CITY_LABELS = { tokyo:'TOKYO · SHINJUKU DISTRICT', paris:'PARIS · RIVE DROITE', la:'LOS ANGELES · DOWNTOWN', port:'YOKOHAMA · HARBOR', london:'LONDON · WEST END', seoul:'SEOUL · GANGNAM', dubai:'DUBAI · MARINA', neo:'NEO TOKYO · FUTURE DISTRICT' };
+const FREE_CITIES = new Set(['tokyo','paris','la','port','london','seoul','dubai','neo','newyork','barcelona','rome','sydney']);
+const FREE_CITY_LABELS = { tokyo:'TOKYO · SHINJUKU DISTRICT', paris:'PARIS · RIVE DROITE', la:'LOS ANGELES · DOWNTOWN', port:'YOKOHAMA · HARBOR', london:'LONDON · WEST END', seoul:'SEOUL · GANGNAM', dubai:'DUBAI · MARINA', neo:'NEO TOKYO · FUTURE DISTRICT', newyork:'NEW YORK · MIDTOWN', barcelona:'BARCELONA · EIXAMPLE', rome:'ROME · CENTRO STORICO', sydney:'SYDNEY · HARBOUR' };
 const FREE_CITY_PREVIEWS = {
   tokyo:{source:'PROJECT PLATEAU · DONNÉES URBAINES 2025',code:'JPN / TYO',kicker:'NISHI-SHINJUKU → KABUKICHO',name:'TOKYO · SHINJUKU',detail:'Bâtiments et voirie du quartier réel issus des données urbaines Project PLATEAU.',extent:'ZONE URBAINE RÉELLE / SHINJUKU'},
   paris:{source:'DISTRICT 3D STYLISÉ · FRANCE',code:'FRA / PAR',kicker:'RIVE DROITE → QUAIS DE SEINE',name:'PARIS · RIVE DROITE',detail:'Façades en pierre, terrasses de café, rues serrées et éclairage urbain chaud.',extent:'QUARTIER 3D INSPIRÉ / PARIS'},
@@ -26,6 +26,10 @@ const FREE_CITY_PREVIEWS = {
   seoul:{source:'DISTRICT 3D STYLISÉ · CORÉE',code:'KOR / SEL',kicker:'GANGNAM → TEHERAN-RO',name:'SEOUL · GANGNAM',detail:'Tours de verre, éclairage bleu, station de métro aérienne et rues commerçantes.',extent:'QUARTIER 3D INSPIRÉ / SÉOUL'},
   dubai:{source:'DISTRICT 3D STYLISÉ · ÉMIRATS',code:'ARE / DXB',kicker:'MARINA → SKYLINE',name:'DUBAI · MARINA',detail:'Tours vitrées, façades sable, palmiers et éclairage de marina.',extent:'QUARTIER 3D INSPIRÉ / DUBAÏ'},
   neo:{source:'MONDE IMAGINAIRE · SLIDE DISTRICT',code:'SD / NEO',kicker:'SECTOR 09 → NEON GATE',name:'NEO TOKYO',detail:'Tours futuristes, panneaux lumineux et portiques néon dans une métropole fictive.',extent:'DISTRICT FUTURISTE / FICTION'},
+  newyork:{source:'DISTRICT 3D STYLISÉ · ÉTATS-UNIS',code:'USA / NYC',kicker:'MIDTOWN → PARK AVENUE',name:'NEW YORK · MIDTOWN',detail:'Tours de verre bleuté, avenues en grille, taxis et façades de bureaux sous la lumière du jour.',extent:'QUARTIER 3D ORIGINAL / MANHATTAN'},
+  barcelona:{source:'DISTRICT 3D STYLISÉ · ESPAGNE',code:'ESP / BCN',kicker:'EIXAMPLE → SEAFRONT',name:'BARCELONA · SEAFRONT',detail:'Façades méditerranéennes, pierre chaude, balcons, palmiers et avenues ouvertes.',extent:'QUARTIER 3D ORIGINAL / BARCELONE'},
+  rome:{source:'DISTRICT 3D STYLISÉ · ITALIE',code:'ITA / ROM',kicker:'CENTRO STORICO → FORUM',name:'ROME · CENTRO STORICO',detail:'Pierre travertin, rues resserrées, places ensoleillées et architecture historique stylisée.',extent:'QUARTIER 3D ORIGINAL / ROME'},
+  sydney:{source:'DISTRICT 3D STYLISÉ · AUSTRALIE',code:'AUS / SYD',kicker:'HARBOUR → QUAYSIDE',name:'SYDNEY · HARBOUR',detail:'Tours vitrées, reflets bleus, promenades du port et grands axes ensoleillés.',extent:'QUARTIER 3D ORIGINAL / SYDNEY'},
 };
 
 const PERFORMANCE_TIERS = {
@@ -164,6 +168,8 @@ export class Game {
     if($('mode-select'))$('mode-select').value=this.profile.selectedMode??'freestyle';
     if($('track-select'))$('track-select').value=this.profile.selectedTrack??'shinjuku-real';
     if($('city-select'))$('city-select').value=FREE_CITIES.has(this.profile.selectedCity)?this.profile.selectedCity:'tokyo';
+    const initialTrackTime=TRACKS[$('track-select')?.value]?.recommendedTime;
+    if(initialTrackTime&&$('time-select'))$('time-select').value=initialTrackTime;
     this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.setMenuTab('race');
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>{
       const action=()=>this.setMenuTab(button.dataset.menuTab);button.addEventListener('click',action);
@@ -188,7 +194,7 @@ export class Game {
       this.eventHandlers.push(()=>button.removeEventListener('click',action));
     });
     on('mode-select','change',()=>this.updateModeSummary());
-    on('track-select','change',()=>{this.profile.selectedTrack=$('track-select').value;saveCareerProfile(this.profile);this.updateModeSummary();});
+    on('track-select','change',()=>{const selected=$('track-select').value;const recommendedTime=TRACKS[selected]?.recommendedTime;if(recommendedTime&&$('time-select'))$('time-select').value=recommendedTime;this.profile.selectedTrack=selected;saveCareerProfile(this.profile);this.updateModeSummary();});
     on('city-select','change',()=>{this.selectedCity=FREE_CITIES.has($('city-select').value)?$('city-select').value:'tokyo';this.profile.selectedCity=this.selectedCity;saveCareerProfile(this.profile);this.updateModeSummary();});
     on('car-select','change',(e)=>this.selectCar(e.target.value));
     on('paint-select','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('garage-paint').value=this.paint;this.profile.paint=this.paint;saveCareerProfile(this.profile);this.updateMenuCarSummary();});

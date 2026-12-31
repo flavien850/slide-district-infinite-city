@@ -80,6 +80,7 @@ export class Game {
         renderer:this.renderer.renderer,
         quality:this.renderer.profile,
         diagnostics:this.diagnostics,
+        onRealWorldReady:(spawn,previousSpawn)=>this.handleLateShinjukuSpawn(spawn,previousSpawn),
       });
 
       this.diagnostics.start('vehicle-physics','Physique automobile','Initialisation de la simulation à quatre roues.');
@@ -514,6 +515,7 @@ export class Game {
           renderer: this.renderer.renderer,
           quality: this.renderer.profile,
           diagnostics: this.diagnostics,
+          onRealWorldReady: (spawn, previousSpawn) => this.handleLateShinjukuSpawn(spawn, previousSpawn),
         });
         try {
           await nextWorld.prepareInitialArea(0, 0, (done, total, elapsed = 0, phase = 'loading', detail = '') => {
@@ -1097,6 +1099,26 @@ export class Game {
     const temps=s.tyreTemperature.reduce((a,b)=>a+b,0)/4;
     const tyre=$('tyre-label');
     if(tyre)tyre.textContent=temps<50?'FROIDS':temps<105?'EN TEMP.':'CHAUDS';
+  }
+
+  handleLateShinjukuSpawn(realSpawn, fallbackSpawn = { x: 0, z: 0, yaw: 0 }) {
+    if (!(this.world instanceof ShinjukuWorld) || this.world.disposed
+      || this.mode !== 'freestyle' || this.track !== 'shinjuku-real'
+      || !this.state || !this.car) return false;
+
+    const distanceFromFallback = Math.hypot(
+      this.state.x - fallbackSpawn.x,
+      this.state.z - fallbackSpawn.z,
+    );
+    const speed = Math.hypot(this.state.vx ?? 0, this.state.vz ?? 0);
+    // Never teleport somebody who has already driven away from the placeholder street.
+    if (distanceFromFallback > 22 || speed > 1.8) {
+      this.toast('Voirie PLATEAU chargée · position conservée, touche R pour rejoindre la chaussée.');
+      return false;
+    }
+    this.resetCar();
+    this.toast('Shinjuku réel · départ réaligné sur la chaussée.');
+    return true;
   }
 
   updateCamera(dt){

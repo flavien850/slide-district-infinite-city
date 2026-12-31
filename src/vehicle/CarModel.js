@@ -188,7 +188,7 @@ export class CarModel {
     this.exhaustStyle=['factory','dual','quad','titanium'].includes(aero.exhaust)?aero.exhaust:'factory';
     this.aeroDefaults=new Map();this.customAeroGroup=null;this.aeroBounds=null;
     this.animationClips=new Map();this.animationActions=new Map();this.panelState={doors:false,bonnet:false,boot:false};
-    this.loader=createGLTFModelLoader(renderer);this.model=null;this.wheelNodes=[];this.wheelBase=[];this.paintMaterials=[];this.mixer=null;this.rollAction=null;this.steerAction=null;this.imported=false;this.fallbackParts=null;this.damageOverlays=[];
+    this.loader=createGLTFModelLoader(renderer);this.model=null;this.wheelNodes=[];this.wheelBase=[];this.paintMaterials=[];this.mixer=null;this.rollAction=null;this.steerAction=null;this.imported=false;this.fallbackParts=null;this.damageOverlays=[];this.lastImportFailure=null;
     // The fallback car is installed synchronously. A slow or blocked model host
     // can never keep the start menu waiting for the vehicle to appear.
     this.installFallback();
@@ -269,13 +269,13 @@ export class CarModel {
       && meshCount.length >= 1;
     if(!validBounds){
       const measured = [size.x,size.y,size.z].map(value=>Number.isFinite(value)?value.toFixed(3):'invalid').join(' × ');
+      this.lastImportFailure = 'Dimensions GLB rejetées · axe '+modelForwardAxis+' · brutes '+measured
+        +' · ratios largeur/longueur '+widthRatio.toFixed(3)+' et hauteur/longueur '+heightRatio.toFixed(3)
+        +' · facteur '+normalizationScale.toExponential(3)+' · normalisées '
+        +[normalizedSize.x,normalizedSize.y,normalizedSize.z].map(value=>Number.isFinite(value)?value.toFixed(3):'invalid').join(' × ')
+        +' · '+meshCount.length+' maillages.';
       disposeObject3D(model);
-      loadDiagnostics.fallback(
-        'player-car-quality',
-        'Modèle de voiture détaillé',
-        'Dimensions GLB non exploitables ('+measured+' unités brutes ; ratio largeur/longueur '+widthRatio.toFixed(3)
-          +' ; ratio hauteur/longueur '+heightRatio.toFixed(3)+' ; '+meshCount.length+' maillages). La voiture de secours est conservée.'
-      );
+      loadDiagnostics.fallback('player-car-quality','Validation du modèle 3D',this.lastImportFailure);
       return false;
     }
 
@@ -612,6 +612,7 @@ export class CarModel {
 
   async load() {
     const src=CAR_CATALOG[this.id] ?? CAR_CATALOG.sports;
+    this.lastImportFailure=null;
     const candidates=[
       ...(src.localUrl?[{url:src.localUrl,id:`car-model-${this.id}-local`,label:`Voiture locale · ${src.label}`,late:false}]:[]),
       {url:src.url,id:`car-model-${this.id}-remote`,label:`Voiture en ligne · ${src.label}`,late:true},
@@ -629,18 +630,15 @@ export class CarModel {
           // Try the next source rather than treating a rejected GLB as a successful import.
           continue;
         } catch(error) {
-          loadDiagnostics.fallback(
-            'player-car-quality',
-            'Intégration du modèle 3D',
-            'Le GLB a été téléchargé mais son intégration a échoué : '+(error?.stack||error?.message||String(error))
-          );
+          this.lastImportFailure = 'Exception pendant l’intégration GLB : '+(error?.stack||error?.message||String(error));
+          loadDiagnostics.fallback('player-car-quality','Intégration du modèle 3D',this.lastImportFailure);
           // Keep the car's already installed fallback and try another source.
           continue;
         }
       }
       if(this.disposed)return this;
     }
-    loadDiagnostics.fallback('player-car-quality','Modèle de voiture détaillé',`${src.asset} indisponible en local et en ligne ; la voiture 3D de secours reste pilotable.`);
+    loadDiagnostics.fallback('player-car-quality','Modèle de voiture détaillé',this.lastImportFailure||`${src.asset} indisponible en local et en ligne ; la voiture 3D de secours reste pilotable.`);
     return this;
   }
 

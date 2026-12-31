@@ -47,9 +47,9 @@ const requiredChecks = [
   [world.includes('loadPhotogrammetryRoad') && world.includes('pbr-asphalt-photogrammetry'), 'chargement asphalte PBR avec secours'],
   [world.includes('addRoadSurfaceDetails') && world.includes('volumetric-street-light-beams'), 'détails routiers et éclairage volumétrique'],
   [world.includes('japanese-bookshop') && world.includes('japanese-external-staircase'), 'props de rue japonais détaillés'],
-  [traffic.includes('city-blue-sports.glb') && traffic.includes('city-modern-sedan.glb') && traffic.includes('city-navy-sedan.glb') && traffic.includes('city-blue-sedan.glb') && traffic.includes("kind:'bus'") && traffic.includes("kind:'taxi'") && traffic.includes("kind:'motorcycle'"), 'trafic CC0 et variantes bus/taxi/moto de secours'],
-  [traffic.includes('mint.gg/free-3d-models/download/blue-sports-car.glb') && installer.includes('mint.gg/free-3d-models/download/blue-sports-car.glb') && installer.includes("license: 'CC0-1.0'"), 'sources CC0 trafic déclarées dans le manifeste'],
-  [traffic.includes('mint.gg/free-3d-models/download/') && installer.includes('mint.gg/free-3d-models/download/') && !world.includes('mint.gg'), 'sources de véhicules synchronisées avec le manifeste vérifié'],
+  [traffic.includes('premium-sedan.glb') && traffic.includes('sport-sedan.glb') && traffic.includes('gt-coupe.glb') && traffic.includes('coupe-suv.glb') && traffic.includes("kind:'bus'") && traffic.includes("kind:'taxi'") && traffic.includes("kind:'van'"), 'trafic GLB CC0 varié : berlines, coupés, SUV, taxis, fourgons et bus'],
+  [traffic.includes('https://cdn.3dassets.dev/assets/32492/v1/model.glb') && installer.includes('https://cdn.3dassets.dev/assets/32492/v1/model.glb') && installer.includes("license: 'CC0-1.0'"), 'sources CDN CC0 trafic déclarées dans le manifeste'],
+  [traffic.includes('cdn.3dassets.dev') && installer.includes('cdn.3dassets.dev') && !car.includes('mint.gg') && !installer.includes('mint.gg'), 'sources de véhicules synchronisées avec le manifeste et sans URL CORS Mint.gg'],
   [traffic.includes('validModels.forEach((item) => disposeAssetRoot(item.scene))') && !traffic.includes('validModels.forEach(disposeAssetRoot)'), 'nettoyage des modèles de trafic sur la scène GLTF plutôt que sur l’enveloppe de métadonnées'],
   [assets.cars?.length >= 7 && assets.buildings?.length >= 1 && assets.street_props?.length >= 2, 'catalogue 3D organisé'],
   [assets.environment?.some((item) => item.id === 'asphalt030-photogrammetry' && item.license === 'CC0-1.0'), 'catalogue PBR photogrammétrique CC0'],
@@ -64,6 +64,7 @@ const requiredChecks = [
   [shinjukuWorld.includes('ReorientationPlugin') && shinjukuWorld.includes('TilesRenderer'), 'reprojection géographique et streaming 3D Tiles'],
   [shinjukuWorld.includes('PLAYABLE_HALF_EXTENT') && shinjukuWorld.includes('resolveCollision'), 'zone de jeu finie et collisions du monde réel'],
   [shinjukuWorld.includes('Project PLATEAU') && shinjukuWorld.includes('MLIT'), 'attribution du modèle urbain officiel'],
+  [shinjukuWorld.includes('startStreetLife') && shinjukuWorld.includes('ShinjukuStreetAssets') && shinjukuWorld.includes('PedestrianSystem'), 'piétons animés et vie urbaine réelle dans Shinjuku'],
   [shinjukuWorld.includes('plateau-ortho-2023') && shinjukuWorld.includes('ORTHO_ZOOM = 18') && shinjukuWorld.includes('ORTHO_RADIUS = 2'), 'orthophotos aériennes officielles PLATEAU 2023 en tuiles mobiles'],
   [shinjukuWorld.includes('createFallbackStartStreet') && shinjukuWorld.includes('timeoutMs = 6500') && game.includes('setInterval(()=>{'), 'démarrage non bloquant avec progression visible et rue locale de secours'],
   [packageData.devDependencies?.playwright === '1.66.1' && packageData.scripts?.['test:browser'] === 'node scripts/browser-smoke.mjs', 'smoke test Chromium intégré au projet'],
@@ -74,9 +75,11 @@ const requiredChecks = [
   [installer.includes('racing-car-engine-sound-loops') && installer.includes('loop_5.wav') && installer.includes("category: 'audio'"), 'six boucles moteur CC0 installables depuis OpenGameArt'],
   [renderer.includes('this.scaleTimer > 1.5') && game.includes('this.lightingClock>=.12') && game.includes('if(!menuVisible&&!garageVisible)this.renderer.render()'), 'rendu adaptatif et suspension du rendu 3D derrière les panneaux'],
   [game.includes('new TrafficSystem') && game.includes('resolvePlayerCollision') && game.includes('traffic?.update'), 'trafic IA branché aux modes Open World et Highway'],
+  [game.includes('corridor: this.world.spawnPoint') && game.includes('traffic?.update(dt,this.state.x,this.state.z,this.state)'), 'trafic IA bidirectionnel sur l’axe réel de Shinjuku'],
   [game.includes('trackCheckpoints') && game.includes('updateCampaignProgress'), 'portiques et progression de campagne'],
   [game.includes('shiftGear') && game.includes("gearboxMode !== 'manual'"), 'boîte manuelle fonctionnelle'],
   [assets.buildings?.some((item) => item.id === 'japanese-school-street') && assets.street_props?.some((item) => item.id === 'izakaya-alley'), 'scènes urbaines Tokyo CC0'],
+  [assets.vegetation?.some((item) => item.id === 'japanese-cherry-tree') && assets.street_props?.some((item) => item.id === 'drink-vending-machine'), 'arbres sakura et distributeurs japonais détaillés CC0'],
 ];
 for (const [ok, label] of requiredChecks) {
   if (!ok) { failed = true; console.error(`[ERREUR] ${label} : vérification échouée.`); }

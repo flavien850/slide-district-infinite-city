@@ -156,5 +156,7 @@ test('Shinjuku conserve sa rue provisoire jusqu’à un spawn PLATEAU raycastabl
   assert.ok(shinjuku.includes('this.onRealWorldReady({ ...realSpawn }, previousSpawn)'));
   assert.ok(game.includes('handleLateShinjukuSpawn(spawn,previousSpawn)'));
   assert.ok(game.includes('distanceFromFallback > 22 || speed > 1.8'));
+  assert.ok(game.includes('if (this.started)'));
+  assert.ok(game.includes('touche R pour rejoindre la chaussée, sans interrompre la session.'));
   assert.ok(game.includes('this.resetCar()'));
 });

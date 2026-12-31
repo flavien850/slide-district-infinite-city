@@ -290,7 +290,7 @@ test('les quatre nouveaux circuits offrent des parcours longs et distincts', asy
   for (const label of ['PACIFIC COAST · CLIFFSIDE RING','TOKYO PORT · CONTAINER YARD','AIRPORT LOOP · NIGHT RUNWAY','MOUNTAIN PASS · HAIRPIN DESCENT']) {
     assert.ok(world.includes(label),label);
   }
-  assert.ok(html.includes('31 CIRCUITS · 6 MODES · 8 VILLES'));
+  assert.ok(html.includes('39 CIRCUITS · 6 MODES · 12 VILLES'));
 });
 
 test('les circuits de drift et les nouveaux tracés sont tous sélectionnables', async () => {
@@ -303,7 +303,7 @@ test('les circuits de drift et les nouveaux tracés sont tous sélectionnables',
     assert.ok(html.includes('value="' + id + '"'),id);
     assert.ok(game.includes("TRACKS[selector?.value??track]?.label"),id);
   }
-  assert.ok(html.includes('31 CIRCUITS · 6 MODES · 8 VILLES'));
+  assert.ok(html.includes('39 CIRCUITS · 6 MODES · 12 VILLES'));
 });
 
 test('un circuit alpin utilise uniquement sa piste sélectionnée sans ajouter la route sinueuse générique ni une grille urbaine', async () => {
@@ -342,8 +342,8 @@ test('les circuits sont classés par discipline et Drift Arena expose ses parcs 
   assert.ok(html.includes('COMPETITION · GRAND PRIX CIRCUITS'));
   const selector=html.split('id="track-select"')[1]?.split('</select>')[0]??'';
   const ids=[...selector.matchAll(/<option value="([^"]+)"/g)].map(match=>match[1]);
-  assert.equal(ids.length,31);
-  assert.equal(new Set(ids).size,31);
+  assert.equal(ids.length,39);
+  assert.equal(new Set(ids).size,39);
   for(const id of ['ebisu-east','port-drift','tsukuba-circuit','osaka-docklands']) assert.ok(ids.includes(id),id);
 });
 

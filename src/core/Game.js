@@ -973,7 +973,7 @@ export class Game {
       const reverseMode=resolveBrakeAndReverse({
         brake:1,
         speed:this.state?.speed??0,
-        reverseActive:this.state?.reverseActive??false,
+        reverseActive: this.state?.reverseActive ?? false,
       });
       if(reverseMode.reverse>0){
         reverse=reverseMode.reverse;

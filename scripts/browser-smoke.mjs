@@ -510,6 +510,24 @@ try {
     observed: 'Vitesse atteinte : ' + (afterThrottle.speed * 3.6).toFixed(1) + ' km/h.',
   });
 
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(100);
+  const spaceBrakeInput=await page.evaluate(()=>window.slideDistrict.readInput());
+  await page.keyboard.up('Space');
+  if(spaceBrakeInput.brake<.95||spaceBrakeInput.handbrake>.05){
+    throw new Error('Espace doit activer le frein normal, pas le frein à main : '+JSON.stringify(spaceBrakeInput));
+  }
+  report.journeys.push({name:'Frein PC · Espace',status:'passed',observed:'Frein normal actif ; frein à main inactif.'});
+
+  await page.keyboard.down('Shift');
+  await page.waitForTimeout(100);
+  const shiftHandbrakeInput=await page.evaluate(()=>window.slideDistrict.readInput());
+  await page.keyboard.up('Shift');
+  if(shiftHandbrakeInput.handbrake<.95){
+    throw new Error('Maj ne déclenche pas le frein à main : '+JSON.stringify(shiftHandbrakeInput));
+  }
+  report.journeys.push({name:'Frein à main PC · Maj',status:'passed',observed:'Frein à main activé indépendamment du frein normal.'});
+
   await page.keyboard.press('Alt');
   const upshift = await page.evaluate(() => window.slideDistrict.state.gear);
   await page.keyboard.press('Control');

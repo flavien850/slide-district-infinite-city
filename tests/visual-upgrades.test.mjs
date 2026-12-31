@@ -476,6 +476,18 @@ test('la QA Pause attend la fin du démarrage et diagnostique le clic Recommence
   assert.ok(smoke.includes('loadingStart:this.loadingStart'));
 });
 
+test('la navigation mobile garde cinq onglets lisibles lorsque les flèches sont masquées', async () => {
+  const css = await read('src/ui/night-for-drift.css');
+  const start = css.indexOf('/* Five equal, compact navigation slots on mobile.');
+  const end = css.indexOf('/* Visual route library:', start);
+  assert.ok(start >= 0 && end > start);
+  const mobileRules = css.slice(start, end);
+  assert.ok(mobileRules.includes('#main-menu .menu-nav-arrow{display:none!important}'));
+  assert.ok(mobileRules.includes('grid-template-columns:minmax(0,1fr);'));
+  assert.ok(mobileRules.includes('grid-template-columns:repeat(5,minmax(0,1fr));'));
+  assert.ok(mobileRules.includes('grid-column:1;'));
+});
+
 test('le smoke démarre une session avec le clic DOM et attend loadingStart avant le chargement WebGL', async () => {
   const smoke = await read('scripts/browser-smoke.mjs');
   assert.ok(smoke.includes("const button=document.querySelector('#start-game')"));

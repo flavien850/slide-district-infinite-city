@@ -824,7 +824,8 @@ button{color:inherit}
   #main-menu .menu-nav{
     box-sizing:border-box;
     display:grid;
-    grid-template-columns:24px minmax(0,1fr) 24px;
+    /* The legacy stylesheet hides the previous/next arrows; keep one full-width track. */
+    grid-template-columns:minmax(0,1fr);
     gap:3px;
     width:100%;
     min-width:0;
@@ -839,6 +840,7 @@ button{color:inherit}
   }
   #main-menu .menu-nav-tabs{
     display:grid;
+    grid-column:1;
     grid-template-columns:repeat(5,minmax(0,1fr));
     gap:2px;
     width:100%;

@@ -306,6 +306,61 @@ try {
   await screenshot('race-menu', 36);
   report.journeys.push({ name: 'Menu garage, sélection voiture, carrière et panneau Race', status: 'passed', observed: 'Navigation CARS/RACE/TUNING/PAINT/FAST RACE, sélecteur voiture, garage et solde du pilote contrôlés.' });
 
+  // Validate the circuit shown in the user's current gameplay recording before Tokyo.
+  await page.locator('[data-menu-tab="fast-race"]').click();
+  await page.locator('#quick-track').selectOption('le-mans-24h');
+  await page.locator('#fast-race-start').click();
+  await page.waitForFunction(() => {
+    const game=window.slideDistrict;
+    return Boolean(game?.started)&&game.track==='le-mans-24h';
+  },null,{timeout:35000});
+  await page.waitForTimeout(1400);
+  const leMans=await page.evaluate(()=>{
+    const game=window.slideDistrict,root=game?.world?.trackGroup;
+    const names=[],counts={};
+    root?.traverse(object=>{
+      if(!object.name)return;
+      names.push(object.name);
+      if(object.isInstancedMesh)counts[object.name]=object.count;
+    });
+    const scene=game?.renderer?.renderer?.info?.render;
+    return {
+      started:game?.started??false,mode:game?.mode??null,track:game?.track??null,
+      timeMode:game?.timeMode??null,time:game?.time??null,quality:game?.renderer?.profile?.name??null,
+      trackGroup:Boolean(root),names,
+      pit: names.includes('le-mans-pit-complex'),
+      garageBays:counts['le-mans-open-front-garage-shutters']??0,
+      pitGlazing:counts['le-mans-pit-upper-glazing']??0,
+      grandstand:names.includes('le-mans-grandstand'),
+      trees:counts['le-mans-sarthe-pine-tree-trunks']??0,
+      canopyTrees:counts['le-mans-sarthe-pine-tree-canopies']??0,
+      grassVerge:names.filter(name=>name.startsWith('le-mans-grass-verge-')).length,
+      whiteKerbs:counts['le-mans-white-kerb-slabs']??0,
+      redKerbs:counts['le-mans-red-kerb-slabs']??0,
+      sparseGenericKerbs:counts['real-circuit-inspired-apex-kerbs']??0,
+      carImported:game?.car?.imported??false,
+      carTriangles:game?.car?.triangleCount??0,
+      fps:game?.renderer?.fps??0,drawCalls:scene?.calls??0,triangles:scene?.triangles??0,
+      canvas:{width:document.querySelector('#game')?.clientWidth??0,height:document.querySelector('#game')?.clientHeight??0}
+    };
+  });
+  report.leMans=safeJSON(leMans);
+  const missingLeMans=[];
+  if(!leMans.started||leMans.track!=='le-mans-24h'||leMans.mode!=='race')missingLeMans.push('session course Le Mans non démarrée');
+  if(leMans.timeMode!=='day')missingLeMans.push('pré-réglage jour absent');
+  if(!leMans.trackGroup||!leMans.pit||leMans.garageBays<20||leMans.pitGlazing<20)missingLeMans.push('façade de stands ouverte absente');
+  if(!leMans.grandstand)missingLeMans.push('tribune absente');
+  if(leMans.trees<20||leMans.canopyTrees<40)missingLeMans.push('alignement d’arbres du paysage de la Sarthe absent');
+  if(leMans.grassVerge!==2)missingLeMans.push('accotements continus absents');
+  if(leMans.whiteKerbs<20||leMans.redKerbs<20)missingLeMans.push('vibreurs détaillés absents');
+  if(leMans.sparseGenericKerbs!==0)missingLeMans.push('anciens blocs de vibreurs espacés encore présents');
+  if(leMans.canvas.width===0||leMans.canvas.height===0)missingLeMans.push('canvas de course invisible');
+  if(missingLeMans.length)throw new Error('Contrôle visuel Le Mans incomplet : '+missingLeMans.join(' · ')+' ; '+JSON.stringify(leMans));
+  await screenshot('le-mans-day-refonte',36);
+  report.journeys.push({name:'Le Mans · garages ouverts, tribune, paysage rural et vibreurs détaillés',status:'passed',
+    observed:leMans.garageBays+' portes de garage · '+leMans.trees+' troncs · '+leMans.whiteKerbs+' blocs de kerb blancs · '+leMans.redKerbs+' rouges · lumière de jour.'});
+  await returnToRaceMenu();
+
   await page.locator('[data-menu-tab="options"]').click();
   await page.locator('#time-select').selectOption('night');
   await page.locator('[data-menu-tab="race"]').click();

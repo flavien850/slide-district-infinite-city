@@ -173,7 +173,7 @@ export class Game {
     if($('city-select'))$('city-select').value=FREE_CITIES.has(this.profile.selectedCity)?this.profile.selectedCity:'tokyo';
     const initialTrackTime=TRACKS[$('track-select')?.value]?.recommendedTime;
     if(initialTrackTime&&$('time-select'))$('time-select').value=initialTrackTime;
-    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.bindCarBrowser();this.bindTrackBrowser();this.bindCityBrowser();this.setMenuTab('race');
+    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.bindCarBrowser();this.bindTrackBrowser();this.bindCityBrowser();this.renderQuickRacePreview();this.setMenuTab('race');
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>{
       const action=()=>this.setMenuTab(button.dataset.menuTab);button.addEventListener('click',action);
       this.eventHandlers.push(()=>button.removeEventListener('click',action));
@@ -198,6 +198,7 @@ export class Game {
     });
     on('mode-select','change',()=>this.updateModeSummary());
     on('track-select','change',()=>{const selected=$('track-select').value;const recommendedTime=TRACKS[selected]?.recommendedTime;if(recommendedTime&&$('time-select'))$('time-select').value=recommendedTime;this.profile.selectedTrack=selected;saveCareerProfile(this.profile);this.updateModeSummary();});
+    on('quick-track','change',()=>this.renderQuickRacePreview());
     on('city-select','change',()=>{this.selectedCity=FREE_CITIES.has($('city-select').value)?$('city-select').value:'tokyo';this.profile.selectedCity=this.selectedCity;saveCareerProfile(this.profile);this.updateModeSummary();});
     on('car-select','change',(e)=>this.selectCar(e.target.value));
     on('paint-select','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('garage-paint').value=this.paint;this.profile.paint=this.paint;saveCareerProfile(this.profile);this.updateMenuCarSummary();this.renderPaintSummary();});
@@ -587,6 +588,24 @@ export class Game {
       ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();
     }
     ctx.restore();return true;
+  }
+
+  renderQuickRacePreview() {
+    const id=$('quick-track')?.value??'le-mans-24h';
+    const spec=TRACKS[id]??TRACKS['le-mans-24h'];
+    const set=(key,value)=>{const el=$(key);if(el)el.textContent=String(value);};
+    set('quick-track-name',spec.label);
+    set('quick-track-code',spec.code??id.toUpperCase());
+    const distance=this.trackDistanceKm(spec);
+    set('quick-track-length',distance?distance.toFixed(2)+' KM':'TRACÉ ORIGINAL');
+    set('quick-track-category',({
+      urban:'CIRCUIT URBAIN',mountain:'ROUTE DE MONTAGNE',drift:'DRIFT PARK',
+      endurance:'ENDURANCE', 'grand-prix':'GRAND PRIX'
+    })[this.trackCategory(id,spec)]??'CIRCUIT');
+    const recommended=spec.recommendedTime??(['alps','forest','desert','sarthe'].includes(spec.city)?'day':'night');
+    set('quick-track-time',recommended==='day'?'JOUR':'NUIT');
+    const canvas=$('quick-track-map');
+    if(canvas)this.drawTrackMap(canvas,id);
   }
 
   bindCarBrowser() {

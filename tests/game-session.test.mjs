@@ -93,7 +93,7 @@ test('la collection expose les circuits XL et deux nouveaux tracés', async () =
     assert.ok(world.includes("'" + id + "'"),id);
     assert.ok(html.includes('value="' + id + '"'),id);
   }
-  assert.ok(html.includes('31 CIRCUITS · 6 MODES · 8 VILLES'));
+  assert.ok(html.includes('39 CIRCUITS · 6 MODES · 12 VILLES'));
 });
 
 test('la course chronométrée valide trois tours et conserve le système de secteurs', async () => {
@@ -111,8 +111,8 @@ test('Shinjuku garde des arbres et du mobilier lorsque les couches PLATEAU compl
   assert.ok(shinjuku.includes('createProceduralVegetation()'));
   assert.ok(shinjuku.includes('createProceduralStreetFurniture()'));
   assert.ok(shinjuku.includes('updateSupplementalStreetLife()'));
-  assert.ok(shinjuku.includes('this.loadedModels.vegetation>0'));
-  assert.ok(shinjuku.includes('this.loadedModels.streetFurniture>0'));
+  assert.ok(shinjuku.includes('this.loadedModels.vegetation>=10'));
+  assert.ok(shinjuku.includes('this.loadedModels.streetFurniture>=8'));
 });
 
 test('les circuits portuaires utilisent une palette industrielle et des grues/conteneurs dédiés', async () => {

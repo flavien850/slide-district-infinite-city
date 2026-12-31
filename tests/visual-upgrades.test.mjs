@@ -491,3 +491,14 @@ test('Le Mans possède un circuit rural, des accotements continus, une forêt li
   assert.ok(world.includes('standCenter=positionAt(.022,1,halfWidth+39)'));
   assert.ok(game.includes("['lemans','alps','forest','desert'].includes(spec?.city)?'day':'night'"));
 });
+
+
+test('les voitures importées sont automatiquement réorientées lorsque leur axe longitudinal est X', async () => {
+  const car = await read('src/vehicle/CarModel.js');
+  assert.ok(car.includes('const authoredBounds = new THREE.Box3().setFromObject(model)'));
+  assert.ok(car.includes("authoredSize.x > authoredSize.z * 1.15"));
+  assert.ok(car.includes("const modelForwardAxis = catalogSpec.forwardAxis === '+X'"));
+  assert.ok(car.includes("if(modelForwardAxis === '+X') model.rotation.y = -Math.PI / 2"));
+  assert.ok(car.includes('detectedWheelNodes=modelForwardAxis ==='));
+  assert.ok(car.includes("this.wheelSpinAxis=modelForwardAxis === '+X'?'z':'x'"));
+});

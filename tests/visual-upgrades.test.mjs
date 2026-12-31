@@ -602,3 +602,13 @@ test('Paint affiche la couleur réellement appliquée et Career liste les véhic
   for(const token of ['renderPaintSummary()','renderOwnedCarSummary()','paint.toUpperCase()'])assert.ok(game.includes(token),token);
   for(const token of ['.paint-live-preview','.career-owned-cars','.career-owned-car.is-current'])assert.ok(css.includes(token),token);
 });
+
+
+test('le menu Pause donne un résumé de session et des actions reprise, relance, garage et carte', async () => {
+  const html=await read('index.html');
+  const game=await read('src/core/Game.js');
+  const css=await read('src/ui/night-for-drift.css');
+  for(const token of ['id="pause-car-name"','id="pause-track-name"','id="pause-score-value"','id="restart-session"','id="pause-garage"','id="pause-map"'])assert.ok(html.includes(token),token);
+  for(const token of ['renderPauseSummary()','restartSession()','this.resetCar({resetSessionStats:true})',"on('pause-garage'","on('pause-map'"])assert.ok(game.includes(token),token);
+  for(const token of ['.pause-session-summary','.pause-primary-actions','.pause-utility-actions'])assert.ok(css.includes(token),token);
+});

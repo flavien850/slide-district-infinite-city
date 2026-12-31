@@ -498,3 +498,14 @@ test('la ligne mesurée du Mans sépare chaque point par une virgule JavaScript'
   const pairs = [...points.matchAll(/\[\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\]/g)];
   assert.ok(pairs.length > 2000, 'la géométrie complète du Mans est présente');
 });
+
+test('les circuits urbains instancient des arbres de rue et des jardinières lumineuses', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const smoke = await read('scripts/browser-smoke.mjs');
+  assert.ok(world.includes("this.addCircuitUrbanStreetTrees(points, halfWidth)"));
+  assert.ok(world.includes("canopies.name = 'night-city-trackside-tree-canopies'"));
+  assert.ok(world.includes("planterLights.name = 'night-city-trackside-planter-light-strips'"));
+  assert.ok(world.includes("type: 'circuit-urban-tree-trunk'"));
+  assert.ok(smoke.includes('cityTrees'));
+  assert.ok(smoke.includes('!circuit.cityTrees'));
+});

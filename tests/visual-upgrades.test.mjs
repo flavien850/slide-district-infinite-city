@@ -465,6 +465,15 @@ test('la QA mesure la planche de référence, ses deux images et ses zones inter
 });
 
 
+test('le test quitte l’accueil par son hotspot Jouer car la navigation latérale y est volontairement masquée', async () => {
+  const smoke = await read('scripts/browser-smoke.mjs');
+  const css = await read('src/ui/night-for-drift.css');
+  assert.ok(css.includes('#main-menu.is-home .menu-nav,'));
+  assert.ok(smoke.includes("await page.locator('#main-menu #nfd-home-hotspot-play').click();"));
+  assert.ok(smoke.includes("document.querySelector('#menu-session-panel')?.classList.contains('hidden')"));
+  assert.ok(!smoke.includes("await page.locator('#main-menu .menu-nav-btn[data-menu-tab=\"race\"]').click();\\n  await page.waitForSelector('#start-game'"));
+});
+
 test('les catégories de menu gardent une position stable lorsque le panneau actif change', async () => {
   const game = await read('src/core/Game.js');
   const browser = await read('scripts/browser-smoke.mjs');

@@ -490,7 +490,9 @@ try {
   await page.locator('#garage button[data-close="garage"]').click();
   await page.waitForFunction(() => document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
   await screenshot('menu', 36);
-  await page.locator('#main-menu .menu-nav-btn[data-menu-tab="race"]').click();
+  // In home mode the navigation bar is intentionally hidden; use the play hotspot on the reference artboard.
+  await page.locator('#main-menu #nfd-home-hotspot-play').click();
+  await page.waitForFunction(() => !document.querySelector('#menu-session-panel')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
   await screenshot('race-menu', 36);
   report.journeys.push({ name: 'Menu garage, sélection voiture, carrière et panneau Race', status: 'passed', observed: 'Navigation CARS/RACE/TUNING/PAINT/FAST RACE, sélecteur voiture, garage et solde du pilote contrôlés.' });

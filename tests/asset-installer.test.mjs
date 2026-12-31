@@ -73,7 +73,7 @@ test('le manifeste utilise des sources contrôlées et comprend les ressources P
   const mintTraffic=MANIFEST.filter((asset)=>asset.category==='traffic-vehicles'&&asset.url.includes('mint.gg'));
   assert.ok(mintTraffic.length>=4);
   assert.ok(mintTraffic.every((asset)=>asset.license==='CC0-1.0'));
-  for (const id of ['city-bus', 'licensed-taxi', 'delivery-van', 'road-motorcycle', 'japanese-bookshop', 'japanese-external-staircase', 'realistic-street-lamp']) {
+  for (const id of ['city-bus', 'licensed-taxi', 'delivery-van', 'road-motorcycle', 'japanese-bookshop', 'japanese-external-staircase', 'realistic-street-lamp', 'city-blue-sports', 'city-navy-sedan']) {
     assert.equal(MANIFEST.some((asset) => asset.id === id), true, `${id} absent du manifeste`);
   }
 });

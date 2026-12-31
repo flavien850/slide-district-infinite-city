@@ -269,7 +269,7 @@ test('la position de départ réelle de Shinjuku choisit le sens de la rue', asy
   const world = await read('src/world/ShinjukuWorld.js');
   assert.ok(world.includes('const eastWest = Number(Boolean(findRoadSurface(candidate.x - probe, candidate.z)))'));
   assert.ok(world.includes('const northSouth = Number(Boolean(findRoadSurface(candidate.x, candidate.z - probe)))'));
-  assert.ok(world.includes('const yaw = eastWest > northSouth ? Math.PI / 2 : 0;'));
+  assert.ok(world.includes('yaw: eastWest > northSouth ? Math.PI / 2 : 0,'));
 });
 
 test('la rue de secours reste détaillée quand les modèles PLATEAU ne répondent pas', async () => {

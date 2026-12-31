@@ -29,7 +29,7 @@ test('les ressources distantes ont des chemins locaux de secours et un installat
   const installer = await readFile(new URL('../scripts/download-assets.mjs', import.meta.url), 'utf8');
   assert.match(car, /localUrl/);
   assert.match(people, /localUrl/);
-  assert.match(installer, /sports-car\.glb/);
+  assert.match(installer, /mid-engine-supercar\.glb/);
   assert.match(installer, /urban-street-01\.hdr/);
 });
 

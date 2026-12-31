@@ -236,23 +236,23 @@ test('la commande S reste en marche arrière tant que reverseActive est vrai', a
   assert.match(game, /reverseActive: this\.state\?\.reverseActive \?\? false/);
 });
 
-test('les véhicules joueurs principaux utilisent les GLB CC0 à pivots +Z et animations de carrosserie', async () => {
+test('les véhicules joueurs principaux utilisent les GLB CC0 LOD0 et les pivots de roues Tevy', async () => {
   const car = await readFile(new URL('../src/vehicle/CarModel.js', import.meta.url), 'utf8');
   const manifest = await readFile(new URL('../scripts/download-assets.mjs', import.meta.url), 'utf8');
   const license = await readFile(new URL('../public/assets/ASSET-LICENSES.md', import.meta.url), 'utf8');
   assert.ok(car.includes("sports: { label: 'Coupé sportif · Apex Mid-engine'"));
-  assert.ok(car.includes("forwardAxis: '+Z', length: 4.622"));
+  assert.ok(car.includes("localUrl: import.meta.env.BASE_URL + 'assets/models/mid-engine-supercar.glb'"));
+  assert.ok(car.includes("url: 'https://tevy.dev/models/supercar/v2/lod0.glb'"));
   assert.ok(car.includes("gt: { label: 'Coupé GT · Midnight Touring'"));
-  assert.ok(car.includes("forwardAxis: '+Z', length: 4.702"));
-  assert.ok(car.includes('pivots.set(object.name.toLowerCase(),object)'));
+  assert.ok(car.includes("url: 'https://tevy.dev/models/electric-gt/v1/lod0.glb'"));
+  assert.ok(car.includes("wheel_fl:'wheel-front-left'"));
   assert.ok(car.includes('wheelNames.map(name=>pivots.get(name))'));
   assert.ok(car.includes('this.wheelSpinAxis=modelForwardAxis'));
-  assert.ok(car.includes('this.animationClips=new Map((animations??[]).map((clip)=>[clip.name,clip]))'));
-  for (const id of ['32495','32494','32492','32488','32514','32518','32491','32515']) {
-    assert.ok(manifest.includes('https://cdn.3dassets.dev/assets/'+id+'/v1/model.glb'),id);
+  for (const path of ['supercar/v2/lod0.glb','rally-car/v1/lod0.glb','family-sedan/v1/lod0.glb','electric-gt/v1/lod0.glb','estate-car/v1/lod0.glb','suv/v1/lod0.glb','classic-coupe/v1/lod0.glb','muscle-car/v1/lod0.glb']) {
+    assert.ok(manifest.includes('https://tevy.dev/models/'+path),path);
   }
-  assert.ok(license.includes('CC0 1.0 Universal'));
-  assert.ok(license.includes('Coupé grand tourisme'));
+  assert.ok(license.includes('CC0 1.0'));
+  assert.ok(license.includes('Mid-Engine Supercar'));
 });
 
 test('le reset de la voiture ne met pas la simulation en pause et neutralise les anciennes commandes', () => {

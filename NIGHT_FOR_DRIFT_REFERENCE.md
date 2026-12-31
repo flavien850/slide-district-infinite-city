@@ -34,8 +34,12 @@ https://app-408791.games.s3.yandex.net/408791/pvk800y1n6u9o39n9h44y4gjfobfdlb5/i
 | Progression | Points, combos et déblocages de voitures / améliorations / éléments cosmétiques annoncés | Moyenne ; économie exacte inconnue |
 | Dégâts | Dommages et effets de collision mentionnés | Moyenne ; modèle de dégâts exact inconnu |
 | Météo | Conditions météorologiques dynamiques annoncées par BrightestGames | Faible à moyenne ; non confirmées dans le binaire |
+| Moteur / format | Unity, orientation paysage, PC et Android | Élevée : fiche Playgama |
+| Mise à jour Playgama | Septembre 2026 | Élevée : fiche Playgama consultée le 31 décembre 2026 |
+| Classement | La fiche Playgama affiche un leaderboard quotidien (44 joueurs listés) | Moyenne : visible sur la fiche de distribution, à confirmer en jeu |
+| Sauvegardes cloud | BrightestGames indique que les cloud saves ne sont pas pris en charge | Moyenne : dépend potentiellement du portail de diffusion |
 | Modes | La fiche BrightestGames cite entraînement, défis chronométrés et épreuves de combo | Faible à moyenne ; liste de modes non vérifiée dans le jeu |
-| Commandes PC | Haut = accélérer ; gauche/droite = tourner ; bas ou espace = frein / contrôle du drift | Moyenne à élevée : description détaillée de BrightestGames |
+| Commandes PC | Flèche haut = accélérer ; gauche/droite = tourner ; bas ou espace = freiner | Moyenne à élevée : même mapping publié par Playgama et BrightestGames |
 | Commandes mobiles | Boutons directionnels tactiles | Moyenne à élevée |
 | HUD, menus et caméra | Aucun inventaire fiable de captures d'écran n'a pu être confirmé | Inconnu |
 | Physique exacte | Pas de valeurs de pneus, masse, moteur, angles, différentiel ni coefficients vérifiés | Inconnu |
@@ -46,13 +50,15 @@ La fiche Yandex expose une URL de lecteur de jeu et un logo. Une fiche miroir Fr
 
 1. Yandex Games — identité, auteur, date et lecteur de la build :  
    https://yandex.ru/games/app/night-for-drift-408791?info=true
-2. BrightestGames — description des environnements, véhicules, personnalisation, points, dommages et commandes :  
-   https://www.brightestgames.com/game/night-for-drift
-3. VitalityGames — description secondaire du drift, des circuits et de la progression :  
-   https://www.vitalitygames.com/games/night-for-drift.html
-4. Playgama — fiche de distribution complémentaire, à vérifier si la page redevient disponible :  
+2. Playgama — version Unity, orientation paysage, plateformes, dernière mise à jour et leaderboard affiché :  
    https://playgama.com/EN/game/night-for-drift
-5. Google Play — application homonyme CrGame, à ne pas prendre comme cible :  
+3. BrightestGames — description des environnements, véhicules, personnalisation, points, dommages, plateformes et commandes :  
+   https://www.brightestgames.com/game/night-for-drift
+4. VitalityGames — description secondaire du drift, des circuits et de la progression :  
+   https://www.vitalitygames.com/games/night-for-drift.html
+5. Jopi — répétition des contrôles et personnalisation, autre page de distribution :  
+   https://jopi.com/game/game/night-for-drift
+6. Google Play — application homonyme CrGame, à ne pas prendre comme cible :  
    https://play.google.com/store/apps/details?id=com.CrGame.NightForDrift
 
 ## 4. Spécification de reconstruction indépendante
@@ -193,3 +199,12 @@ Les métriques (notes, votes, classement et joueurs) sont variables avec le temp
 - Traiter le classement comme un système complémentaire : score, meilleure session et tableau des meilleurs, avec stockage local tant qu'aucun backend multijoueur n'est demandé.
 - Faire en sorte que la progression récompense la continuité et la précision d'une glisse plutôt que la seule vitesse.
 - Ne pas présenter « practice/time challenge/combo trial » comme les noms originaux exacts des modes tant qu'une observation directe de la build 408791 ne les confirme pas.
+
+
+## 8. Complément de recherche — fiche Playgama du 31 décembre 2026
+
+La version Playgama de la fiche consultée indique : **Unity**, orientation paysage, PC et Android, date de sortie février 2025 et dernière mise à jour septembre 2026. La même fiche affiche un tableau de classement quotidien avec 44 joueurs. La page ne permet pas de confirmer si ce leaderboard appartient au jeu lui-même ou à la couche de plateforme ; en reconstruction indépendante, prévoir au minimum un panneau de records personnels et une abstraction de classement en ligne qui pourra être branchée à un service lorsque l'hébergement le permettra.
+
+Les contrôles PC sont explicitement publiés par Playgama et repris par BrightestGames : flèche haut pour l'accélération, gauche/droite pour tourner et flèche bas ou espace pour freiner. Le dépôt prend déjà en charge les flèches et les touches AZERTY/WASD ; le HUD indique actuellement Espace = frein à main. Ce point reste à régler après inspection directe de la build, car « frein » peut désigner frein de service ou frein à main selon le site et sa traduction. Ne pas supprimer l'accès au frein à main sans vérifier la conduite.
+
+BrightestGames indique aussi que les cloud saves ne sont pas pris en charge sur sa version de distribution ; la sauvegarde locale de la branche est donc cohérente avec cette observation, mais il faudra adapter le stockage à la plateforme finale si une version Playgama/Yandex est visée.

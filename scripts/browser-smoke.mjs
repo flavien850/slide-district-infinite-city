@@ -484,11 +484,12 @@ try {
       spawn, blockingBuildings, cameraMode: game.cameraMode,
       cityBuildings:trackObjects.includes('night-city-trackside-building-facades'),
       illuminatedWindows:trackObjects.includes('night-city-illuminated-windows'),
+      cityTrees:trackObjects.includes('night-city-trackside-tree-canopies'),
       trackRubber:trackObjects.includes('circuit-rubber-deposits'),
     };
   });
   report.track = safeJSON(circuit);
-  if (circuit.mode !== 'campaign' || circuit.track !== 'paris-ring' || circuit.checkpoints < 5 || !circuit.worldReady || circuit.blockingBuildings > 0 || circuit.cameraMode !== 0 || !circuit.cityBuildings || !circuit.illuminatedWindows || !circuit.trackRubber) {
+  if (circuit.mode !== 'campaign' || circuit.track !== 'paris-ring' || circuit.checkpoints < 5 || !circuit.worldReady || circuit.blockingBuildings > 0 || circuit.cameraMode !== 0 || !circuit.cityBuildings || !circuit.illuminatedWindows || !circuit.cityTrees || !circuit.trackRubber) {
     throw new Error('Le circuit sélectionné ne s’est pas initialisé : ' + JSON.stringify(circuit));
   }
   report.journeys.push({ name: 'Campagne · Paris Ring', status: 'passed', observed: 'Circuit procédural chargé avec '+circuit.checkpoints+' portiques de secteur.' });

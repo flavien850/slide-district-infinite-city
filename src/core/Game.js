@@ -173,7 +173,7 @@ export class Game {
     if($('city-select'))$('city-select').value=FREE_CITIES.has(this.profile.selectedCity)?this.profile.selectedCity:'tokyo';
     const initialTrackTime=TRACKS[$('track-select')?.value]?.recommendedTime;
     if(initialTrackTime&&$('time-select'))$('time-select').value=initialTrackTime;
-    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.bindTrackBrowser();this.bindCityBrowser();this.setMenuTab('race');
+    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.bindCarBrowser();this.bindTrackBrowser();this.bindCityBrowser();this.setMenuTab('race');
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>{
       const action=()=>this.setMenuTab(button.dataset.menuTab);button.addEventListener('click',action);
       this.eventHandlers.push(()=>button.removeEventListener('click',action));
@@ -549,6 +549,92 @@ export class Game {
     set('city-browser-count',FREE_CITIES.size+' DESTINATIONS');
   }
 
+  drawCarCollectionArt(canvas,id) {
+    const ctx=canvas?.getContext?.('2d');if(!ctx)return false;
+    const w=canvas.width,h=canvas.height;
+    const keys=Object.keys(CAR_CATALOG),index=Math.max(0,keys.indexOf(id));
+    const palettes=['#52dce9','#86a9ff','#a5b4c7','#e16f72','#c5a36d','#a0aa9f','#e3b2a1','#c28be5','#ef7059','#9ba7b6','#4abbd7','#6c8cba'];
+    const accent=palettes[index%palettes.length];
+    const sky=ctx.createLinearGradient(0,0,w,h);sky.addColorStop(0,'#142238');sky.addColorStop(1,'#080e1a');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='rgba(180,202,240,.10)';ctx.lineWidth=1;
+    for(let x=14;x<w;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+    ctx.fillStyle='rgba(3,6,13,.85)';ctx.fillRect(0,h*.78,w,h*.22);
+    ctx.strokeStyle='rgba(255,255,255,.32)';ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(0,h*.91);ctx.lineTo(w,h*.91);ctx.stroke();ctx.setLineDash([]);
+    const suv=id==='suv',sedan=['sedan','sportSedan','navySedan'].includes(id),hatch=id==='hatch',convertible=id==='convertible',wedge=id==='retroWedge';
+    const baseY=h*.70,front=w*.84,rear=w*.16,roofTop=suv?h*.25:sedan?h*.34:h*.39;
+    const roofRear=convertible?h*.55:roofTop,roofFront=suv?h*.31:h*.47;
+    ctx.save();ctx.shadowColor=accent;ctx.shadowBlur=15;
+    ctx.beginPath();ctx.moveTo(rear,baseY-h*.10);ctx.lineTo(w*.22,baseY-h*.27);
+    ctx.lineTo(w*.34,roofRear);ctx.lineTo(w*.62,roofFront);
+    ctx.lineTo(w*.76,baseY-h*.23);ctx.lineTo(front,baseY-h*.11);
+    ctx.lineTo(front-h*.015,baseY+h*.015);ctx.lineTo(rear+h*.02,baseY+h*.015);ctx.closePath();
+    const body=ctx.createLinearGradient(0,roofTop,0,baseY);
+    body.addColorStop(0,accent);body.addColorStop(.55,'#263f59');body.addColorStop(1,'#0e1828');
+    ctx.fillStyle=body;ctx.fill();ctx.restore();
+    ctx.strokeStyle='rgba(235,247,255,.62)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(w*.36,roofRear+2);ctx.lineTo(w*.61,roofFront+2);ctx.lineTo(w*.69,baseY-h*.19);ctx.lineTo(w*.31,baseY-h*.19);ctx.closePath();
+    ctx.fillStyle='rgba(17,34,52,.94)';ctx.fill();ctx.strokeStyle='rgba(197,222,245,.55)';ctx.stroke();
+    ctx.fillStyle='rgba(230,242,255,.62)';ctx.fillRect(front-4,baseY-h*.105,4,3);
+    ctx.fillStyle='#ff6969';ctx.fillRect(rear+1,baseY-h*.11,5,4);
+    for(const x of [w*.31,w*.69]){
+      ctx.beginPath();ctx.arc(x,baseY+h*.005,h*.13,0,Math.PI*2);ctx.fillStyle='#070a10';ctx.fill();
+      ctx.beginPath();ctx.arc(x,baseY+h*.005,h*.087,0,Math.PI*2);ctx.fillStyle='#8c9eac';ctx.fill();
+      ctx.beginPath();ctx.arc(x,baseY+h*.005,h*.055,0,Math.PI*2);ctx.fillStyle='#1b2b3c';ctx.fill();
+      ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();
+    }
+    ctx.restore();return true;
+  }
+
+  bindCarBrowser() {
+    const root=$('car-collection-grid');
+    if(!root||this.carBrowserBound)return false;
+    const action=(event)=>{
+      const choice=event.target.closest('[data-car-pick]');
+      if(!choice)return;
+      const id=choice.dataset.carPick;
+      if(!CAR_CATALOG[id])return;
+      const selector=$('car-select');
+      if(selector){selector.value=id;selector.dispatchEvent(new Event('change',{bubbles:true}));}
+    };
+    root.addEventListener('click',action);
+    this.eventHandlers.push(()=>root.removeEventListener('click',action));
+    this.carBrowserBound=true;
+    this.renderCarBrowser();
+    return true;
+  }
+
+  renderCarBrowser() {
+    const grid=$('car-collection-grid');
+    if(!grid)return;
+    const entries=Object.entries(CAR_CATALOG);
+    const owned=this.profile?.ownedCars??[];
+    const selected=this.car?.id??this.profile?.selectedCar??'sports';
+    grid.replaceChildren();
+    for(const [id,spec] of entries){
+      const isOwned=owned.includes(id),isSelected=id===selected;
+      const card=document.createElement('button');
+      card.type='button';card.className='car-collection-card'+(isSelected?' is-selected':'')+(isOwned?' is-owned':'');
+      card.dataset.carPick=id;card.setAttribute('aria-pressed',String(isSelected));
+      const art=document.createElement('canvas');art.className='car-collection-art';art.width=360;art.height=150;art.setAttribute('aria-hidden','true');
+      this.drawCarCollectionArt(art,id);
+      const info=document.createElement('span');info.className='car-collection-info';
+      const category=document.createElement('small');category.textContent=id==='sports'?'FLAGSHIP / GT':id==='gt'?'JDM / COUPÉ':id==='suv'?'SPORT UTILITY':id==='convertible'?'GRAND TOURING':id==='driftClassic'?'DRIFT CLASSIC':id==='navySedan'?'AWD / EXECUTIVE':'SPORT';
+      const name=document.createElement('strong');name.textContent=spec.label;
+      const stats=document.createElement('span');stats.className='car-collection-stats';
+      stats.textContent=Math.round(spec.power/735.5)+' CH  ·  '+spec.drive+'  ·  '+Math.round(spec.torque)+' NM';
+      const price=document.createElement('span');price.className='car-collection-price';
+      price.textContent=isOwned?'VÉHICULE POSSÉDÉ':'PRIX · '+(spec.price??0).toLocaleString('fr-FR')+' CR';
+      const action=document.createElement('span');action.className='car-collection-action';
+      action.textContent=isSelected?'SÉLECTIONNÉ':isOwned?'CHOISIR':'ACHETER / CHOISIR';
+      info.append(category,name,stats,price,action);card.append(art,info);grid.append(card);
+    }
+    const count=$('car-collection-count');
+    if(count)count.textContent=owned.length+' / '+entries.length+' POSSÉDÉES';
+    const wallet=$('car-collection-wallet');
+    if(wallet)wallet.textContent=(this.profile?.credits??0).toLocaleString('fr-FR')+' CR';
+  }
+
   updateCareerUI() {
     const credits=this.profile?.credits??25000;
     for(const id of ['menu-wallet','career-credits']){const el=$(id);if(el)el.textContent=credits.toLocaleString('fr-FR')+' CR';}
@@ -561,7 +647,7 @@ export class Game {
     const breakdown=this.profile.lastRewardBreakdown??{};
     if($('career-reward-detail'))$('career-reward-detail').textContent='DRIFT '+Math.floor(breakdown.score??0).toLocaleString('fr-FR')+' · COMBO '+Math.floor(breakdown.combo??0).toLocaleString('fr-FR')+' · SECTEURS '+Math.floor(breakdown.sectors??0).toLocaleString('fr-FR')+' CR';
     if($('career-distance'))$('career-distance').textContent=(Number(this.profile.totalDistance??0)/1000).toFixed(1)+' KM';
-    this.updateCarOptions();this.updatePerformanceTierUI();
+    this.updateCarOptions();this.renderCarBrowser();this.updatePerformanceTierUI();
   }
 
   updateCarOptions() {

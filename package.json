@@ -16,8 +16,8 @@
     "assets:download": "node scripts/download-assets.mjs",
     "assets:install": "node scripts/download-assets.mjs && node scripts/copy-draco-decoders.mjs && npm run build",
     "test:browser": "node scripts/browser-smoke.mjs",
-    "predev": "node scripts/prepare-home-artwork.mjs && node scripts/copy-draco-decoders.mjs",
-    "prebuild": "node scripts/prepare-home-artwork.mjs && node scripts/copy-draco-decoders.mjs",
+    "predev": "node scripts/copy-draco-decoders.mjs",
+    "prebuild": "node scripts/copy-draco-decoders.mjs",
     "precheck": "node scripts/prepare-home-artwork.mjs",
     "pretest": "node scripts/prepare-home-artwork.mjs"
   },

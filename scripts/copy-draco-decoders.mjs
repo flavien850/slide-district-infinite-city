@@ -1,3 +1,4 @@
+import './prepare-home-artwork.mjs';
 import { cp, mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

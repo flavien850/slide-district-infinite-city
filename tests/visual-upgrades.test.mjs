@@ -103,7 +103,7 @@ test('la météo humide pilote l’étalonnage cinéma du monde réel', async ()
   assert.ok(game.includes("const wet=this.weather==='rain'?.72:0"));
   assert.ok(game.includes('this.renderer.updateLighting({time:this.time,wetness:wet,city:this.city})'));
   assert.ok(renderer.includes('this.gradePass.uniforms.wetness.value = wet'));
-  assert.ok(renderer.includes('this.scene.environmentIntensity = 0.32 + day * 0.12 + night * 0.17 + wet * 0.10'));
+  assert.ok(renderer.includes('this.scene.environmentIntensity = 0.30 + day * 0.10 + night * 0.14 + wet * 0.08;'));
 });
 
 test('la fumée de pneus possède une transparence indépendante et une vraie courbe de dissipation', async () => {
@@ -198,9 +198,9 @@ test('les nouveaux modèles du garage ont des sources CC0 et sont disponibles lo
   const cars = await read('src/vehicle/CarModel.js');
   const downloader = await read('scripts/download-assets.mjs');
   for (const id of ['driftClassic', 'redCoupe', 'retroWedge','blueSports','navySedan']) assert.ok(cars.includes(id), id);
-  for (const file of ['sport-hatch.glb','premium-sedan.glb','gt-coupe.glb',
-    'sport-sedan.glb','coupe-suv.glb','convertible.glb','drift-classic-coupe.glb',
-    'red-sports-coupe.glb','retro-wedge.glb','city-blue-sports.glb','city-navy-sedan.glb']) assert.ok(downloader.includes(file), file);
+  for (const file of ['mid-engine-sports-car.glb','hot-hatch-cc0.glb','executive-saloon-cc0.glb',
+    'grand-touring-coupe.glb','sports-saloon-cc0.glb','coupe-suv-cc0.glb','convertible-roof-up.glb',
+    'classic-muscle-coupe.glb','red-sports-coupe.glb','retro-wedge.glb','city-blue-sports.glb','city-navy-sedan.glb']) assert.ok(downloader.includes(file), file);
   const html=await read('index.html');
   for (const id of ['blueSports','navySedan']) assert.ok(html.includes('option value="'+id+'"'));
   assert.ok(html.includes('id="car-collection-grid"'));

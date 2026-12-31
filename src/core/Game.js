@@ -1106,12 +1106,20 @@ export class Game {
       || this.mode !== 'freestyle' || this.track !== 'shinjuku-real'
       || !this.state || !this.car) return false;
 
+    const currentSpawn = this.world.spawnPoint;
+    if (!currentSpawn || Math.hypot(currentSpawn.x-realSpawn.x,currentSpawn.z-realSpawn.z) > .25) return false;
+
+    // Never reset controls or relocate a driver once a session has begun.
+    // The new real-road spawn is retained for the player's next manual recovery (R).
+    if (this.started) {
+      this.toast('Voirie PLATEAU chargée · touche R pour rejoindre la chaussée, sans interrompre la session.');
+      return false;
+    }
     const distanceFromFallback = Math.hypot(
       this.state.x - fallbackSpawn.x,
       this.state.z - fallbackSpawn.z,
     );
     const speed = Math.hypot(this.state.vx ?? 0, this.state.vz ?? 0);
-    // Never teleport somebody who has already driven away from the placeholder street.
     if (distanceFromFallback > 22 || speed > 1.8) {
       this.toast('Voirie PLATEAU chargée · position conservée, touche R pour rejoindre la chaussée.');
       return false;

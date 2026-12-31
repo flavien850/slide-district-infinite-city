@@ -40,9 +40,9 @@ const GEAR_RATIOS = [3.18, 2.12, 1.52, 1.18, 0.94, 0.78];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
-// Normal convention: left is negative and right is positive. The default inversion
-// is enabled to compensate for the reversed controls reported in the published build.
-export function mapSteeringInput({ left = false, right = false, axis = 0, inverted = true } = {}) {
+// Normal convention: left is negative and right is positive. Keep this as the
+// default; inverted steering is an explicit accessibility preference, not the baseline.
+export function mapSteeringInput({ left = false, right = false, axis = 0, inverted = false } = {}) {
   const standard = (right ? 1 : 0) - (left ? 1 : 0) + clamp(axis, -1, 1);
   const mapped = clamp(inverted ? -standard : standard, -1, 1);
   return Math.abs(mapped) < 1e-8 ? 0 : mapped;

@@ -54,7 +54,7 @@ test('la QA navigateur continue les contrôles de conduite quand le monde réel 
   const browser = await read('scripts/browser-smoke.mjs');
   assert.ok(browser.includes("if (!scene.realDataReady && !scene.usingFallback)"));
   assert.ok(browser.includes("status: scene.realDataReady ? 'passed' : 'warning'"));
-  assert.ok(browser.includes('la rue locale de secours est active et les tests de conduite continuent'));
+  assert.ok(browser.includes('la rue locale PBR de secours reste jouable et les tests de conduite continuent'));
 });
 
 test('le garage affiche un vrai canvas 3D interactif et synchronise la voiture sélectionnée', async () => {

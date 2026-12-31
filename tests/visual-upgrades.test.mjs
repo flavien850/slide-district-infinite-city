@@ -410,3 +410,21 @@ test('la flotte réaliste repose sur des voitures Tevy CC0 haute densité et des
   assert.ok(catalog.metadata.city_detail.includes('façade izakaya'));
   assert.equal(downloader.includes('cdn.3dassets.dev'), false);
 });
+
+
+test('le menu desktop est un showroom 3D plein écran avec navigation en bas', async () => {
+  const css = await read('src/ui/night-for-drift.css');
+  const html = await read('index.html');
+  assert.ok(css.includes('#main-menu .menu-car-preview{\n    position:absolute;inset:0;'));
+  assert.ok(css.includes('#main-menu .menu-nav{\n    position:absolute;left:50%;right:auto;top:auto;bottom:18px;'));
+  assert.ok(css.includes('#main-menu .menu-card.menu-panel{\n    position:absolute;top:50%;right:28px;'));
+  assert.ok(html.includes('id="menu-car-preview-canvas"'));
+  assert.ok(html.includes('id="menu-session-panel"'));
+});
+
+test('la version mobile conserve le sélecteur de voiture, les catégories et le panneau de session', async () => {
+  const css = await read('src/ui/night-for-drift.css');
+  for (const token of ['@media(max-width:820px)', '#main-menu .menu-car-card{position:relative;inset:auto;', '#main-menu .menu-nav{position:relative;left:auto;', '#main-menu .menu-card.menu-panel{position:relative;']) {
+    assert.ok(css.includes(token), token);
+  }
+});

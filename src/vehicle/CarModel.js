@@ -250,35 +250,112 @@ export class CarModel {
     }
 
     const candidatePaintMaterials = [];
+    const physicalMaterialCache = new WeakMap();
+    const upgradedSourceMaterials = new Set();
+    const textureSlots = ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','clearcoatMap','clearcoatRoughnessMap'];
+    let triangleCount = 0;
+
+    const improveTextureSampling = (material) => {
+      for (const slot of textureSlots) {
+        const texture = material?.[slot];
+        if (!texture?.isTexture) continue;
+        texture.anisotropy = Math.max(texture.anisotropy ?? 1, 8);
+        texture.generateMipmaps = true;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+      }
+    };
+    const physicalVariant = (source, role) => {
+      if (!source?.isMeshStandardMaterial) return source;
+      let variants = physicalMaterialCache.get(source);
+      if (!variants) {
+        variants = new Map();
+        physicalMaterialCache.set(source, variants);
+      }
+      if (variants.has(role)) return variants.get(role);
+      const material = new THREE.MeshPhysicalMaterial().copy(source);
+      material.name = (source.name || 'vehicle-material') + (role === 'paint' ? ' · HD clearcoat' : ' · HD glass');
+      if (role === 'paint') {
+        material.metalness = Math.max(material.metalness ?? 0, .62);
+        material.roughness = Math.min(material.roughness ?? .34, .235);
+        material.clearcoat = Math.max(material.clearcoat ?? 0, .96);
+        material.clearcoatRoughness = Math.min(material.clearcoatRoughness ?? .14, .075);
+        material.envMapIntensity = Math.max(material.envMapIntensity ?? 1, 1.55);
+        material.reflectivity = Math.max(material.reflectivity ?? 0, .82);
+      } else {
+        material.metalness = Math.min(material.metalness ?? .24, .32);
+        material.roughness = Math.min(material.roughness ?? .18, .105);
+        material.clearcoat = Math.max(material.clearcoat ?? 0, .96);
+        material.clearcoatRoughness = Math.min(material.clearcoatRoughness ?? .12, .07);
+        material.transmission = Math.max(material.transmission ?? 0, .06);
+        material.thickness = Math.max(material.thickness ?? 0, .08);
+        material.envMapIntensity = Math.max(material.envMapIntensity ?? 1, 1.5);
+      }
+      improveTextureSampling(material);
+      variants.set(role, material);
+      upgradedSourceMaterials.add(source);
+      return material;
+    };
+
     model.traverse((obj)=>{
       if(obj.isMesh){
         obj.castShadow=true;
         obj.receiveShadow=true;
-        // Small body-kit parts, mirrors, exhaust tips and splitters can otherwise
-        // vanish when their imported bounding spheres are inaccurate.
+        // Imported mirror housings, splitters, calipers and body trim can be very small.
         obj.frustumCulled=false;
+        if(obj.geometry){
+          if(!obj.geometry.getAttribute('normal'))obj.geometry.computeVertexNormals();
+          if(!obj.geometry.boundingSphere)obj.geometry.computeBoundingSphere();
+          const geometry=obj.geometry;
+          triangleCount+=geometry.index?Math.floor(geometry.index.count/3):Math.floor((geometry.attributes.position?.count??0)/3);
+        }
       }
-      const name=`${obj.name} ${obj.parent?.name ?? ''}`.toLowerCase();
+      const name=(obj.name+' '+(obj.parent?.name??'')).toLowerCase();
       if(obj.isMesh){
-        const materials=Array.isArray(obj.material)?obj.material:[obj.material];
-        materials.forEach((mat)=>{
-          if(!mat)return;
-          const materialName=`${mat.name ?? ''} ${name}`.toLowerCase();
+        const sourceList=Array.isArray(obj.material)?obj.material:[obj.material];
+        const enhancedList=sourceList.map((sourceMaterial)=>{
+          if(!sourceMaterial)return sourceMaterial;
+          const materialName=(sourceMaterial.name??'')+' '+name;
           const likelyPaint=/body|paint|car.?paint|shell|exterior/.test(materialName);
+          const isGlass=/glass|window|windshield/.test(materialName);
           const nonPaint=/glass|window|windshield|tire|tyre|rubber|wheel|rim|interior|lamp|light|headlamp|exhaust|carbon|spoiler|wing|brake|disc/.test(materialName);
-          if(likelyPaint && !nonPaint && mat.color){
-            mat.color.set(this.color);
-            mat.metalness=Math.max(mat.metalness??0,.58);
-            mat.roughness=Math.min(mat.roughness??.35,.24);
-            mat.envMapIntensity=Math.max(mat.envMapIntensity??1,1.35);
-            if('reflectivity' in mat)mat.reflectivity=Math.max(mat.reflectivity??0,.78);
-            if('clearcoat' in mat){mat.clearcoat=1;mat.clearcoatRoughness=.065;}
-            if(!candidatePaintMaterials.includes(mat))candidatePaintMaterials.push(mat);
+
+          if(likelyPaint&&!nonPaint&&sourceMaterial.color){
+            const material=physicalVariant(sourceMaterial,'paint');
+            material.color.set(this.color);
+            improveTextureSampling(material);
+            if(!candidatePaintMaterials.includes(material))candidatePaintMaterials.push(material);
+            return material;
           }
-          if(/glass|window|windshield/.test(materialName)){mat.roughness=.12;mat.metalness=.38;mat.envMapIntensity=1.65;}
+          if(isGlass){
+            const material=physicalVariant(sourceMaterial,'glass');
+            material.roughness=Math.min(material.roughness??.15,.105);
+            improveTextureSampling(material);
+            return material;
+          }
+
+          if(/tire|tyre|rubber/.test(materialName)){
+            if('roughness' in sourceMaterial)sourceMaterial.roughness=Math.max(sourceMaterial.roughness??.7,.82);
+            if('metalness' in sourceMaterial)sourceMaterial.metalness=Math.min(sourceMaterial.metalness??0,.04);
+          }else if(/rim|alloy|wheel|brake|disc|caliper/.test(materialName)){
+            if('metalness' in sourceMaterial)sourceMaterial.metalness=Math.max(sourceMaterial.metalness??.5,.78);
+            if('roughness' in sourceMaterial)sourceMaterial.roughness=Math.min(sourceMaterial.roughness??.35,.27);
+            if('envMapIntensity' in sourceMaterial)sourceMaterial.envMapIntensity=Math.max(sourceMaterial.envMapIntensity??1,1.35);
+          }
+          improveTextureSampling(sourceMaterial);
+          return sourceMaterial;
         });
+        obj.material=Array.isArray(obj.material)?enhancedList:enhancedList[0];
       }
     });
+
+    // The replaced source materials are no longer referenced by the imported scene.
+    // dispose() releases their GPU programs but intentionally leaves shared textures alive.
+    const stillReferenced=new Set();
+    model.traverse((obj)=>{
+      if(!obj.isMesh)return;
+      for(const material of Array.isArray(obj.material)?obj.material:[obj.material])if(material)stillReferenced.add(material);
+    });
+    for(const material of upgradedSourceMaterials)if(!stillReferenced.has(material))material.dispose();
 
     if (candidatePaintMaterials.length === 0) {
       loadDiagnostics.fallback(
@@ -384,7 +461,10 @@ export class CarModel {
     this.setStance(this.stance);this.setWheelStyle(this.wheelStyle);this.setWheelColor(this.rimColor);this.setAeroOptions();
     this.panelState={doors:false,bonnet:false,boot:false};
     const wheelDetail=wheelNodesAreVirtual?'4 points de contact physiques · roues du GLB fusionnées':'4 pivots de roues 3D séparés';
-    loadDiagnostics.done('player-car-quality','Modèle de voiture détaillé',`${wheelDetail} · ${this.animationClips.size} animations chargées.`);
+    this.triangleCount=triangleCount;
+    const detailLabel=this.id==='sports'&&triangleCount>=100000?'Modèle vedette haute définition':'Modèle 3D détaillé';
+    const triangleLabel=triangleCount.toLocaleString('fr-FR')+' triangles · '+meshCount.length+' maillages';
+    loadDiagnostics.done('player-car-quality',detailLabel,`${triangleLabel} · ${wheelDetail} · ${animations.length} animations · finitions PBR renforcées.`);
     this.onModelChanged?.(this);
     return true;
   }

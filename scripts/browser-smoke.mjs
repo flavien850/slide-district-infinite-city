@@ -316,6 +316,13 @@ try {
       orthophotoGroundY: game.world.orthoGroundY ?? null,
       roadPBRMaterialCount: game.world.roadPBRMaterialCount ?? 0,
       roadMeshes: game.world.layers?.get('roads')?.tiles?.group?.children?.length ?? 0,
+      nightDressing: (() => {
+        const group=game.world.nightDressingGroup;
+        let meshes=0;
+        group?.traverse(object=>{if(object.isMesh)meshes++;});
+        return {present:Boolean(group),name:group?.name??null,children:group?.children?.length??0,
+          meshes,colliders:game.world.nightDressingColliders?.length??0};
+      })(),
       roadRenderSamples: (() => {
         const root=game.world.layers?.get('roads')?.tiles?.group, samples=[];
         root?.traverse(object=>{
@@ -381,6 +388,16 @@ try {
   }
   if (!scene.realDataReady && !scene.usingFallback) {
     throw new Error('Ni le monde PLATEAU réel ni la rue de secours ne sont disponibles : ' + JSON.stringify(scene.failedLayers));
+  }
+  if (scene.realDataReady && (!scene.nightDressing.present || scene.nightDressing.meshes < 60 || scene.nightDressing.colliders < 8)) {
+    throw new Error('Le quartier nocturne Shinjuku n’a pas conservé ses façades, enseignes et collisions : ' + JSON.stringify(scene.nightDressing));
+  }
+  if (scene.realDataReady) {
+    report.journeys.push({
+      name:'Décor japonais de nuit · façades, enseignes, voitures et mobilier conservés',
+      status:'passed',
+      observed:scene.nightDressing.meshes+' maillages décoratifs · '+scene.nightDressing.colliders+' obstacles conservés autour des routes PLATEAU.'
+    });
   }
   if (consoleErrors.some((message) => /No DRACOLoader instance provided/.test(message))) {
     throw new Error('Le chargeur Draco manque encore pour les tuiles PLATEAU.');

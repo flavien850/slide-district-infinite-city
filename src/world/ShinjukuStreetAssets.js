@@ -15,7 +15,10 @@ const ASSETS = [
   { key: 'car', file: 'realistic-black-car.glb', label: 'Berline stationnée haute définition' },
   { key: 'bookshop', file: 'japanese-bookshop.glb', label: 'Vitrine commerciale japonaise' },
   { key: 'alley', file: 'izakaya-alley.glb', label: 'Ruelle Izakaya et ramen' },
-  { key: 'school', file: 'japanese-school-street.glb', label: 'Rue commerçante et école japonaise' },
+  { key: 'school', file: 'japanese-school-street.glb', label: 'Immeuble japonais étroit avec escalier extérieur' },
+  { key: 'apartment', file: 'apartment-block.glb', label: 'Grand immeuble résidentiel à façades éclairées' },
+  { key: 'shopFacade', file: 'tokyo-shop-facade.glb', label: 'Façade commerciale urbaine lumineuse' },
+  { key: 'ac', file: 'japanese-ac-unit.glb', label: 'Climatiseurs extérieurs japonais' },
 ];
 
 function disposeSceneGeometry(root) {
@@ -165,9 +168,15 @@ export class ShinjukuStreetAssets {
     if (alley) this.addScene(alley, { x: -30, y: 0, z: 78, yaw: -Math.PI * .5, scale: 1 }, 'shinjuku-izakaya-night-alley');
     const school = this.models.get('school');
     if (school) this.addScene(school, { x: 30, y: 0, z: 142, yaw: Math.PI * .5, scale: 1 }, 'shinjuku-japanese-city-landmark');
+    const apartment = this.models.get('apartment');
+    if (apartment) this.addScene(apartment, { x: -35, y: 0, z: -64, yaw: Math.PI * .5, scale: .82 }, 'shinjuku-lit-residential-tower');
+    const shopFacade = this.models.get('shopFacade');
+    if (shopFacade) this.addScene(shopFacade, { x: -19, y: 0, z: -2, yaw: Math.PI * .5, scale: 1 }, 'shinjuku-neon-shop-facade');
+    const ac = this.models.get('ac');
+    if (ac) this.addInstances(ac, [{ x: -20.1, y: 0, z: -18, yaw: Math.PI * .5, scale: 1 }, { x: -20.1, y: 0, z: 54, yaw: Math.PI * .5, scale: 1 }, { x: 20.1, y: 0, z: 112, yaw: -Math.PI * .5, scale: 1 }], 'shinjuku-wall-mounted-air-conditioners');
 
     this.addRoadMarkings();
-    const propCount = ['lamp','vending','bench','recycling','shelter','car','bookshop','alley','school'].filter((key) => this.models.has(key)).length;
+    const propCount = ['lamp','vending','bench','recycling','shelter','car','bookshop','alley','school','apartment','shopFacade','ac'].filter((key) => this.models.has(key)).length;
     this.hasStreetFurniture = propCount >= 4;
     const count = this.models.size;
     if (count) loadDiagnostics.done('shinjuku-real-street-assets', 'Vie urbaine 3D · Shinjuku', count + '/' + ASSETS.length + ' modèles CC0 chargés ; scènes japonaises fusionnées par matériau, arbres et mobilier instanciés.');

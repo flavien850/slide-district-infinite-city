@@ -107,3 +107,10 @@ La refonte reste sur `night-for-drift-rebuild` et dans la pull request brouillon
 - Les grands GLB statiques sont fusionnés par matériau ; les objets répétés passent par `InstancedMesh`.
 - Marquages de chaussée, passage piéton, grilles d'évacuation et plaques d'égout ajoutés autour du départ.
 - Validation visuelle et Chromium à lancer sur le commit de cette branche. Les chiffres de performance et la fidélité visuelle restent à mesurer après chargement des nouveaux modèles ; aucun résultat n'est présumé avant le workflow.
+
+## Migration des modèles haute densité vers Tevy CC0
+- Suppression du CDN inaccessible `cdn.3dassets.dev`.
+- Garage : modèles Tevy LOD0, dont une supercar à 159 952 triangles et une berline à 149 996 triangles.
+- Trafic : fichiers LOD1 locaux pour berlines, GT, supercar, SUV, taxi, fourgon, bus et scooter.
+- Shinjuku : sakura, distributeurs, lampadaires, bancs, abribus, poubelles, izakaya, façades, tour résidentielle et climatiseurs.
+- Validation du téléchargement binaire, du build et de Chromium restant obligatoire.

@@ -13,14 +13,14 @@ const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x1d3443, metalness: .5
 const ROAD_GRID = 120;
 let trafficSystemSequence = 0;
 const MODEL_URLS = [
-  { kind: 'car', length: 4.62, local: import.meta.env.BASE_URL + 'assets/models/premium-sedan.glb', remote: 'https://cdn.3dassets.dev/assets/32492/v1/model.glb' },
-  { kind: 'car', length: 4.48, local: import.meta.env.BASE_URL + 'assets/models/sport-sedan.glb', remote: 'https://cdn.3dassets.dev/assets/32514/v1/model.glb' },
-  { kind: 'car', length: 4.42, local: import.meta.env.BASE_URL + 'assets/models/gt-coupe.glb', remote: 'https://cdn.3dassets.dev/assets/32488/v1/model.glb' },
-  { kind: 'car', length: 4.38, local: import.meta.env.BASE_URL + 'assets/models/coupe-suv.glb', remote: 'https://cdn.3dassets.dev/assets/32518/v1/model.glb' },
-  { kind: 'taxi', length: 4.82, local: import.meta.env.BASE_URL + 'assets/models/yellow-taxi-cab.glb', remote: 'https://cdn.3dassets.dev/assets/32522/v1/model.glb' },
-  { kind: 'van', length: 5.35, local: import.meta.env.BASE_URL + 'assets/models/electric-delivery-van.glb', remote: 'https://cdn.3dassets.dev/assets/32525/v1/model.glb' },
-  { kind: 'bus', length: 7.65, local: import.meta.env.BASE_URL + 'assets/models/city-transit-bus.glb', remote: 'https://cdn.3dassets.dev/assets/20030/v1/model.glb' },
-  { kind: 'motorcycle', length: 2.25, local: import.meta.env.BASE_URL + 'assets/models/blue-sport-bike.glb', remote: 'https://cdn.3dassets.dev/assets/18683/v1/model.glb' },
+  { kind: 'car', length: 4.91, local: import.meta.env.BASE_URL + 'assets/models/traffic-family-sedan.glb', remote: 'https://tevy.dev/models/family-sedan/v1/lod1.glb' },
+  { kind: 'car', length: 4.67, local: import.meta.env.BASE_URL + 'assets/models/traffic-electric-gt.glb', remote: 'https://tevy.dev/models/electric-gt/v1/lod1.glb' },
+  { kind: 'car', length: 4.60, local: import.meta.env.BASE_URL + 'assets/models/traffic-supercar.glb', remote: 'https://tevy.dev/models/supercar/v2/lod1.glb' },
+  { kind: 'car', length: 4.65, local: import.meta.env.BASE_URL + 'assets/models/traffic-suv.glb', remote: 'https://tevy.dev/models/suv/v1/lod1.glb' },
+  { kind: 'taxi', length: 4.70, local: import.meta.env.BASE_URL + 'assets/models/yellow-taxi-cab.glb', remote: 'https://tevy.dev/models/city-taxi/v1/lod1.glb' },
+  { kind: 'van', length: 5.95, local: import.meta.env.BASE_URL + 'assets/models/electric-delivery-van.glb', remote: 'https://tevy.dev/models/delivery-van/v1/lod1.glb' },
+  { kind: 'bus', length: 12.4, local: import.meta.env.BASE_URL + 'assets/models/city-transit-bus.glb', remote: 'https://tevy.dev/models/city-bus/v1/lod1.glb' },
+  { kind: 'motorcycle', length: 1.98, local: import.meta.env.BASE_URL + 'assets/models/blue-sport-bike.glb', remote: 'https://tevy.dev/models/delivery-scooter/v1/lod1.glb' },
 ];
 
 function disposeAssetRoot(root) {

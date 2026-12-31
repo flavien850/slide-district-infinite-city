@@ -259,7 +259,7 @@
     {
       "id": "japanese-bookshop",
       "name": "Vitrine de librairie japonaise",
-      "url": "https://cdn.3dassets.dev/assets/30058/v1/model.glb",
+      "url": "https://tevy.dev/models/storefront-module/v2/lod1.glb",
       "license": "CC0-1.0",
       "triangles": 3328,
       "local_file": "/assets/models/japanese-bookshop.glb",
@@ -268,13 +268,28 @@
     {
       "id": "japanese-school-street",
       "name": "École et rue commerçante japonaise",
-      "url": "https://cdn.3dassets.dev/assets/30098/v1/model.glb",
+      "url": "https://tevy.dev/models/pencil-building/v1/lod1.glb",
       "source": "https://3dassets.dev/packs/japanese-school-and-city-street",
       "license": "CC0-1.0",
       "triangles": 56088,
       "size_mb": 2.2,
       "local_file": "/assets/models/japanese-school-street.glb",
       "role": "landmark urbain Tokyo, école et boutiques avec arbres et abri vélos"
+    },
+    {
+      "id": "tevy-apartment-block",
+      "name": "Immeuble urbain 9 étages",
+      "url": "https://tevy.dev/models/apartment-block/v2/lod1.glb",
+      "source": "https://tevy.dev/models/apartment-block",
+      "license": "CC0-1.0",
+      "triangles": 20050,
+      "dimensions_m": [
+        30.24,
+        22.32,
+        17.3
+      ],
+      "local_file": "/assets/models/apartment-block.glb",
+      "role": "immeuble résidentiel à balcons et fenêtres éclairées"
     }
   ],
   "street_props": [
@@ -310,7 +325,7 @@
     {
       "id": "izakaya-alley",
       "name": "Ruelle japonaise izakaya et ramen",
-      "url": "https://cdn.3dassets.dev/assets/36462/v1/model.glb",
+      "url": "https://tevy.dev/models/izakaya-front/v1/lod0.glb",
       "source": "https://3dassets.dev/packs/izakaya-alley-and-ramen-shop",
       "license": "CC0-1.0",
       "triangles": 71060,
@@ -378,7 +393,7 @@
     {
       "id": "drink-vending-machine",
       "name": "Distributeur japonais de boissons",
-      "url": "https://cdn.3dassets.dev/assets/30080/v1/model.glb",
+      "url": "https://tevy.dev/models/drink-vending-machine-blue/v1/lod0.glb",
       "source": "https://3dassets.dev/packs/japanese-school-and-city-street",
       "license": "CC0-1.0",
       "triangles": 1732,
@@ -389,6 +404,24 @@
       ],
       "local_file": "/assets/models/drink-vending-machine.glb",
       "role": "mobilier urbain japonais avec façade vitrée et animation des portes"
+    },
+    {
+      "id": "tevy-housing-facade-shop",
+      "name": "Façade commerciale urbaine",
+      "url": "https://tevy.dev/models/housing-facade-shop/v1/lod1.glb",
+      "source": "https://tevy.dev/models/housing-facade-shop",
+      "license": "CC0-1.0",
+      "triangles": 0,
+      "local_file": "/assets/models/tokyo-shop-facade.glb"
+    },
+    {
+      "id": "tevy-ac-unit",
+      "name": "Climatiseur extérieur japonais",
+      "url": "https://tevy.dev/models/ac-unit-on-ground-blocks/v1/lod1.glb",
+      "source": "https://tevy.dev/models/ac-unit",
+      "license": "CC0-1.0",
+      "triangles": 1066,
+      "local_file": "/assets/models/japanese-ac-unit.glb"
     }
   ],
   "metadata": {
@@ -397,7 +430,9 @@
     "traffic_note": "Le trafic utilise des modèles CC0 séparés (berlines, coupés, SUV, taxi et fourgon). Les GLB sont chargés localement pour éviter les refus CORS et les géométries partagées limitent la duplication mémoire.",
     "pbr_note": "Cartes PBR procédurales de secours, puis chargement optionnel local de six séries CC0 photogrammétriques 1K : Asphalt030, Asphalt033, Concrete047A, Bricks105, Ground107 et AsphaltDamage001. Elles remplacent progressivement les matériaux sans bloquer la scène.",
     "license_note": "Les sources nouvellement ajoutées ont été vérifiées sur les pages fournisseurs. La liste reviewed_not_integrated n'est pas considérée comme ressource libre tant que sa licence n'a pas été confirmée.",
-    "urban_landmarks": "Tokyo affiche des scènes CC0 détaillées et modulaires : Japanese School and City Street (56k tris / 2.2 MB) et Izakaya Alley and Ramen Shop (71k tris / 1.6 MB), complétées par des arbres sakura détaillés, des distributeurs japonais, des lampadaires et des véhicules stationnés. Les scènes sont fusionnées par matériau pour réduire les appels de rendu."
+    "urban_landmarks": "Tokyo affiche des scènes CC0 détaillées et modulaires : Japanese School and City Street (56k tris / 2.2 MB) et Izakaya Alley and Ramen Shop (71k tris / 1.6 MB), complétées par des arbres sakura détaillés, des distributeurs japonais, des lampadaires et des véhicules stationnés. Les scènes sont fusionnées par matériau pour réduire les appels de rendu.",
+    "vehicle_quality": "Voitures du garage en GLB Tevy CC0 LOD0 : supercar (159 952 triangles), berline (149 996), GT électrique (125 676), rallye (60 473), coupé classique (56 130), muscle car (54 908), compacte (46 170), SUV (44 605). Le trafic utilise les LOD1 locaux.",
+    "city_detail": "Shinjuku vivant : cerisier en fleur, distributeurs japonais, lampadaires LED, bancs, abribus, poubelles, façade izakaya, vitrines commerciales, tour résidentielle, immeuble étroit et climatiseurs extérieurs, foule animée et circulation bidirectionnelle."
   },
   "parked_vehicles": [
     {
@@ -596,7 +631,7 @@
     {
       "id": "japanese-cherry-tree",
       "name": "Sakura japonais détaillé",
-      "url": "https://cdn.3dassets.dev/assets/30082/v1/model.glb",
+      "url": "https://tevy.dev/models/cherry-blossom-tree/v1/lod1.glb",
       "source": "https://3dassets.dev/assets/city-park-and-playground-cherry-tree",
       "license": "CC0-1.0",
       "triangles": 2294,

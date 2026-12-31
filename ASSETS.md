@@ -93,3 +93,9 @@ Le quartier Shinjuku utilise maintenant des GLB CC0 chargés depuis le manifeste
 - Les véhicules de circulation et du garage utilisent les modèles 3DAssets.dev CC0 en CDN CORS-compatible, puis leurs copies locales dans `public/assets/models`. Les URLs Mint.gg qui échouaient en CORS ont été retirées.
 
 Les pages des ressources 3DAssets.dev indiquent une licence CC0 1.0 ; les assets téléchargés restent référencés dans `assets.json` et dans le manifeste du téléchargeur.
+
+## Flotte haute densité et Shinjuku vivant (Tevy CC0)
+
+Les liens du CDN 3DAssets.dev n'étaient pas résolus par le runner Chromium : les nouveaux GLB ont été migrés vers les ressources Tevy versionnées. Garage : supercar 159 952 triangles, berline 149 996, GT électrique 125 676, rallye 60 473, coupé classique 56 130, muscle car 54 908, compacte 46 170 et SUV 44 605. Le trafic utilise des LOD1 locaux.
+
+La rue ajoute un cerisier en fleurs, des distributeurs japonais lumineux, lampadaires LED, bancs, abribus vitré, poubelles, façade d'izakaya, façade commerciale, tour résidentielle, immeuble étroit et climatiseurs extérieurs. Les modèles du catalogue sont sous licence CC0 1.0.

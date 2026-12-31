@@ -29,11 +29,13 @@ test('La rue de Shinjuku charge des accessoires japonais CC0 et des scènes fusi
   const assets = read('src/world/ShinjukuStreetAssets.js');
   const manifest = read('scripts/download-assets.mjs');
   for (const id of ['PedestrianSystem', 'ShinjukuStreetAssets', 'startStreetLife']) assert.ok(world.includes(id), id + ' absent');
-  for (const file of ['cherry-tree.glb', 'drink-vending-machine.glb', 'izakaya-alley.glb', 'japanese-school-street.glb', 'realistic-black-car.glb']) {
+  for (const file of ['cherry-tree.glb', 'drink-vending-machine.glb', 'izakaya-alley.glb', 'japanese-school-street.glb', 'realistic-black-car.glb', 'apartment-block.glb', 'tokyo-shop-facade.glb', 'japanese-ac-unit.glb']) {
     assert.ok(assets.includes(file), file + ' absent du loader Shinjuku');
   }
   assert.match(assets, /mergeGeometries/);
   assert.match(assets, /InstancedMesh/);
+  assert.match(assets, /apartment-block/);
+  assert.match(assets, /shopFacade/);
   for (const id of ['japanese-cherry-tree', 'drink-vending-machine']) assert.ok(manifest.includes(id), id + ' absent du manifeste');
 });
 

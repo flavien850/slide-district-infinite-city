@@ -26,7 +26,7 @@ test('Tokyo peut recevoir une vitrine et un escalier japonais détaillés depuis
 
 test('le trafic gère bus, taxi, fourgon et moto avec des échelles adaptées', async () => {
   const source = await read('src/world/TrafficSystem.js');
-  for (const token of ['premium-sedan.glb','sport-sedan.glb','gt-coupe.glb','coupe-suv.glb','yellow-taxi-cab.glb','electric-delivery-van.glb','city-transit-bus.glb','blue-sport-bike.glb']) assert.ok(source.includes(token),token);
+  for (const token of ['traffic-family-sedan.glb','traffic-electric-gt.glb','traffic-supercar.glb','traffic-suv.glb','yellow-taxi-cab.glb','electric-delivery-van.glb','city-transit-bus.glb','blue-sport-bike.glb']) assert.ok(source.includes(token),token);
   for (const token of ["kind:'taxi'","kind:'van'","kind:'bus'","kind:'motorcycle'",'length:7.7','length:2.25']) assert.ok(source.includes(token),token);
   assert.ok(source.includes('offset += 2'), 'chargement par lots');
 });
@@ -399,4 +399,14 @@ test('le redimensionnement adaptatif synchronise le renderer et les cibles Effec
   assert.ok(renderer.includes('this.composer?.setPixelRatio?.(ratio)'));
   assert.ok(renderer.includes('this.setRenderPixelRatio(nextRatio)'));
   assert.ok(renderer.includes('this.setRenderPixelRatio(Math.min(window.devicePixelRatio || 1, this.profile.pixelRatio))'));
+});
+
+test('la flotte réaliste repose sur des voitures Tevy CC0 haute densité et des assets de rue japonais détaillés', async () => {
+  const downloader = await read('scripts/download-assets.mjs');
+  const catalog = JSON.parse(await read('assets.json'));
+  for (const token of ['tevy.dev/models/supercar/v2/lod0.glb','tevy.dev/models/family-sedan/v1/lod0.glb','tevy.dev/models/electric-gt/v1/lod0.glb','tevy.dev/models/suv/v1/lod0.glb']) assert.ok(downloader.includes(token), token);
+  for (const token of ['tevy.dev/models/cherry-blossom-tree/v1/lod1.glb','tevy.dev/models/izakaya-front/v1/lod0.glb','tevy.dev/models/apartment-block/v2/lod1.glb']) assert.ok(downloader.includes(token), token);
+  assert.ok(catalog.metadata.vehicle_quality.includes('159 952'));
+  assert.ok(catalog.metadata.city_detail.includes('façade izakaya'));
+  assert.equal(downloader.includes('cdn.3dassets.dev'), false);
 });

@@ -61,7 +61,7 @@ test('le garage et la circulation utilisent plusieurs carrosseries GLB distincte
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const assets = JSON.parse(await readFile(new URL('../assets.json', import.meta.url), 'utf8'));
   for (const id of ['gt', 'sportSedan', 'suv', 'convertible']) assert.match(car, new RegExp(`${id}: \\{`));
-  for (const id of ['premium-sedan.glb','sport-sedan.glb','gt-coupe.glb','coupe-suv.glb','yellow-taxi-cab.glb','electric-delivery-van.glb','city-transit-bus.glb','blue-sport-bike.glb']) assert.ok(traffic.includes(id));
+  for (const id of ['traffic-family-sedan.glb','traffic-electric-gt.glb','traffic-supercar.glb','traffic-suv.glb','yellow-taxi-cab.glb','electric-delivery-van.glb','city-transit-bus.glb','blue-sport-bike.glb']) assert.ok(traffic.includes(id));
   assert.ok(car.includes('driftClassic'));
   assert.ok(car.includes('redCoupe'));
   assert.ok(car.includes('retroWedge'));

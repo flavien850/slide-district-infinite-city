@@ -12,13 +12,14 @@ const TIMEOUT_MS = 40_000;
 // Only resources whose model page/download and CC0 status were checked are listed here.
 // A failed optional asset never prevents the playable procedural fallback from starting.
 export const MANIFEST = [
+  // Download the free starter vehicle first so the showroom can use the HD local GLB immediately.
+  { id: 'sports-car', category: 'cars', url: 'https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb', file: 'public/assets/models/sports-car.glb', license: 'CC0-1.0' },
   { id: 'engine-loop-0', category: 'audio', url: 'https://opengameart.org/sites/default/files/loop_0.wav', source: 'https://opengameart.org/content/racing-car-engine-sound-loops', author: 'domasx2', file: 'public/audio/engine/loop_0.wav', license: 'CC0-1.0' },
   { id: 'engine-loop-1', category: 'audio', url: 'https://opengameart.org/sites/default/files/loop_1.wav', source: 'https://opengameart.org/content/racing-car-engine-sound-loops', author: 'domasx2', file: 'public/audio/engine/loop_1.wav', license: 'CC0-1.0' },
   { id: 'engine-loop-2', category: 'audio', url: 'https://opengameart.org/sites/default/files/loop_2.wav', source: 'https://opengameart.org/content/racing-car-engine-sound-loops', author: 'domasx2', file: 'public/audio/engine/loop_2.wav', license: 'CC0-1.0' },
   { id: 'engine-loop-3', category: 'audio', url: 'https://opengameart.org/sites/default/files/loop_3.wav', source: 'https://opengameart.org/content/racing-car-engine-sound-loops', author: 'domasx2', file: 'public/audio/engine/loop_3.wav', license: 'CC0-1.0' },
   { id: 'engine-loop-4', category: 'audio', url: 'https://opengameart.org/sites/default/files/loop_4.wav', source: 'https://opengameart.org/content/racing-car-engine-sound-loops', author: 'domasx2', file: 'public/audio/engine/loop_4.wav', license: 'CC0-1.0' },
   { id: 'engine-loop-5', category: 'audio', url: 'https://opengameart.org/sites/default/files/loop_5.wav', source: 'https://opengameart.org/content/racing-car-engine-sound-loops', author: 'domasx2', file: 'public/audio/engine/loop_5.wav', license: 'CC0-1.0' },
-  { id: 'sports-car', category: 'cars', url: 'https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb', file: 'public/assets/models/sports-car.glb', license: 'CC0-1.0' },
   { id: 'city-blue-sports', category: 'traffic-vehicles', url: 'https://mint.gg/free-3d-models/download/blue-sports-car.glb', file: 'public/assets/models/city-blue-sports.glb', license: 'CC0-1.0' },
   { id: 'city-modern-sedan', category: 'traffic-vehicles', url: 'https://mint.gg/free-3d-models/download/realistic-modern-car.glb', file: 'public/assets/models/city-modern-sedan.glb', license: 'CC0-1.0' },
   { id: 'city-navy-sedan', category: 'traffic-vehicles', url: 'https://mint.gg/free-3d-models/download/navy-blue-sedan-car.glb', file: 'public/assets/models/city-navy-sedan.glb', license: 'CC0-1.0' },

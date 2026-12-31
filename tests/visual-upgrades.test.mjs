@@ -503,6 +503,9 @@ test('Le Mans possède un circuit rural, des accotements continus, une forêt li
   assert.ok(world.includes("'le-mans-grass-verge-'+side"));
   assert.ok(world.includes('le-mans-sarthe-pine-tree-trunks'));
   assert.ok(world.includes('le-mans-sarthe-pine-tree-canopies'));
+  assert.ok(world.includes('t+=.0055'));
+  assert.ok(world.includes('row<3'));
+  assert.ok(world.includes('treeCrowns.castShadow=false'));
   assert.ok(world.includes('new THREE.BoxGeometry(pitLength+8,.72,pitDepth+4)'));
   assert.ok(world.includes('standCenter=positionAt(.022,1,halfWidth+39)'));
   assert.ok(game.includes("['lemans','alps','forest','desert'].includes(spec?.city)?'day':'night'"));

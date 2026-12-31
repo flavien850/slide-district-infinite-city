@@ -40,7 +40,7 @@ const renderer = await readFile('src/core/Renderer.js', 'utf8');
 const gameAudio = await readFile('src/audio/GameAudio.js', 'utf8');
 const assets = JSON.parse(await readFile('assets.json', 'utf8'));
 
-// Player cars may use the reviewed 3DAssets.dev CC0 CDN; traffic and street props may use Tevy CC0 LOD assets.
+// Player cars, traffic and street props use verified Tevy CC0 assets; external source hosts are checked explicitly.
 const requiredChecks = [
   [world.includes('async prepareInitialArea(') && game.includes('prepareInitialArea('), 'préparation de la zone de départ'],
   [damage.includes('applyImpactDamage') && car.includes('applyDamage(impact)') && car.includes('repairDamage()'), 'système de dégâts et réparations'],
@@ -51,7 +51,7 @@ const requiredChecks = [
   [world.includes('japanese-bookshop') && world.includes('japanese-external-staircase'), 'props de rue japonais détaillés'],
   [traffic.includes('traffic-family-sedan.glb') && traffic.includes('traffic-electric-gt.glb') && traffic.includes('traffic-supercar.glb') && traffic.includes('traffic-suv.glb') && traffic.includes("kind: 'bus'") && traffic.includes("kind: 'taxi'") && traffic.includes("kind: 'van'"), 'trafic GLB CC0 varié : berlines, coupés, SUV, taxis, fourgons et bus'],
   [traffic.includes('https://tevy.dev/models/family-sedan/v1/lod1.glb') && installer.includes('https://tevy.dev/models/family-sedan/v1/lod1.glb') && installer.includes('traffic-family-sedan.glb') && installer.includes("category: 'traffic-vehicles'") && installer.includes("license: 'CC0-1.0'"), 'sources CDN CC0 trafic LOD1 déclarées dans le manifeste'],
-  [traffic.includes('tevy.dev/models') && installer.includes('tevy.dev/models') && car.includes('https://cdn.3dassets.dev/assets/32495/v1/model.glb') && installer.includes('https://cdn.3dassets.dev/assets/32495/v1/model.glb') && !car.includes('mint.gg') && !installer.includes('mint.gg'), 'sources de véhicules joueurs CC0 et trafic LOD synchronisées sans URL CORS Mint.gg'],
+  [traffic.includes('tevy.dev/models') && installer.includes('tevy.dev/models') && car.includes('https://tevy.dev/models/supercar/v2/lod0.glb') && installer.includes('https://tevy.dev/models/supercar/v2/lod0.glb') && car.includes('https://tevy.dev/models/electric-gt/v1/lod0.glb') && !car.includes('3dassets.dev') && !installer.includes('3dassets.dev') && !car.includes('mint.gg') && !installer.includes('mint.gg'), 'sources de véhicules joueurs et trafic CC0 synchronisées sur Tevy sans hôtes inaccessibles'],
   [traffic.includes('validModels.forEach((item) => disposeAssetRoot(item.scene))') && !traffic.includes('validModels.forEach(disposeAssetRoot)'), 'nettoyage des modèles de trafic sur la scène GLTF plutôt que sur l’enveloppe de métadonnées'],
   [assets.cars?.length >= 7 && assets.buildings?.length >= 1 && assets.street_props?.length >= 2, 'catalogue 3D organisé'],
   [assets.environment?.some((item) => item.id === 'asphalt030-photogrammetry' && item.license === 'CC0-1.0'), 'catalogue PBR photogrammétrique CC0'],
@@ -83,7 +83,7 @@ const requiredChecks = [
   [game.includes('shiftGear') && game.includes("gearboxMode !== 'manual'"), 'boîte manuelle fonctionnelle'],
   [assets.buildings?.some((item) => item.id === 'japanese-school-street') && assets.street_props?.some((item) => item.id === 'izakaya-alley'), 'scènes urbaines Tokyo CC0'],
   [assets.vegetation?.some((item) => item.id === 'japanese-cherry-tree') && assets.street_props?.some((item) => item.id === 'drink-vending-machine'), 'arbres sakura et distributeurs japonais détaillés CC0'],
-  [car.includes('grand-touring-coupe.glb') && car.includes('executive-saloon-cc0.glb') && installer.includes('tevy.dev/models/cherry-blossom-tree/v1/lod1.glb') && installer.includes('tevy.dev/models/izakaya-front/v1/lod0.glb'), 'coupé GT, berlines CC0 et architecture japonaise livrés en GLB locaux'],
+  [car.includes('mid-engine-supercar.glb') && car.includes('electric-grand-tourer.glb') && installer.includes('tevy.dev/models/cherry-blossom-tree/v1/lod1.glb') && installer.includes('tevy.dev/models/izakaya-front/v1/lod0.glb'), 'supercar, GT électrique CC0 et architecture japonaise livrées en GLB locaux'],
 ];
 for (const [ok, label] of requiredChecks) {
   if (!ok) { failed = true; console.error(`[ERREUR] ${label} : vérification échouée.`); }

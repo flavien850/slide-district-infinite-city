@@ -274,16 +274,32 @@ try {
   report.journeys.push({name:'Navigation du menu · catégorie active stable',status:'passed',
     observed:'Les cinq catégories restent à la même place et le panneau actif suit la sélection.'});
   await page.setViewportSize({width:375,height:812});
-  await page.waitForFunction(()=>{
+  const mobileNavState=()=>page.evaluate(()=>{
+    const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
+    return buttons.map(button=>{
+      const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+      return {tab:button.dataset.menuTab,display:style.display,visibility:style.visibility,opacity:style.opacity,
+        left:Math.round(rect.left),right:Math.round(rect.right),top:Math.round(rect.top),bottom:Math.round(rect.bottom),
+        width:Math.round(rect.width),height:Math.round(rect.height),active:button.classList.contains('is-active')};
+    });
+  });
+  const mobileNavReady=await page.waitForFunction(()=>{
     const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
     const visible=buttons.filter(button=>{
-      const rect=button.getBoundingClientRect();
-      return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
+      const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+      return style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity)>0&&rect.width>0&&rect.height>0;
     });
     const active=visible.find(button=>button.classList.contains('is-active'));
     return visible.length===5&&Boolean(active)
-      &&visible.every(button=>{const rect=button.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth&&rect.width>=38;});
-  },null,{timeout:4000});
+      &&visible.every(button=>{
+        const rect=button.getBoundingClientRect();
+        return rect.left>=0&&rect.right<=innerWidth&&rect.top<innerHeight&&rect.bottom>0&&rect.width>=38;
+      });
+  },null,{timeout:8000}).catch(async error=>{
+    const metrics=await mobileNavState();
+    report.mobileNavFailure=metrics;
+    throw new Error('Navigation mobile incomplète à 375 px : '+JSON.stringify(metrics)+' · '+error.message);
+  });
   const mobileCarousel=await page.evaluate(()=>{
     const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
     const visible=buttons.filter(button=>{

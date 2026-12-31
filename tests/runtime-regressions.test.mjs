@@ -252,7 +252,7 @@ test('les véhicules joueurs principaux utilisent les GLB CC0 à pivots +Z et an
     assert.ok(manifest.includes('https://cdn.3dassets.dev/assets/'+id+'/v1/model.glb'),id);
   }
   assert.ok(license.includes('CC0 1.0 Universal'));
-  assert.ok(license.includes('Grand touring coupe'));
+  assert.ok(license.includes('Coupé grand tourisme'));
 });
 
 test('le reset de la voiture ne met pas la simulation en pause et neutralise les anciennes commandes', () => {

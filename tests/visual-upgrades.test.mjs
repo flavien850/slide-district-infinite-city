@@ -531,9 +531,9 @@ test('les dimensions GLB sont validées après normalisation en mètres et les a
 test('la voiture du menu est cadrée à gauche du panneau de session sans décaler le garage', async () => {
   const preview = await read('src/ui/GarageCarPreview.js');
   assert.ok(preview.includes('const cameraRight=new THREE.Vector3(direction.z,0,-direction.x).normalize()'));
-  assert.ok(preview.includes('this.framingOffset=this.performanceMode?radius*.52:0'));
+  assert.ok(preview.includes('this.framingOffset=radius*.66'));
   assert.ok(preview.includes('target.addScaledVector(cameraRight,this.framingOffset)'));
-  assert.ok(preview.includes('this.performanceMode?.62:.90'));
+  assert.ok(preview.includes('degToRad(this.camera.fov/2))*1.18'));
   assert.ok(preview.includes('this.controls.target.copy(target)'));
 });
 

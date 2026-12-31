@@ -670,17 +670,39 @@ try {
   await page.locator('#garage .garage-controls').evaluate(element=>element.scrollTo({top:element.scrollHeight,behavior:'instant'}));
   const doorsButton = page.locator('#garage-doors-toggle');
   await doorsButton.scrollIntoViewIfNeeded();
-  if (await doorsButton.isEnabled()) {
-    await doorsButton.click();
+  const doorsButtonState = await doorsButton.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    const style = getComputedStyle(button);
+    return {
+      visible: style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0,
+      enabled: !button.disabled,
+      label: button.textContent?.trim() ?? '',
+    };
+  });
+  if (doorsButtonState.visible && doorsButtonState.enabled) {
+    const doorsBefore = await page.evaluate(() => Boolean(window.slideDistrict.car.panelState.doors));
+    // The showroom intentionally auto-rotates every frame. Playwright's
+    // "stable" geometry check can time out even when this visible button works.
+    // Verify the panel state transition rather than relying on a static frame.
+    await doorsButton.click({ force: true, timeout: 3000 });
+    await page.waitForFunction(
+      previous => Boolean(window.slideDistrict.car.panelState.doors) !== previous,
+      doorsBefore,
+      { timeout: 3500 },
+    );
     const doorsOpen = await page.evaluate(() => Boolean(window.slideDistrict.car.panelState.doors));
     report.journeys.push({
       name: 'Animation native des portes',
-      status: doorsOpen ? 'passed' : 'failed',
-      observed: 'État portes ouvertes : ' + doorsOpen,
+      status: doorsOpen !== doorsBefore ? 'passed' : 'failed',
+      observed: 'État portes : ' + doorsBefore + ' → ' + doorsOpen + ' · ' + doorsButtonState.label,
     });
-    if (!doorsOpen) throw new Error('Le bouton du garage n’a pas déclenché l’animation des portes.');
+    if (doorsOpen === doorsBefore) throw new Error('Le bouton du garage n’a pas changé l’état des portes.');
   } else {
-    report.journeys.push({ name: 'Animation native des portes', status: 'not_tested', observed: 'Le modèle de secours ou une ressource sans animation est actif.' });
+    report.journeys.push({
+      name: 'Animation native des portes',
+      status: 'not_tested',
+      observed: 'Bouton indisponible : ' + JSON.stringify(doorsButtonState),
+    });
   }
 
   await screenshot('garage', 44);

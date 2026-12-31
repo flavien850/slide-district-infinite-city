@@ -451,7 +451,28 @@ try {
   report.journeys.push({name:'Le Mans · garages ouverts, tribune, paysage rural et vibreurs détaillés',status:'passed',
     observed:leMans.garageBays+' portes de garage · '+leMans.trees+' troncs · '+leMans.whiteKerbs+' blocs de kerb blancs · '+leMans.redKerbs+' rouges · lumière de jour.'});
 
-  await page.locator('#pause-open').evaluate((button)=>button.click());
+  const leMansPauseButton = await page.evaluate(() => {
+    const button=document.querySelector('#pause-open');
+    if(!button)return {exists:false,visible:false,topmost:false};
+    const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+    const target=rect.width>0&&rect.height>0
+      ? document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2) : null;
+    return {
+      exists:true,
+      visible:rect.width>0&&rect.height>0&&style.display!=='none'&&style.visibility!=='hidden',
+      topmost:target===button||button.contains(target)
+    };
+  });
+  if(!leMansPauseButton.exists||!leMansPauseButton.visible||!leMansPauseButton.topmost){
+    throw new Error('Le bouton Pause du contrôle Le Mans est absent, masqué ou recouvert : '+JSON.stringify(leMansPauseButton));
+  }
+  const leMansPauseClicked=await page.evaluate(()=>{
+    const button=document.querySelector('#pause-open');
+    if(!button)return false;
+    button.click();
+    return true;
+  });
+  if(!leMansPauseClicked)throw new Error('Le bouton Pause du contrôle Le Mans a disparu avant son clic DOM.');
   await page.waitForFunction(()=>!document.querySelector('#pause')?.classList.contains('hidden'),null,{timeout:5000});
   const pauseSummary=await page.evaluate(()=>({
     car:document.querySelector('#pause-car-name')?.textContent??'',

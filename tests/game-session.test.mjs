@@ -145,3 +145,16 @@ test('les décors de col alpin en mode circuit sont attachés à la nouvelle pis
   assert.ok(world.includes('addCircuitTracksideDressing(curve,track,halfWidth)'));
   assert.ok(world.includes("if (this.city === 'alps') { if(this.mode!=='circuit')this.addAlpineRoadside(chunk,rnd); return; }"));
 });
+
+test('Shinjuku conserve sa rue provisoire jusqu’à un spawn PLATEAU raycastable et réaligne le joueur sans téléportation en conduite', async () => {
+  const shinjuku = await read('src/world/ShinjukuWorld.js');
+  const game = await read('src/core/Game.js');
+  assert.ok(shinjuku.includes('onRealWorldReady = null'));
+  assert.ok(shinjuku.includes('const realSpawn = this.findNearestRoad()'));
+  assert.ok(shinjuku.includes('if (!realSpawn) return false'));
+  assert.ok(shinjuku.includes('if (this.fallbackGroup) this.disposeFallbackStreet()'));
+  assert.ok(shinjuku.includes('this.onRealWorldReady({ ...realSpawn }, previousSpawn)'));
+  assert.ok(game.includes('handleLateShinjukuSpawn(spawn,previousSpawn)'));
+  assert.ok(game.includes('distanceFromFallback > 22 || speed > 1.8'));
+  assert.ok(game.includes('this.resetCar()'));
+});

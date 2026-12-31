@@ -15,7 +15,7 @@ const pageErrors = [];
 const consoleErrors = [];
 const failedRequests = [];
 const report = {
-  test: 'SLIDE DISTRICT · Chromium gameplay smoke test',
+  test: 'NIGHT FOR DRIFT · Chromium gameplay smoke test',
   testedAt: new Date().toISOString(),
   testedUrl: baseURL,
   browser: null,

@@ -77,6 +77,8 @@ button{color:inherit}
   overflow:visible;
 }
 #main-menu .menu-topbar{
+  position:relative;inset:auto;left:auto;right:auto;top:auto;bottom:auto;
+  width:100%;height:auto;max-height:none;z-index:2;pointer-events:none;
   min-height:62px;
   display:grid;
   grid-template-columns:minmax(150px,1fr) auto minmax(220px,1fr);
@@ -85,6 +87,8 @@ button{color:inherit}
   padding:0 4px 12px;
   border-bottom:1px solid rgba(168,187,255,.13);
 }
+#main-menu .menu-topbar>.brand{pointer-events:none}
+#main-menu .menu-account,#main-menu .menu-top-meta{pointer-events:auto}
 #main-menu .menu-account{
   display:flex;
   align-items:center;

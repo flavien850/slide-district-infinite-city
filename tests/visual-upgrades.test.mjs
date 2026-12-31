@@ -465,6 +465,15 @@ test('la QA mesure la planche de référence, ses deux images et ses zones inter
 });
 
 
+test('la QA Pause attend la fin du démarrage et trace le clic avant de vérifier restartSession', async () => {
+  const smoke = await read('scripts/browser-smoke.mjs');
+  assert.ok(smoke.includes('game?.started&&!game.loadingStart&&!game.paused&&game.world?.ready'));
+  assert.ok(smoke.includes("document.querySelector('#pause #restart-session')"));
+  assert.ok(smoke.includes('window.__slideDistrictRestartClickCaptured=false'));
+  assert.ok(smoke.includes('new MouseEvent(\'click\',{bubbles:true,cancelable:true,view:window})'));
+  assert.ok(smoke.includes('loadingStart:this.loadingStart'));
+});
+
 test('le smoke démarre une session avec le clic DOM et attend loadingStart avant le chargement WebGL', async () => {
   const smoke = await read('scripts/browser-smoke.mjs');
   assert.ok(smoke.includes("const button=document.querySelector('#start-game')"));

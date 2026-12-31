@@ -565,6 +565,11 @@ try {
   report.journeys.push({name:'Le Mans · garages ouverts, tribune, paysage rural et vibreurs détaillés',status:'passed',
     observed:leMans.garageBays+' portes de garage · '+leMans.trees+' troncs · '+leMans.whiteKerbs+' blocs de kerb blancs · '+leMans.redKerbs+' rouges · lumière de jour.'});
 
+  // Wait until startFromMenu has completed every startup step before testing Pause/Restart.
+  await page.waitForFunction(()=>{
+    const game=window.slideDistrict;
+    return Boolean(game?.started&&!game.loadingStart&&!game.paused&&game.world?.ready);
+  },null,{timeout:20000});
   const leMansPauseButton = await page.evaluate(() => {
     const button=document.querySelector('#pause-open');
     if(!button)return {exists:false,visible:false,topmost:false};
@@ -604,7 +609,20 @@ try {
   await page.evaluate(()=>{
     const game=window.slideDistrict;
     const original=game.restartSession;
+    const button=document.querySelector('#pause #restart-session');
+    const dialog=document.querySelector('#pause');
     window.__slideDistrictRestartTrace=null;
+    window.__slideDistrictRestartClickState={
+      buttonExists:Boolean(button),
+      buttonDisabled:Boolean(button?.disabled),
+      dialogHidden:Boolean(dialog?.classList.contains('hidden')),
+      started:game.started,paused:game.paused,loadingStart:game.loadingStart,
+      worldReady:Boolean(game.world?.ready),
+    };
+    window.__slideDistrictRestartClickCaptured=false;
+    button?.addEventListener('click',()=>{
+      window.__slideDistrictRestartClickCaptured=true;
+    },{capture:true,once:true});
     game.restartSession=function(...args){
       const before=Number(this.sessionStartedAt)||0;
       const result=original.apply(this,args);
@@ -612,14 +630,18 @@ try {
       window.__slideDistrictRestartTrace={
         result,before,after:Number(this.sessionStartedAt)||0,
         started:this.started,paused:this.paused,speed:this.state?.speed??null,
-        score:this.score,combo:this.combo,
+        loadingStart:this.loadingStart,score:this.score,combo:this.combo,
         pauseHidden:Boolean(dialog?.classList.contains('hidden')),
       };
       return result;
     };
   });
-  await page.locator('#restart-session').evaluate((button)=>button.click());
-  await page.waitForFunction(()=>window.__slideDistrictRestartTrace!==null,null,{timeout:5000});
+  const clickDispatch=await page.locator('#pause #restart-session').evaluate((button)=>{
+    return button.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));
+  });
+  if(!clickDispatch)throw new Error('L’événement click du redémarrage a été annulé avant les handlers.');
+  await page.waitForFunction(()=>window.__slideDistrictRestartClickCaptured===true,null,{timeout:3000});
+  await page.waitForFunction(()=>window.__slideDistrictRestartTrace!==null,null,{timeout:3000});
   const restartInvocation=await page.evaluate(()=>window.__slideDistrictRestartTrace);
   report.pauseRestartInvocation=safeJSON(restartInvocation);
   if(!restartInvocation?.result){

@@ -271,7 +271,7 @@ test('la lumière de jour conserve le contraste des véhicules et réduit le voi
   const citySource = await readFile(new URL('../src/world/ShinjukuWorld.js', import.meta.url), 'utf8');
   assert.ok(rendererSource.includes('this.renderer.toneMappingExposure = 0.40 + day * 0.04 + dusk * 0.02 - wet * 0.02'));
   assert.ok(rendererSource.includes('0.000045 + night * 0.00006 + wet * 0.00003'));
-  assert.ok(rendererSource.includes('this.sun.intensity = 0.03 + day * 0.68 + dusk * 0.18;'));
+  assert.ok(rendererSource.includes('this.sun.intensity = 0.03 + day * 0.58 + dusk * 0.16;'));
   assert.ok(rendererSource.includes('this.bloomPass.threshold = Math.max(0.82'));
   assert.ok(citySource.includes('color: 0xc9d0d2'));
   assert.ok(citySource.includes('toneMapped: true'));

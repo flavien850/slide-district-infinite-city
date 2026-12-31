@@ -140,6 +140,15 @@ async function returnToRaceMenu() {
     && !document.querySelector('#menu-home-panel')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('#main-menu #nfd-home-hotspot-play').click();
   await page.waitForFunction(()=>!document.querySelector('#menu-session-panel')?.classList.contains('hidden'),null,{timeout:5000});
+  await page.waitForSelector('#menu-car-preview-canvas',{state:'visible',timeout:15000});
+  await page.waitForFunction(()=>{
+    const preview=window.slideDistrict?.menuCarPreview;
+    const rect=document.querySelector('#menu-car-preview-canvas')?.getBoundingClientRect();
+    return preview&&preview.renderedFrames>=2&&preview.lastWidth>=100&&preview.lastHeight>=60
+      &&rect?.width>=100&&rect?.height>=60;
+  },null,{timeout:20000});
+  report.journeys.push({name:'Showroom 3D · canvas visible dans le panneau Course',status:'passed',
+    observed:'Le showroom 3D retrouve son canvas visible après le clic Jouer.'});
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
   report.journeys.push({ name: 'Retour au menu et panneau Race', status: 'passed', observed: 'La session est arrêtée, le HUD est masqué ; l’accueil puis le panneau Race redeviennent accessibles.' });
 }
@@ -196,19 +205,16 @@ try {
 
   await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.slideDistrict?.world && window.slideDistrict?.renderer), null, { timeout: 30000 });
-  await page.waitForSelector('#menu-car-preview-canvas', { state: 'visible', timeout: 15000 });
   await page.waitForFunction(() => {
     const menu=document.querySelector('#main-menu');
     const home=document.querySelector('#menu-home-panel');
-    const hero=document.querySelector('#menu-home-panel .nfd-home-hero');
-    const canvas=document.querySelector('#menu-car-preview-canvas');
-    const slot=document.querySelector('#home-car-slot');
-    const rect=canvas?.getBoundingClientRect();
+    const board=document.querySelector('#nfd-home-artboard');
+    const images=[...(board?.querySelectorAll('img')??[])];
     return menu?.classList.contains('is-home')
       && home && !home.classList.contains('hidden')
-      && hero && getComputedStyle(hero).display!=='none'
-      && slot?.contains(canvas) && rect?.width>=180 && rect?.height>=65;
-  },null,{timeout:10000});
+      && board && getComputedStyle(board).display!=='none'
+      && images.length===2 && images.every(image=>image.complete&&image.naturalWidth>=1000);
+  },null,{timeout:15000});
   await page.waitForTimeout(450);
   const homeReference=await page.evaluate(()=>{
     const board=document.querySelector('#nfd-home-artboard');

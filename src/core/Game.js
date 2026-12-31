@@ -63,7 +63,7 @@ export class Game {
     this.config={power:1,grip:1,diff:.65,susp:.5,brakes:1,weight:0};this.toastTimer=0;this.lastCollision=0;
     this.damageState=createDamageState();this.lastDamageSequence=0;
     this.cameraTarget=new THREE.Vector3();this.cameraLook=new THREE.Vector3();this.cameraVelocity=new THREE.Vector3();
-    this.menuTabIndex=0;this.eventHandlers=[];this.touchControls=new Set();this.loadingStart=false;
+    this.menuTabIndex=0;this.trackBrowserFilter='all';this.trackBrowserBound=false;this.eventHandlers=[];this.touchControls=new Set();this.loadingStart=false;
   }
 
   async boot() {
@@ -173,7 +173,7 @@ export class Game {
     if($('city-select'))$('city-select').value=FREE_CITIES.has(this.profile.selectedCity)?this.profile.selectedCity:'tokyo';
     const initialTrackTime=TRACKS[$('track-select')?.value]?.recommendedTime;
     if(initialTrackTime&&$('time-select'))$('time-select').value=initialTrackTime;
-    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.setMenuTab('race');
+    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.bindTrackBrowser();this.setMenuTab('race');
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>{
       const action=()=>this.setMenuTab(button.dataset.menuTab);button.addEventListener('click',action);
       this.eventHandlers.push(()=>button.removeEventListener('click',action));
@@ -369,6 +369,116 @@ export class Game {
     this.profile.selectedTrack=selector?.value??track;
     this.profile.selectedCity=selectedCity;
     saveCareerProfile(this.profile);
+    this.renderTrackBrowser(mode,selector?.value??track);
+  }
+
+  trackCategory(id,spec=TRACKS[id]) {
+    if(!spec)return 'urban';
+    if(spec.circuitType==='endurance'||/endurance|lemans/.test(id))return 'endurance';
+    if(/ebisu|drift|tsukuba|dock|port/.test(id))return 'drift';
+    if(['alps','forest','desert','sarthe'].includes(spec.city)||/touge|mountain|pass|ridge|canyon|alpine|fuji/.test(id))return 'mountain';
+    if(/speedway|monaco|spa|grand-prix/.test(id))return 'grand-prix';
+    return 'urban';
+  }
+
+  trackDistanceKm(spec) {
+    if(Number.isFinite(spec?.targetLength)&&spec.targetLength>0)return spec.targetLength/1000;
+    const points=Array.isArray(spec?.points)?spec.points:[];
+    if(points.length<2)return null;
+    let length=0;
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i];
+      if(!Array.isArray(a)||!Array.isArray(b))continue;
+      length+=Math.hypot((b[0]??0)-(a[0]??0),(b[1]??0)-(a[1]??0));
+    }
+    if(spec.closed&&points.length>2)length+=Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1]);
+    return length*getTrackWorldScale(spec)/1000;
+  }
+
+  drawTrackMap(canvas,id) {
+    const spec=TRACKS[id],ctx=canvas?.getContext?.('2d');
+    if(!spec||!ctx)return false;
+    const width=canvas.width,height=canvas.height,category=this.trackCategory(id,spec);
+    const accents={urban:'#62e8ff',mountain:'#a9a0ff',drift:'#ffb768',endurance:'#d8e6e9','grand-prix':'#ff8290'};
+    const accent=accents[category]??accents.urban;
+    ctx.clearRect(0,0,width,height);
+    const bg=ctx.createLinearGradient(0,0,width,height);bg.addColorStop(0,'#0b1725');bg.addColorStop(1,'#080d19');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+    ctx.strokeStyle='rgba(142,170,211,.10)';ctx.lineWidth=1;
+    const step=Math.max(24,Math.round(width/10));
+    for(let x=step;x<width;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,height);ctx.stroke();}
+    for(let y=step;y<height;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(width,y);ctx.stroke();}
+    const points=(spec.points??[]).filter(point=>Array.isArray(point)&&Number.isFinite(point[0])&&Number.isFinite(point[1]));
+    if(points.length<2){ctx.fillStyle='#8094ae';ctx.font='700 11px Inter,Arial,sans-serif';ctx.textAlign='center';ctx.fillText('APERÇU INDISPONIBLE',width/2,height/2);return false;}
+    const xs=points.map(point=>point[0]),ys=points.map(point=>point[1]);
+    const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+    const rangeX=Math.max(.01,maxX-minX),rangeY=Math.max(.01,maxY-minY),pad=Math.max(14,Math.min(width,height)*.13);
+    const scale=Math.min((width-pad*2)/rangeX,(height-pad*2)/rangeY);
+    const offsetX=(width-rangeX*scale)/2,offsetY=(height-rangeY*scale)/2;
+    const project=point=>({x:offsetX+(point[0]-minX)*scale,y:height-(offsetY+(point[1]-minY)*scale)});
+    const projected=points.map(project);
+    const drawRoute=()=>{ctx.beginPath();ctx.moveTo(projected[0].x,projected[0].y);for(let i=1;i<projected.length;i++)ctx.lineTo(projected[i].x,projected[i].y);if(spec.closed)ctx.closePath();};
+    drawRoute();ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=accent;ctx.globalAlpha=.18;ctx.lineWidth=Math.max(12,height*.11);ctx.shadowColor=accent;ctx.shadowBlur=18;ctx.stroke();
+    ctx.globalAlpha=1;ctx.shadowBlur=0;drawRoute();ctx.strokeStyle=accent;ctx.lineWidth=Math.max(4,height*.042);ctx.stroke();
+    drawRoute();ctx.strokeStyle='rgba(239,246,255,.82)';ctx.lineWidth=Math.max(1.3,height*.012);ctx.setLineDash([5,6]);ctx.stroke();ctx.setLineDash([]);
+    const start=project(Array.isArray(spec.start)?spec.start:points[0]);
+    ctx.beginPath();ctx.arc(start.x,start.y,Math.max(4,height*.045),0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+    ctx.beginPath();ctx.arc(start.x,start.y,Math.max(7,height*.075),0,Math.PI*2);ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='rgba(241,246,255,.72)';ctx.font='800 9px Inter,Arial,sans-serif';ctx.textAlign='left';ctx.fillText('START',Math.min(width-38,start.x+8),Math.max(12,start.y-7));
+    ctx.fillStyle='rgba(189,205,225,.52)';ctx.font='700 8px Inter,Arial,sans-serif';ctx.textAlign='right';ctx.fillText((spec.code??id).toUpperCase(),width-9,height-8);
+    return true;
+  }
+
+  bindTrackBrowser() {
+    const root=$('track-browser');
+    if(!root||this.trackBrowserBound)return false;
+    const action=(event)=>{
+      const filter=event.target.closest('[data-track-filter]');
+      if(filter){this.trackBrowserFilter=filter.dataset.trackFilter??'all';this.renderTrackBrowser();return;}
+      const choice=event.target.closest('[data-track-pick]');
+      if(choice&&!choice.disabled){const selector=$('track-select');if(selector){selector.value=choice.dataset.trackPick;selector.dispatchEvent(new Event('change',{bubbles:true}));}}
+    };
+    root.addEventListener('click',action);
+    this.eventHandlers.push(()=>root.removeEventListener('click',action));
+    this.trackBrowserBound=true;
+    this.renderTrackBrowser();
+    return true;
+  }
+
+  renderTrackBrowser(mode=$('mode-select')?.value??'freestyle',selectedId=$('track-select')?.value??'shinjuku-real') {
+    const root=$('track-browser'),grid=$('track-card-grid');
+    if(!root||!grid)return;
+    const cityMode=mode==='openworld'||mode==='highway';
+    root.classList.toggle('is-city-mode',cityMode);
+    const spec=TRACKS[selectedId]??TRACKS['tokyo-expressway'];
+    const name=$('track-preview-name'),code=$('track-preview-code'),length=$('track-preview-length'),type=$('track-preview-type'),canvas=$('track-preview-canvas');
+    if(name)name.textContent=cityMode?(mode==='openworld'?'FREE ROAM · '+(FREE_CITY_LABELS[$('city-select')?.value]??'TOKYO'):'TOKYO EXPRESSWAY'):spec.label;
+    if(code)code.textContent=cityMode?'OPEN WORLD':(spec.code??selectedId.toUpperCase());
+    if(length){const distance=this.trackDistanceKm(spec);length.textContent=distance?distance.toFixed(2)+' KM':'TRACÉ ORIGINAL';}
+    if(type)type.textContent=cityMode?(mode==='openworld'?'VILLE OUVERTE':'AUTOROUTE'):({urban:'CIRCUIT URBAIN',mountain:'ROUTE DE MONTAGNE',drift:'DRIFT PARK',endurance:'ENDURANCE','grand-prix':'GRAND PRIX'})[this.trackCategory(selectedId,spec)]??'CIRCUIT';
+    if(canvas&&!cityMode)this.drawTrackMap(canvas,selectedId);
+    root.querySelectorAll('[data-track-filter]').forEach(button=>{
+      const active=button.dataset.trackFilter===(this.trackBrowserFilter??'all');
+      button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));
+    });
+    grid.replaceChildren();
+    const modeTrackBlocked=mode==='campaign'||mode==='race'||mode==='drift';
+    const entries=Object.entries(TRACKS).filter(([id,item])=>{
+      if(this.trackBrowserFilter!=='all'&&this.trackCategory(id,item)!==this.trackBrowserFilter)return false;
+      if(modeTrackBlocked&&id==='shinjuku-real')return false;
+      return true;
+    });
+    for(const [id,item] of entries){
+      const distance=this.trackDistanceKm(item),button=document.createElement('button');
+      button.type='button';button.className='track-choice'+(id===selectedId?' is-selected':'');button.dataset.trackPick=id;button.setAttribute('aria-pressed',String(id===selectedId));
+      const art=document.createElement('canvas');art.className='track-choice-map';art.width=300;art.height=112;art.setAttribute('aria-hidden','true');
+      const info=document.createElement('span');info.className='track-choice-info';
+      const title=document.createElement('strong');title.textContent=item.label;
+      const meta=document.createElement('small');meta.textContent=(item.code??id.toUpperCase())+'  ·  '+(distance?distance.toFixed(2)+' KM':'TRACÉ ORIGINAL');
+      info.append(title,meta);button.append(art,info);grid.append(button);this.drawTrackMap(art,id);
+    }
+    const count=$('track-browser-count');if(count)count.textContent=entries.length+' CIRCUITS';
+    const empty=$('track-browser-empty');if(empty)empty.classList.toggle('hidden',entries.length>0);
   }
 
   updateCareerUI() {

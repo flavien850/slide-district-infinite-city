@@ -168,7 +168,7 @@ test('le monde réel utilise un ciel atmosphérique dynamique et un brouillard q
   assert.ok(renderer.includes('skyUniforms.sunPosition.value.copy(this.skySunPosition)'));
   assert.ok(renderer.includes('skyUniforms.turbidity.value'));
   assert.ok(renderer.includes('this.sky.position.copy(this.camera.position)'));
-  assert.ok(renderer.includes('0.000018 + night * 0.00004 + wet * 0.00002'));
+  assert.ok(renderer.includes('0.000006 + night * 0.000028 + wet * 0.000014'));
   assert.ok(renderer.includes('this.sky.geometry.dispose()'));
 });
 
@@ -659,11 +659,11 @@ test('la vitrine cadre la voiture à gauche du panneau et conserve une marge aut
 
 test('la lumière du jour préserve le contraste des chaussées et des carrosseries', async () => {
   const renderer = await read('src/core/Renderer.js');
-  assert.ok(renderer.includes('this.sun.intensity = 0.03 + day * 0.58 + dusk * 0.16;'));
+  assert.ok(renderer.includes('this.sun.intensity = 0.03 + day * 0.42 + dusk * 0.14;'));
   assert.ok(renderer.includes('this.hemi.intensity = 0.08 + day * 0.25;'));
   assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.40 + day * 0.04 + dusk * 0.02 - wet * 0.02;'));
-  assert.ok(renderer.includes('this.scene.fog.density = 0.000018 + night * 0.00004 + wet * 0.00002;'));
-  assert.ok(renderer.includes('skyUniforms.turbidity.value = 0.90 + wet * 1.25 + dusk * 0.55;'));
+  assert.ok(renderer.includes('this.scene.fog.density = 0.000006 + night * 0.000028 + wet * 0.000014;'));
+  assert.ok(renderer.includes('skyUniforms.turbidity.value = 0.34 + wet * 0.95 + dusk * 0.42;'));
   assert.ok(renderer.includes('skyUniforms.mieDirectionalG.value = 0.62;'));
 });
 
@@ -704,11 +704,11 @@ test('la caméra de poursuite cadre la voiture à une distance plus immersive', 
 
 test('le ciel et l’éclairage de jour gardent du contraste sans halo blanc excessif', async () => {
   const renderer = await read('src/core/Renderer.js');
-  assert.ok(renderer.includes('skyUniforms.rayleigh.value = 0.72 + day * 0.10;'));
-  assert.ok(renderer.includes('skyUniforms.mieCoefficient.value = 0.00016 + wet * 0.00085 + dusk * 0.0004;'));
+  assert.ok(renderer.includes('skyUniforms.rayleigh.value = 0.24 + day * 0.06;'));
+  assert.ok(renderer.includes('skyUniforms.mieCoefficient.value = 0.00004 + wet * 0.00048 + dusk * 0.00022;'));
   assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.40 + day * 0.04 + dusk * 0.02 - wet * 0.02;'));
-  assert.ok(renderer.includes('this.scene.fog.density = 0.000018 + night * 0.00004 + wet * 0.00002;'));
-  assert.ok(renderer.includes('skyUniforms.turbidity.value = 0.90 + wet * 1.25 + dusk * 0.55;'));
+  assert.ok(renderer.includes('this.scene.fog.density = 0.000006 + night * 0.000028 + wet * 0.000014;'));
+  assert.ok(renderer.includes('skyUniforms.turbidity.value = 0.34 + wet * 0.95 + dusk * 0.42;'));
   assert.ok(renderer.includes('skyUniforms.mieDirectionalG.value = 0.62;'));
-  assert.ok(renderer.includes('this.sun.intensity = 0.03 + day * 0.58 + dusk * 0.16;'));
+  assert.ok(renderer.includes('this.sun.intensity = 0.03 + day * 0.42 + dusk * 0.14;'));
 });

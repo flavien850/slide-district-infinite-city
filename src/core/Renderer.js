@@ -263,7 +263,7 @@ export class GameRenderer {
     this.scene.fog.color.copy(sky);
     // More restrained daylight preserves road texture and vehicle paint under
     // both PLATEAU's aerial tiles and the procedural PBR city materials.
-    this.scene.fog.density = 0.000018 + night * 0.00004 + wet * 0.00002;
+    this.scene.fog.density = 0.000006 + night * 0.000028 + wet * 0.000014;
     const solarPhase = ((time - 6) / 12) * Math.PI;
     const sunElevation = Math.sin(solarPhase);
     const sunPhi = Math.acos(THREE.MathUtils.clamp(sunElevation, -0.98, 0.98));
@@ -271,12 +271,12 @@ export class GameRenderer {
     this.skySunPosition.setFromSphericalCoords(1, sunPhi, sunTheta);
     const skyUniforms = this.sky.material.uniforms;
     skyUniforms.sunPosition.value.copy(this.skySunPosition);
-    skyUniforms.turbidity.value = 0.90 + wet * 1.25 + dusk * 0.55;
-    skyUniforms.rayleigh.value = 0.72 + day * 0.10;
-    skyUniforms.mieCoefficient.value = 0.00016 + wet * 0.00085 + dusk * 0.0004;
+    skyUniforms.turbidity.value = 0.34 + wet * 0.95 + dusk * 0.42;
+    skyUniforms.rayleigh.value = 0.24 + day * 0.06;
+    skyUniforms.mieCoefficient.value = 0.00004 + wet * 0.00048 + dusk * 0.00022;
     skyUniforms.mieDirectionalG.value = 0.62;
     this.sky.position.copy(this.camera.position);
-    this.sun.intensity = 0.03 + day * 0.58 + dusk * 0.16;
+    this.sun.intensity = 0.03 + day * 0.42 + dusk * 0.14;
     this.sun.color.setRGB(1, 0.84 + day * 0.10, 0.72 + day * 0.18);
     this.sun.position.copy(this.skySunPosition).multiplyScalar(180);
     this.hemi.intensity = 0.08 + day * 0.25;

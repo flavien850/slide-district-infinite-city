@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, getWheelContactLayout, setVehicleWheelLayout, resolveBrakeAndReverse, mapSteeringInput } from '../src/vehicle/VehiclePhysics.js';
+import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, getWheelContactLayout, setVehicleWheelLayout, resolveBrakeAndReverse, mapSteeringInput, getAvailableEngineTorque } from '../src/vehicle/VehiclePhysics.js';
 
 const run = (input, seconds = 4, surface = {}) => {
   const s = createVehicleState({ mass: 1320, maxTorque: 470, drive: 'RWD' });
@@ -157,4 +157,17 @@ test('l’ABS module le freinage quand une roue est proche du blocage', () => {
   stepVehiclePhysics(s, { brake: 1 }, 1 / 120, {});
   assert.ok(s.wheelAbsFactor[0] < 0.6);
   assert.ok(s.wheelAbsFactor.every((value) => value >= 0.16 && value <= 1));
+});
+
+test('la puissance moteur limite le couple disponible au régime selon P = T × ω', () => {
+  const rpm = 7200;
+  const omega = rpm * Math.PI * 2 / 60;
+  const modestPowerTorque = getAvailableEngineTorque(rpm, 620, 180000);
+  const highPowerTorque = getAvailableEngineTorque(rpm, 620, 420000);
+  const curveTorque = getAvailableEngineTorque(rpm, 620, Number.POSITIVE_INFINITY);
+  assert.ok(modestPowerTorque < highPowerTorque, 'un moteur moins puissant doit plafonner plus tôt');
+  assert.ok(modestPowerTorque * omega <= 180000 + .01, 'le moteur 180 kW ne dépasse pas sa puissance nominale');
+  assert.ok(highPowerTorque * omega <= 420000 + .01, 'le moteur 420 kW ne dépasse pas sa puissance nominale');
+  assert.ok(highPowerTorque <= curveTorque + .01, 'le plafond de puissance ne doit pas dépasser la courbe de couple');
+  assert.ok(Number.isFinite(getAvailableEngineTorque(900, 410, 245000)));
 });

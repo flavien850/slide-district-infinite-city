@@ -72,6 +72,15 @@ function torqueCurve(rpm, maxTorque) {
   return maxTorque * rise * clamp(highRpmFall, 0.65, 1.08);
 }
 
+export function getAvailableEngineTorque(rpm, maxTorque, maxPower) {
+  const curveTorque = torqueCurve(rpm, maxTorque);
+  if (!Number.isFinite(maxPower) || maxPower <= 0) return curveTorque;
+  const engineRpm = Math.max(900, Math.abs(Number.isFinite(rpm) ? rpm : 900));
+  const angularSpeed = engineRpm * (Math.PI * 2 / 60);
+  const powerLimitedTorque = maxPower / angularSpeed;
+  return Math.max(0, Math.min(curveTorque, powerLimitedTorque));
+}
+
 export function createVehicleState(spec = {}) {
   const s = {
     mass: spec.mass ?? 1280,
@@ -208,7 +217,7 @@ export function stepVehiclePhysics(s, input, dt, surface = {}) {
   s.clutchSlip=Math.max(0,(s.clutchSlip??0)-h*2.2);
   const clutchEfficiency=s.clutchSlip>0?.42:1;
   const ratio = (reverseEngaged ? 2.85 : s.gears[s.gear - 1]) * s.finalDrive;
-  const engineTorque = torqueCurve(s.rpm, s.maxTorque) * engineLoad * (s.engineHealth ?? 1) * clutchEfficiency;
+  const engineTorque = getAvailableEngineTorque(s.rpm, s.maxTorque, s.maxPower) * engineLoad * (s.engineHealth ?? 1) * clutchEfficiency;
   const driveDirection = reverseEngaged ? -1 : 1;
   const driveTorqueTotal = driveDirection * engineTorque * ratio * 0.86 * clamp(1 - kmh / 285, 0.48, 1);
   // A rear-biased AWD split plus a speed-sensitive limited-slip differential rewards the wheel with grip.

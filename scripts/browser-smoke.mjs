@@ -448,12 +448,26 @@ try {
   if(!pauseSummary.car||!pauseSummary.track.includes('LE MANS')||!pauseSummary.mode||!pauseSummary.actions){
     throw new Error('Le menu Pause ne montre pas les informations de session : '+JSON.stringify(pauseSummary));
   }
+  const previousSessionStartedAt=await page.evaluate(()=>window.slideDistrict?.sessionStartedAt??0);
   await page.locator('#restart-session').evaluate((button)=>button.click());
-  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden')
-    &&window.slideDistrict?.started&&!window.slideDistrict?.paused
-    &&Math.abs(window.slideDistrict?.state?.speed??99)<.05,null,{timeout:7000});
-  const restarted=await page.evaluate(()=>({track:window.slideDistrict.track,score:window.slideDistrict.score,
-    speed:window.slideDistrict.state.speed,combo:window.slideDistrict.combo,started:window.slideDistrict.started}));
+  await page.waitForFunction((previousStartedAt)=>{
+    const game=window.slideDistrict,dialog=document.querySelector('#pause');
+    if(!game||!dialog)return false;
+    const style=getComputedStyle(dialog),rect=dialog.getBoundingClientRect();
+    const dialogVisible=style.display!=='none'&&style.visibility!=='hidden'
+      &&Number(style.opacity||1)>.01&&rect.width>1&&rect.height>1;
+    return !dialogVisible&&game.started&&!game.paused
+      &&Math.abs(game.state?.speed??99)<.05
+      &&Number(game.sessionStartedAt)>previousStartedAt;
+  },previousSessionStartedAt,{timeout:10000});
+  const restarted=await page.evaluate(()=>{
+    const game=window.slideDistrict,dialog=document.querySelector('#pause');
+    const style=dialog?getComputedStyle(dialog):null,rect=dialog?.getBoundingClientRect();
+    const pauseVisible=Boolean(dialog&&style&&rect&&style.display!=='none'&&style.visibility!=='hidden'
+      &&Number(style.opacity||1)>.01&&rect.width>1&&rect.height>1);
+    return {track:game.track,score:game.score,speed:game.state.speed,combo:game.combo,
+      started:game.started,paused:game.paused,pauseVisible,sessionStartedAt:game.sessionStartedAt};
+  });
   report.pauseRestart=restarted;
   if(restarted.track!=='le-mans-24h'||restarted.score!==0||restarted.speed>.05||restarted.combo!==1||!restarted.started){
     throw new Error('Le redémarrage Pause ne remet pas la session à zéro : '+JSON.stringify(restarted));

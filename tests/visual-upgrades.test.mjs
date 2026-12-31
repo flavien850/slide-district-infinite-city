@@ -549,3 +549,15 @@ test('Free Roam possède une sélection visuelle des douze villes avec aperçus 
   for(const token of ['drawCityMap(canvas,city)','renderCityBrowser(mode,selectedCity)','selector.dispatchEvent(new Event(\'change\',{bubbles:true}))','for(const id of FREE_CITIES)']) assert.ok(game.includes(token),token);
   for(const token of ['.city-feature-art','#city-preview-canvas','.city-choice-grid','.city-choice.is-selected']) assert.ok(css.includes(token),token);
 });
+
+
+test('l’import des voitures accepte les proportions de coupés bas et les unités d’export GLB non métriques', async () => {
+  const car = await read('src/vehicle/CarModel.js');
+  assert.ok(car.includes('const widthRatio=size.x/Math.max(size.z,1e-8)'));
+  assert.ok(car.includes('const heightRatio=size.y/Math.max(size.z,1e-8)'));
+  assert.ok(car.includes('widthRatio > 0.12 && widthRatio < 0.82'));
+  assert.ok(car.includes('heightRatio > 0.055 && heightRatio < 0.68'));
+  assert.ok(car.includes('normalizationScale > 0.000001 && normalizationScale < 1000'));
+  assert.ok(car.includes('ratio largeur/longueur'));
+  assert.equal(car.includes('normalizedSize.y > 0.45'), false);
+});

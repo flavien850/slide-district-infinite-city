@@ -203,7 +203,8 @@ test('les nouveaux modèles du garage ont des sources CC0 et sont disponibles lo
     'red-sports-coupe.glb','retro-wedge.glb','city-blue-sports.glb','city-navy-sedan.glb']) assert.ok(downloader.includes(file), file);
   const html=await read('index.html');
   for (const id of ['blueSports','navySedan']) assert.ok(html.includes('option value="'+id+'"'));
-  assert.ok(html.includes('12 VOITURES DISPONIBLES'));
+  assert.ok(html.includes('id="car-collection-grid"'));
+  assert.ok(html.includes('id="car-collection-count"'));
 });
 
 test('le showroom conserve les reflets HDRI en mode économique sans surexposer la carrosserie', async () => {
@@ -511,7 +512,9 @@ test('les dimensions GLB sont validées après normalisation en mètres et les a
   assert.ok(car.includes('const normalizationScale = Number.isFinite(size.z)'));
   assert.ok(car.includes('const normalizedSize = size.clone().multiplyScalar(normalizationScale)'));
   assert.ok(car.includes('const scale=normalizationScale;'));
-  assert.ok(car.includes('Dimensions GLB non exploitables'));
+  assert.ok(car.includes('Dimensions GLB rejetées'));
+  assert.ok(car.includes('ratios largeur/longueur'));
+  assert.ok(car.includes('normalizedSize.z > 3.2 && normalizedSize.z < 7.5'));
 });
 
 test('la voiture du menu est cadrée à gauche du panneau de session sans décaler le garage', async () => {
@@ -558,7 +561,7 @@ test('l’import des voitures accepte les proportions de coupés bas et les unit
   assert.ok(car.includes('widthRatio > 0.12 && widthRatio < 0.82'));
   assert.ok(car.includes('heightRatio > 0.055 && heightRatio < 0.68'));
   assert.ok(car.includes('normalizationScale > 0.000001 && normalizationScale < 1000'));
-  assert.ok(car.includes('ratio largeur/longueur'));
+  assert.ok(car.includes('ratios largeur/longueur'));
   assert.equal(car.includes('normalizedSize.y > 0.45'), false);
 });
 

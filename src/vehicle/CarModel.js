@@ -594,7 +594,23 @@ export class CarModel {
         timeoutMs:candidate.late?14000:6500,
         onLateSuccess:candidate.late?(late)=>this.installImportedModel(late.scene,late.animations):null,
       });
-      if(gltf&&!this.disposed){this.installImportedModel(gltf.scene,gltf.animations);return this;}
+      if(gltf&&!this.disposed){
+        try {
+          const installed=this.installImportedModel(gltf.scene,gltf.animations);
+          if(installed)return this;
+          // The installer keeps the synchronous fallback car when a model is invalid.
+          // Try the next source rather than treating a rejected GLB as a successful import.
+          continue;
+        } catch(error) {
+          loadDiagnostics.fallback(
+            'player-car-quality',
+            'Intégration du modèle 3D',
+            'Le GLB a été téléchargé mais son intégration a échoué : '+(error?.stack||error?.message||String(error))
+          );
+          // Keep the car's already installed fallback and try another source.
+          continue;
+        }
+      }
       if(this.disposed)return this;
     }
     loadDiagnostics.fallback('player-car-quality','Modèle de voiture détaillé',`${src.asset} indisponible en local et en ligne ; la voiture 3D de secours reste pilotable.`);

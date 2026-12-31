@@ -539,3 +539,13 @@ test('la sélection des circuits affiche une carte de tracé, des filtres et des
   for(const token of ['renderTrackBrowser(mode,selector?.value??track)','drawTrackMap(canvas,id)','trackDistanceKm(spec)',"selector.value=choice.dataset.trackPick"]) assert.ok(game.includes(token),token);
   for(const token of ['.track-choice-grid','.track-feature-art','#track-preview-canvas','.track-filter.is-active','.track-choice.is-selected']) assert.ok(css.includes(token),token);
 });
+
+
+test('Free Roam possède une sélection visuelle des douze villes avec aperçus de skyline', async () => {
+  const html = await read('index.html');
+  const game = await read('src/core/Game.js');
+  const css = await read('src/ui/night-for-drift.css');
+  for(const token of ['id="city-browser"','id="city-preview-canvas"','id="city-card-grid"']) assert.ok(html.includes(token),token);
+  for(const token of ['drawCityMap(canvas,city)','renderCityBrowser(mode,selectedCity)','selector.dispatchEvent(new Event(\'change\',{bubbles:true}))','for(const id of FREE_CITIES)']) assert.ok(game.includes(token),token);
+  for(const token of ['.city-feature-art','#city-preview-canvas','.city-choice-grid','.city-choice.is-selected']) assert.ok(css.includes(token),token);
+});

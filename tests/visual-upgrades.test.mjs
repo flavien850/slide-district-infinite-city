@@ -571,3 +571,12 @@ test('l’onglet Cars affiche les douze modèles, leurs puissances, transmission
   for(const token of ['renderCarBrowser()','drawCarCollectionArt(art,id)','CAR_CATALOG','data-car-pick'])assert.ok(game.includes(token),token);
   for(const token of ['.car-collection-grid','.car-collection-art','.car-collection-card.is-selected','.car-collection-price'])assert.ok(css.includes(token),token);
 });
+
+
+test('le rapport de voiture conserve les dimensions et ratios exacts d’un GLB rejeté', async () => {
+  const car = await read('src/vehicle/CarModel.js');
+  assert.ok(car.includes('this.lastImportFailure = \'Dimensions GLB rejetées'));
+  assert.ok(car.includes('ratios largeur/longueur'));
+  assert.ok(car.includes('normalisées'));
+  assert.ok(car.includes('this.lastImportFailure||'));
+});

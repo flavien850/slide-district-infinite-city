@@ -236,6 +236,16 @@ try {
   report.journeys.push({name:'Navigation mobile · cinq onglets visibles',status:'passed',observed:'5 onglets visibles sans débordement à 375 px.'});
   await page.setViewportSize({width:960,height:540});
   await page.waitForTimeout(120);
+  await page.locator('[data-menu-tab="cars"]').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#car-collection-grid [data-car-pick]').length===12,null,{timeout:5000});
+  const collection=await page.evaluate(()=>({
+    count:document.querySelectorAll('#car-collection-grid [data-car-pick]').length,
+    active:document.querySelector('#car-collection-grid .is-selected')?.dataset.carPick??null,
+    cards:[...document.querySelectorAll('#car-collection-grid [data-car-pick]')].every(card=>card.querySelector('.car-collection-art')&&card.querySelector('.car-collection-price')&&card.querySelector('.car-collection-stats'))
+  }));
+  report.carCollection=collection;
+  if(collection.count!==12||collection.active!=='sports'||!collection.cards)throw new Error('La collection visuelle des voitures est incomplète : '+JSON.stringify(collection));
+  report.journeys.push({name:'Collection voitures · douze fiches visuelles et prix',status:'passed',observed:'12 fiches voiture, silhouettes, puissances, transmission et statut de propriété.'});
   await page.locator('[data-menu-tab="race"]').click();
   await page.locator('[data-track-filter="endurance"]').click();
   await page.waitForFunction(()=>document.querySelectorAll('#track-card-grid [data-track-pick]').length>0,null,{timeout:5000});

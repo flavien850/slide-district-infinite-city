@@ -544,3 +544,15 @@ test('la ville Shinjuku conserve façades et enseignes quand les routes PLATEAU 
     assert.ok(world.includes(prop),prop);
   }
 });
+
+
+test('les commandes PC publiées utilisent Espace pour freiner et Maj pour le frein à main', async () => {
+  const game = await read('src/core/Game.js');
+  const html = await read('index.html');
+  assert.ok(game.includes("brake:['KeyS','ArrowDown','Space']"));
+  assert.ok(game.includes("reverse:['KeyS','ArrowDown']"));
+  assert.ok(game.includes("handbrake:['ShiftLeft','ShiftRight']"));
+  assert.ok(game.includes('const reverseRequested=has(KEY.reverse)'));
+  assert.ok(html.includes('S / ↓ / ESPACE FREIN'));
+  assert.ok(html.includes('MAJ FREIN À MAIN'));
+});

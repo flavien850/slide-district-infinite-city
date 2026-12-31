@@ -207,8 +207,8 @@ try {
       throw new Error('La catégorie active du menu ne correspond pas au panneau : '+category+' : '+JSON.stringify(carousel));
     }
   }
-  report.journeys.push({name:'Carrousel de menu · catégorie centrée avec deux voisines de chaque côté',status:'passed',
-    observed:'Les cinq catégories sont visibles ; la catégorie sélectionnée est en troisième position.'});
+  report.journeys.push({name:'Navigation du menu · catégorie active stable',status:'passed',
+    observed:'Les cinq catégories restent à la même place et le panneau actif suit la sélection.'});
   await page.setViewportSize({width:375,height:812});
   await page.waitForFunction(()=>{
     const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];

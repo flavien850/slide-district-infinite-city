@@ -631,3 +631,22 @@ test('Fast Race affiche un aperçu de tracé et ses statistiques avant le lancem
   assert.ok(game.includes("on('quick-track','change',()=>this.renderQuickRacePreview())"));
   assert.ok(css.includes('.quick-track-preview'));
 });
+
+
+test('la vitrine cadre la voiture à gauche du panneau et conserve une marge autour de la carrosserie', async () => {
+  const preview = await read('src/ui/GarageCarPreview.js');
+  assert.ok(preview.includes('this.framingOffset=radius*.66'));
+  assert.ok(preview.includes('const distance=radius/Math.sin(THREE.MathUtils.degToRad(this.camera.fov/2))*1.18;'));
+});
+
+test('la lumière du jour préserve le contraste des chaussées et des carrosseries', async () => {
+  const renderer = await read('src/core/Renderer.js');
+  assert.ok(renderer.includes('this.sun.intensity = 0.03 + day * 0.88 + dusk * 0.26;'));
+  assert.ok(renderer.includes('this.hemi.intensity = 0.09 + day * 0.35;'));
+  assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.44 + day * 0.10 + dusk * 0.025 - wet * 0.02;'));
+});
+
+test('le smoke test redémarre la session même quand le bouton se masque pendant son clic', async () => {
+  const smoke = await read('scripts/browser-smoke.mjs');
+  assert.ok(smoke.includes("await page.locator('#restart-session').evaluate((button)=>button.click());"));
+});

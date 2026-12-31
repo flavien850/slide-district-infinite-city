@@ -276,14 +276,14 @@ export class GameRenderer {
     skyUniforms.mieCoefficient.value = 0.0025 + wet * 0.0012 + dusk * 0.0005;
     skyUniforms.mieDirectionalG.value = 0.78;
     this.sky.position.copy(this.camera.position);
-    this.sun.intensity = 0.03 + day * 1.08 + dusk * 0.32;
+    this.sun.intensity = 0.03 + day * 0.88 + dusk * 0.26;
     this.sun.color.setRGB(1, 0.84 + day * 0.10, 0.72 + day * 0.18);
     this.sun.position.copy(this.skySunPosition).multiplyScalar(180);
-    this.hemi.intensity = 0.09 + day * 0.44;
+    this.hemi.intensity = 0.09 + day * 0.35;
     this.hemi.color.set(0x9acfff); this.hemi.groundColor.set(0x282b33);
     this.fill.intensity = 0.05 + night * 0.18 + wet * 0.025;
-    this.renderer.toneMappingExposure = 0.47 + day * 0.14 + dusk * 0.035 - wet * 0.015;
-    this.scene.environmentIntensity = 0.32 + day * 0.12 + night * 0.17 + wet * 0.10;
+    this.renderer.toneMappingExposure = 0.44 + day * 0.10 + dusk * 0.025 - wet * 0.02;
+    this.scene.environmentIntensity = 0.30 + day * 0.10 + night * 0.14 + wet * 0.08;
     if (this.gradePass) {
       this.gradePass.uniforms.amount.value = night * 0.62 + dusk * 0.34 + wet * 0.16;
       this.gradePass.uniforms.wetness.value = wet;

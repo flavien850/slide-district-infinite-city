@@ -239,9 +239,9 @@ export class GarageCarPreview {
     const cameraRight=new THREE.Vector3(direction.z,0,-direction.x).normalize();
     // The menu's session card covers the right side of the showroom. Shift only
     // that preview's camera target so the entire body remains visible on the left.
-    this.framingOffset=this.performanceMode?radius*.52:0;
+    this.framingOffset=radius*.66;
     target.addScaledVector(cameraRight,this.framingOffset);
-    const distance=radius/Math.sin(THREE.MathUtils.degToRad(this.camera.fov/2))*(this.performanceMode?.62:.90);
+    const distance=radius/Math.sin(THREE.MathUtils.degToRad(this.camera.fov/2))*1.18;
     this.framingDistance=distance;
     this.camera.position.copy(target).addScaledVector(direction,distance);this.camera.near=Math.max(.05,radius*.012);this.camera.far=Math.max(80,radius*16);this.camera.updateProjectionMatrix();
     this.controls.target.copy(target);this.controls.minDistance=Math.max(4.4,radius*1.15);this.controls.maxDistance=Math.max(11,radius*3.4);this.controls.update();

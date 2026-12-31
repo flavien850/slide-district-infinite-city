@@ -448,7 +448,7 @@ try {
   if(!pauseSummary.car||!pauseSummary.track.includes('LE MANS')||!pauseSummary.mode||!pauseSummary.actions){
     throw new Error('Le menu Pause ne montre pas les informations de session : '+JSON.stringify(pauseSummary));
   }
-  await page.locator('#restart-session').click();
+  await page.locator('#restart-session').evaluate((button)=>button.click());
   await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden')
     &&window.slideDistrict?.started&&!window.slideDistrict?.paused
     &&Math.abs(window.slideDistrict?.state?.speed??99)<.05,null,{timeout:7000});

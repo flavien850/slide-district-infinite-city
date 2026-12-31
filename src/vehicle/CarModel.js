@@ -232,8 +232,15 @@ export class CarModel {
   installImportedModel(model, animations = []) {
     if(this.disposed){disposeObject3D(model);return false;}
     const catalogSpec = CAR_CATALOG[this.id] ?? CAR_CATALOG.sports;
-    // Spectral GT RS is authored nose-forward on +X; this driving model uses +Z.
-    if(catalogSpec.forwardAxis === '+X') model.rotation.y = -Math.PI / 2;
+    // GLB authors do not all use the same horizontal forward axis. Use the
+    // catalogue override when provided; otherwise the longest horizontal
+    // dimension identifies a car exported along +X rather than the game's +Z.
+    const authoredBounds = new THREE.Box3().setFromObject(model);
+    const authoredSize = authoredBounds.getSize(new THREE.Vector3());
+    const modelForwardAxis = catalogSpec.forwardAxis === '+X'
+      || (!catalogSpec.forwardAxis && authoredSize.x > authoredSize.z * 1.15)
+      ? '+X' : '+Z';
+    if(modelForwardAxis === '+X') model.rotation.y = -Math.PI / 2;
 
     // Validate the downloaded model before replacing the immediately visible car.
     // A bad/empty GLB must never make the vehicle disappear.
@@ -395,7 +402,7 @@ export class CarModel {
       if(object.isMesh&&tireMatch)spectralWheels.set(tireMatch[1]+'_'+tireMatch[2],object);
     });
     const wheelNames=['wheel-front-left','wheel-front-right','wheel-rear-left','wheel-rear-right'];
-    const detectedWheelNodes=catalogSpec.forwardAxis === '+X'
+    const detectedWheelNodes=modelForwardAxis === '+X'
       ? ['front_left','front_right','rear_left','rear_right'].map(name=>spectralWheels.get(name)).filter(Boolean)
       : wheelNames.map(name=>pivots.get(name)).filter(Boolean);
     const wheelNodesAreVirtual=detectedWheelNodes.length!==4;
@@ -427,7 +434,7 @@ export class CarModel {
     const previousDamageMeshes=this.damageMeshes;
     const previousWheelSpinAxis=this.wheelSpinAxis;
     const previousWheelNodesAreVirtual=this.wheelNodesAreVirtual;
-    this.wheelSpinAxis=catalogSpec.forwardAxis === '+X'?'z':'x';
+    this.wheelSpinAxis=modelForwardAxis === '+X'?'z':'x';
     this.group.add(model);
     this.model=model;
     this.paintMaterials=candidatePaintMaterials;

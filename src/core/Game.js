@@ -940,6 +940,7 @@ export class Game {
     const spawn=this.world?.spawnPoint??{x:0,z:0,yaw:0};
     const spawnX=spawn.x,spawnZ=spawn.z,spawnY=Number.isFinite(spawn.y)?spawn.y:0,spawnYaw=spawn.yaw??0;
     this.carWorldY=spawnY;
+    this.car.worldHeight=spawnY;
     this.keys.clear();this.touchControls.clear();this.input={throttle:0,brake:0,reverse:0,steer:0,handbrake:0};this.accumulator=0;
     this.state.x=spawnX;this.state.z=spawnZ;this.state.vx=0;this.state.vz=0;this.state.speed=0;this.state.forwardSpeed=0;this.state.lateralSpeed=0;this.state.yaw=spawnYaw;this.state.yawRate=0;this.state.slipAngle=0;this.state.gear=1;this.state.reverseActive=false;this.state.rpm=950;this.state.wheelOmega=[0,0,0,0];this.state.wheelSlipRatio=[0,0,0,0];this.state.collisionSequence=0;this.state.lastCollision=null;this.lastDamageSequence=0;this.car.group.position.set(spawnX,spawnY,spawnZ);this.car.group.rotation.y=spawnYaw;this.combo=1;this.comboTime=0;this.wasDrifting=false;this.lastDriftSide=0;this.driftScoreRate=0;this.currentTechnique='EN GRIP';if(resetSessionStats){this.score=0;this.bestCombo=1;this.driftSeconds=0;}this.cameraMode=0;const forward=new THREE.Vector3(Math.sin(spawnYaw),0,Math.cos(spawnYaw));this.cameraTarget.set(spawnX,spawnY+3.6,spawnZ).addScaledVector(forward,-8.6);this.cameraLook.set(spawnX,spawnY+1.05,spawnZ).addScaledVector(forward,5.5);this.renderer.camera.position.copy(this.cameraTarget);this.renderer.camera.lookAt(this.cameraLook);this.renderer.camera.fov=67;this.renderer.camera.updateProjectionMatrix();
     if(this.started&&!this.paused)this.canvas?.focus?.({preventScroll:true});
@@ -1137,6 +1138,7 @@ export class Game {
     this.state.z = spawnZ;
     this.state.yaw = spawnYaw;
     this.carWorldY = spawnY;
+    this.car.worldHeight = spawnY;
     this.car.group.position.set(spawnX, spawnY, spawnZ);
     this.car.group.rotation.y = spawnYaw;
 

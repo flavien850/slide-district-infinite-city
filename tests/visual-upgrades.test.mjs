@@ -446,3 +446,13 @@ test('la mesure du showroom compare les dimensions avec le viewport renvoyé par
   assert.ok(browser.includes('fullScreenShowroom.navTop<fullScreenShowroom.viewportHeight*.76'));
   assert.equal(browser.includes('fullScreenShowroom.canvasWidth<innerWidth'), false);
 });
+
+
+test('les catégories de menu gardent une position stable lorsque le panneau actif change', async () => {
+  const game = await read('src/core/Game.js');
+  const browser = await read('scripts/browser-smoke.mjs');
+  assert.ok(game.includes('button.style.order = String(index)'));
+  assert.ok(game.includes("button.setAttribute('aria-current', index === centerIndex ? 'page' : 'false')"));
+  assert.ok(browser.includes('active?.dataset.menuTab===name'));
+  assert.equal(browser.includes('activeOrder!==2'), false);
+});

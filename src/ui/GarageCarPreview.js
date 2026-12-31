@@ -54,7 +54,7 @@ export class GarageCarPreview {
     const brandContext=brandCanvas.getContext('2d');const brandGradient=brandContext.createLinearGradient(0,0,1024,0);
     brandGradient.addColorStop(0,'#08141d');brandGradient.addColorStop(.5,'#132d3a');brandGradient.addColorStop(1,'#08141d');
     brandContext.fillStyle=brandGradient;brandContext.fillRect(0,0,1024,192);brandContext.fillStyle='#35d1df';brandContext.fillRect(0,0,13,192);brandContext.fillRect(1011,0,13,192);
-    brandContext.fillStyle='#f0f7fa';brandContext.font='900 72px Arial';brandContext.textAlign='center';brandContext.fillText('SLIDE DISTRICT',512,88);
+    brandContext.fillStyle='#f0f7fa';brandContext.font='900 72px Arial';brandContext.textAlign='center';brandContext.fillText('NIGHT FOR DRIFT',512,88);
     brandContext.fillStyle='#83a8b7';brandContext.font='700 25px Arial';brandContext.fillText('MOTORSPORT  /  PERFORMANCE LAB',512,137);
     const brandTexture=new THREE.CanvasTexture(brandCanvas);brandTexture.colorSpace=THREE.SRGBColorSpace;
     const brandSign=new THREE.Mesh(new THREE.PlaneGeometry(13,2.25),new THREE.MeshBasicMaterial({map:brandTexture,toneMapped:false}));brandSign.position.set(0,4.45,-16.55);this.addEnvironmentObject(brandSign);
@@ -161,7 +161,7 @@ export class GarageCarPreview {
       ctx.fillStyle=accent;ctx.globalAlpha=.22;
       for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-50+i*90,280);ctx.lineTo(120+i*90,80);ctx.lineTo(155+i*90,80);ctx.lineTo(-15+i*90,280);ctx.fill();}
       ctx.globalAlpha=1;
-      ctx.fillStyle='#f0f7fb';ctx.font='900 30px Arial';ctx.textAlign='center';ctx.fillText('SLIDE DISTRICT',160,70);
+      ctx.fillStyle='#f0f7fb';ctx.font='900 30px Arial';ctx.textAlign='center';ctx.fillText('NIGHT FOR DRIFT',160,70);
       ctx.fillStyle=accent;ctx.font='900 22px Arial';ctx.fillText(title,160,119);
       ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(40,145);ctx.lineTo(280,145);ctx.stroke();
       ctx.fillStyle='#d5e0e5';ctx.font='700 18px Arial';ctx.fillText(subtitle,160,370);
@@ -174,7 +174,7 @@ export class GarageCarPreview {
     };
     makePoster('DRIFT SPEC','TYRE / CAMBER / ALIGN',' #42d8ec'.trim(),'01');
     makePoster('NIGHT RUN','GRIP / SLIP / CONTROL','#ffb96f','02');
-    makePoster('PERFORMANCE','SLIDE DISTRICT LAB','#8fc7e8','03');
+    makePoster('PERFORMANCE','NFD LAB','#8fc7e8','03');
 
     // A compact trophy shelf and three distinct cups reproduce the motorsport workshop feel.
     const trophyShelf=new THREE.Mesh(new THREE.BoxGeometry(6.6,.18,.72),shelfMetal);

@@ -103,7 +103,7 @@ test('la météo humide pilote l’étalonnage cinéma du monde réel', async ()
   assert.ok(game.includes("const wet=this.weather==='rain'?.72:0"));
   assert.ok(game.includes('this.renderer.updateLighting({time:this.time,wetness:wet,city:this.city})'));
   assert.ok(renderer.includes('this.gradePass.uniforms.wetness.value = wet'));
-  assert.ok(renderer.includes('this.scene.environmentIntensity = 0.30 + day * 0.10 + night * 0.14 + wet * 0.08;'));
+  assert.ok(renderer.includes('this.scene.environmentIntensity = 0.26 + day * 0.06 + night * 0.10 + wet * 0.05;'));
 });
 
 test('la fumée de pneus possède une transparence indépendante et une vraie courbe de dissipation', async () => {
@@ -135,7 +135,7 @@ test('la caméra accompagne légèrement le mouvement latéral pendant une déri
   const game = await read('src/core/Game.js');
   assert.ok(game.includes('const lateralDrift=clamp(s.yawRate*.052'));
   assert.ok(game.includes('const cinematicRoll=clamp'));
-  assert.ok(game.includes('Math.min(Math.abs(s.yawRate)*.55,2.4)'));
+  assert.ok(game.includes('Math.min(Math.abs(s.yawRate)*.38,1.6)'));
 });
 
 
@@ -656,9 +656,9 @@ test('la vitrine cadre la voiture à gauche du panneau et conserve une marge aut
 
 test('la lumière du jour préserve le contraste des chaussées et des carrosseries', async () => {
   const renderer = await read('src/core/Renderer.js');
-  assert.ok(renderer.includes('this.sun.intensity = 0.03 + day * 0.88 + dusk * 0.26;'));
-  assert.ok(renderer.includes('this.hemi.intensity = 0.09 + day * 0.35;'));
-  assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.44 + day * 0.10 + dusk * 0.025 - wet * 0.02;'));
+  assert.ok(renderer.includes('this.sun.intensity = 0.03 + day * 0.68 + dusk * 0.18;'));
+  assert.ok(renderer.includes('this.hemi.intensity = 0.08 + day * 0.25;'));
+  assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.40 + day * 0.04 + dusk * 0.02 - wet * 0.02;'));
 });
 
 test('le smoke test redémarre la session même quand le bouton se masque pendant son clic', async () => {
@@ -682,4 +682,21 @@ test('Le Mans utilise une ligne centrale mesurée et fermée issue de données g
   assert.ok(Math.max(...xs) - Math.min(...xs) > 2500);
   assert.ok(Math.max(...zs) - Math.min(...zs) > 5000);
   assert.deepEqual(LE_MANS_24H_POINTS[0], [0, 0]);
+});
+
+
+test('la caméra de poursuite cadre la voiture à une distance plus immersive', async () => {
+  const game = await read('src/core/Game.js');
+  assert.ok(game.includes('const followDistance=this.cameraMode===1?4.8:6.35+speedFactor*2.0;'));
+  assert.ok(game.includes('this.cameraMode===1?1.65:1.78-speedFactor*.12'));
+  assert.ok(game.includes('const lookAhead=this.cameraMode===2?42:4.2+speedFactor*6.2;'));
+  assert.ok(game.includes('const targetFov=59+speedFactor*8+Math.min(Math.abs(s.yawRate)*.38,1.6);'));
+});
+
+test('le ciel et l’éclairage de jour gardent du contraste sans halo blanc excessif', async () => {
+  const renderer = await read('src/core/Renderer.js');
+  assert.ok(renderer.includes('skyUniforms.rayleigh.value = 0.92 + day * 0.18;'));
+  assert.ok(renderer.includes('skyUniforms.mieCoefficient.value = 0.00055 + wet * 0.0016 + dusk * 0.0006;'));
+  assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.40 + day * 0.04 + dusk * 0.02 - wet * 0.02;'));
+  assert.ok(renderer.includes('this.sun.intensity = 0.03 + day * 0.68 + dusk * 0.18;'));
 });

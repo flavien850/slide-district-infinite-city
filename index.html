@@ -68,6 +68,7 @@
       <div class="menu-account"><span class="menu-live-dot"></span><span>GARAGE FUNDS</span><strong id="menu-wallet">25 000 CR</strong></div>
       <div class="brand"><span class="brand-icon">N</span><div><b>NIGHT FOR DRIFT</b><small>NIGHT DRIFT · MOTORSPORT</small></div></div>
       <div class="menu-top-meta">
+        <button type="button" class="menu-top-action" data-menu-tab="home">ACCUEIL</button>
         <button type="button" class="menu-top-action" data-menu-tab="career">PROFILE</button>
         <button type="button" class="menu-top-action" data-menu-tab="options">OPTIONS</button>
         <button type="button" class="menu-top-action" id="audio-toggle-menu">SON ON</button>
@@ -85,6 +86,98 @@
       </div>
       <button type="button" id="menu-nav-next" class="menu-nav-arrow" aria-label="Catégories suivantes">›</button>
     </nav>
+    <section id="menu-home-panel" class="nfd-home hidden" data-menu-panel="home" aria-label="Accueil NIGHT FOR DRIFT">
+      <header class="nfd-home-hero">
+        <div class="nfd-home-brand">
+          <span class="nfd-home-kicker"><i></i> NIGHT DRIFT · MOTORSPORT EXPERIENCE</span>
+          <h1>NIGHT FOR<br><em>DRIFT</em></h1>
+          <p>Ressens la vitesse. Maîtrise le drift. Vis une expérience unique.</p>
+          <button type="button" class="nfd-home-primary" data-menu-tab="race">JOUER MAINTENANT <span>↗</span></button>
+        </div>
+        <div class="nfd-home-car-slot" id="home-car-slot" aria-label="Voiture sélectionnée"></div>
+        <aside class="nfd-home-about">
+          <span class="nfd-home-card-kicker">L’EXPÉRIENCE NFD</span>
+          <h2>À PROPOS DU JEU</h2>
+          <p>Night for Drift est bien plus qu’un simple jeu de course : une immersion dans l’univers du drift et de la vitesse. Conduis des voitures détaillées, explore des villes vivantes et maîtrise chaque virage.</p>
+          <div class="nfd-home-about-stats"><span><b>12</b><small>VOITURES</small></span><span><b>39+</b><small>CIRCUITS</small></span><span><b>12</b><small>VILLES</small></span></div>
+        </aside>
+      </header>
+
+      <div class="nfd-home-feature-row nfd-home-feature-row-three">
+        <button type="button" class="nfd-home-feature-card nfd-card-menu" data-menu-tab="race">
+          <span class="nfd-home-feature-copy"><b>DES MENUS MODERNES ET INTUITIFS</b><small>Accède facilement à la course, au garage, à la personnalisation et à la carrière.</small></span>
+          <span class="nfd-home-art nfd-art-menu"><i></i><i></i><i></i><i></i><b>NIGHT FOR<br><em>DRIFT</em></b></span>
+        </button>
+        <button type="button" class="nfd-home-feature-card nfd-card-garage" data-menu-action="garage">
+          <span class="nfd-home-feature-copy"><b>UN GARAGE ULTRA DÉTAILLÉ</b><small>Admire, personnalise et améliore tes voitures dans un atelier 3D réaliste.</small></span>
+          <span class="nfd-home-art nfd-art-garage"><i class="nfd-art-car"></i><i class="nfd-art-light"></i></span>
+        </button>
+        <button type="button" class="nfd-home-feature-card nfd-card-cars" data-menu-tab="cars">
+          <span class="nfd-home-feature-copy"><b>DES VOITURES ICONIQUES</b><small>Douze modèles sportifs, avec leurs propres performances et transmissions.</small></span>
+          <span class="nfd-home-art nfd-art-cars"><i></i><i></i><i></i><i></i><i></i></span>
+        </button>
+      </div>
+
+      <div class="nfd-home-feature-row nfd-home-feature-row-four">
+        <button type="button" class="nfd-home-feature-card nfd-card-tracks" data-menu-tab="fast-race">
+          <span class="nfd-home-feature-copy"><b>DES CIRCUITS VARIÉS</b><small>Affronte des tracés uniques : ville, montagne, autoroute et endurance.</small></span>
+          <span class="nfd-home-art nfd-art-mountain"><i></i><b>FUJI / SARTHE / TOUGE</b></span>
+        </button>
+        <button type="button" class="nfd-home-feature-card nfd-card-driving" data-mode-pick="drift">
+          <span class="nfd-home-feature-copy"><b>UNE CONDUITE RÉALISTE</b><small>Profite d’une physique précise pour un drift fluide et maîtrisé.</small></span>
+          <span class="nfd-home-art nfd-art-drift"><i class="nfd-art-car"></i><i class="nfd-art-smoke"></i></span>
+        </button>
+        <button type="button" class="nfd-home-feature-card nfd-card-cities" data-menu-action="openworld">
+          <span class="nfd-home-feature-copy"><b>DES VILLES VIVANTES</b><small>Explore des environnements détaillés : Tokyo, quartiers animés et zones industrielles.</small></span>
+          <span class="nfd-home-art nfd-art-city"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </button>
+        <button type="button" class="nfd-home-feature-card nfd-card-weather" data-menu-tab="options">
+          <span class="nfd-home-feature-copy"><b>UNE MÉTÉO DYNAMIQUE</b><small>Conduis sous le soleil, la pluie ou la nuit.</small></span>
+          <span class="nfd-home-art nfd-art-rain"><i class="nfd-art-car"></i></span>
+        </button>
+      </div>
+
+      <div class="nfd-home-feature-row nfd-home-bottom-row">
+        <section class="nfd-home-feature-card nfd-home-modes">
+          <span class="nfd-home-feature-copy"><b>DES MODES DE JEU COMPLETS</b><small>Course rapide, drift, carrière, contre-la-montre, circulation et défis.</small></span>
+          <div class="nfd-home-mode-list">
+            <button type="button" data-mode-pick="freestyle"><b>🏁</b><span>Course<br>rapide</span></button>
+            <button type="button" data-mode-pick="drift"><b>〰</b><span>Drift</span></button>
+            <button type="button" data-mode-pick="campaign"><b>🏆</b><span>Carrière</span></button>
+            <button type="button" data-mode-pick="race"><b>◷</b><span>Chrono</span></button>
+            <button type="button" data-mode-pick="openworld"><b>🚘</b><span>Circulation</span></button>
+            <button type="button" data-menu-tab="fast-race"><b>★</b><span>Défis</span></button>
+          </div>
+        </section>
+
+        <button type="button" class="nfd-home-feature-card nfd-home-progression" data-menu-tab="career">
+          <span class="nfd-home-feature-copy"><b>UNE PROGRESSION MOTIVANTE</b><small>Gagne des crédits, débloque des voitures et améliore tes compétences.</small></span>
+          <span class="nfd-home-progress-widget"><strong>NIVEAU PILOTE</strong><b id="home-progress-value">01</b><i><em id="home-progress-fill"></em></i><small><span id="home-progress-score">0</span> XP · <span id="home-progress-credits">25 000</span> CR</small></span>
+        </button>
+
+        <button type="button" class="nfd-home-feature-card nfd-home-immersion" data-menu-tab="options">
+          <span class="nfd-home-feature-copy"><b>UNE AMBIANCE IMMERSIVE</b><small>Profite d’une bande-son, de sons moteur et d’effets visuels intenses.</small></span>
+          <span class="nfd-home-art nfd-art-cockpit"><i></i><i></i><i></i><b>ENGINE · SOUND · LIGHT</b></span>
+        </button>
+
+        <button type="button" class="nfd-home-cta" data-menu-tab="race">
+          <span>PRÊT À VIVRE<br>L’EXPÉRIENCE</span>
+          <strong>NIGHT FOR <em>DRIFT</em> ?</strong>
+          <b>EN ROUTE POUR LE SOMMET ! <i>»»</i></b>
+        </button>
+      </div>
+
+      <div class="nfd-home-mobile-shortcuts" aria-label="Raccourcis du jeu">
+        <button type="button" data-menu-tab="race">JOUER</button>
+        <button type="button" data-menu-action="garage">GARAGE</button>
+        <button type="button" data-menu-tab="cars">VOITURES</button>
+        <button type="button" data-menu-tab="fast-race">CIRCUITS</button>
+        <button type="button" data-menu-action="openworld">MONDE OUVERT</button>
+        <button type="button" data-menu-tab="career">CARRIÈRE</button>
+        <button type="button" data-menu-tab="options">OPTIONS</button>
+      </div>
+    </section>
+
     <div class="menu-layout">
       <section class="menu-showcase">
         <div class="showcase-grid" aria-hidden="true"></div>
@@ -102,17 +195,7 @@
           <span><i class="terrain-dot terrain-mountain"></i><b>MOUNTAIN TOUGE</b><small>HAIRPIN ROADS</small></span>
           <span><i class="terrain-dot terrain-highway"></i><b>NIGHT HIGHWAY</b><small>HIGH SPEED RUNS</small></span>
         </div>
-        <div class="menu-car-card">
-          <div class="menu-car-card-head"><span>SELECTED MACHINE · LIVE 3D</span><span class="menu-paint-dot" id="menu-paint-dot" aria-label="Couleur de carrosserie"></span></div>
-          <div class="menu-car-preview"><canvas id="menu-car-preview-canvas" aria-label="Modèle 3D de la voiture sélectionnée"></canvas><span class="menu-car-preview-hint">FAIS GLISSER POUR TOURNER</span></div>
-          <div class="menu-car-name" id="menu-car-name">COUPÉ SPORTIF</div>
-          <div class="menu-car-specs"><span><strong id="menu-car-power">421</strong><small>CH</small></span><i></i><span id="menu-car-drive">RWD · 470 NM</span></div>
-          <div class="menu-car-power-track"><b id="menu-car-power-fill"></b></div>
-          <div class="menu-car-price" id="menu-car-price">VÉHICULE POSSÉDÉ</div>
-          <div class="menu-car-selector"><label>CHOISIS TA VOITURE<select id="car-select">
-            <option value="sports">Coupé sportif · Spectral GT RS</option><option value="hatch">Compacte bleue</option><option value="sedan">Berline noire</option><option value="gt">Coupé JDM widebody</option><option value="sportSedan">Berline argentée</option><option value="suv">SUV noir</option><option value="convertible">Cabriolet grand tourisme</option><option value="driftClassic">Coupé tuner années 90</option><option value="redCoupe">Coupé sport rouge</option><option value="retroWedge">Sportive rétro années 80</option><option value="blueSports">Night Runner · coupé bleu</option><option value="navySedan">Midnight Executive · berline AWD</option>
-          </select></label><button type="button" class="menu-car-garage" data-menu-action="garage">OPEN GARAGE ↗</button></div>
-        </div>
+        <div id="menu-showcase-car-slot"></div>
         <div class="showcase-bottom"><span>GRIP · SLIP · CONTROL</span><span>BUILT FOR THE PERFECT LINE</span></div>
       </section>
 

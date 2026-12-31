@@ -200,7 +200,7 @@ export class Game {
     on('track-select','change',()=>{const selected=$('track-select').value;const recommendedTime=TRACKS[selected]?.recommendedTime;if(recommendedTime&&$('time-select'))$('time-select').value=recommendedTime;this.profile.selectedTrack=selected;saveCareerProfile(this.profile);this.updateModeSummary();});
     on('city-select','change',()=>{this.selectedCity=FREE_CITIES.has($('city-select').value)?$('city-select').value:'tokyo';this.profile.selectedCity=this.selectedCity;saveCareerProfile(this.profile);this.updateModeSummary();});
     on('car-select','change',(e)=>this.selectCar(e.target.value));
-    on('paint-select','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('garage-paint').value=this.paint;this.profile.paint=this.paint;saveCareerProfile(this.profile);this.updateMenuCarSummary();});
+    on('paint-select','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('garage-paint').value=this.paint;this.profile.paint=this.paint;saveCareerProfile(this.profile);this.updateMenuCarSummary();this.renderPaintSummary();});
     on('start-game','click',()=>this.startFromMenu().catch((error)=>{this.diagnostics.error('start-game','Démarrage de partie',error?.stack||error?.message||String(error));this.diagnostics.setLoadingVisible(false);this.diagnostics.showPanel(true);}));
     on('menu-nav-prev','click',()=>this.cycleMenuTab(-1));
     on('menu-nav-next','click',()=>this.cycleMenuTab(1));
@@ -267,7 +267,7 @@ export class Game {
     on('diagnostics-open-menu','click',()=>this.diagnostics.showPanel(true));on('diagnostics-open-hud','click',()=>this.diagnostics.showPanel(true));
     on('diagnostics-close','click',()=>this.diagnostics.showPanel(false));on('diagnostics-export','click',()=>this.diagnostics.export());on('diagnostics-retry','click',()=>window.location.reload());
     on('garage-car','change',(e)=>this.selectCar(e.target.value));
-    on('garage-paint','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('paint-select').value=this.paint;this.profile.paint=this.paint;saveCareerProfile(this.profile);this.updateMenuCarSummary();});
+    on('garage-paint','input',(e)=>{this.paint=e.target.value;this.car?.setColor(this.paint);$('paint-select').value=this.paint;this.profile.paint=this.paint;saveCareerProfile(this.profile);this.updateMenuCarSummary();this.renderPaintSummary();});
     for(const [id,key] of [['power-tune','power'],['grip-tune','grip'],['diff-tune','diff'],['susp-tune','susp']])on(id,'input',(e)=>{
       this.config[key]=Number(e.target.value)/100;
       const out=$(key==='power'?'power-out':key==='grip'?'grip-out':key==='diff'?'diff-out':'susp-out');if(out)out.textContent=e.target.value+'%';
@@ -635,6 +635,62 @@ export class Game {
     if(wallet)wallet.textContent=(this.profile?.credits??0).toLocaleString('fr-FR')+' CR';
   }
 
+  renderTuningSummary() {
+    const id=this.car?.id??this.profile?.selectedCar??'sports';
+    const spec=CAR_CATALOG[id]??CAR_CATALOG.sports;
+    const powerCv=Math.round(spec.power/735.5);
+    const tier=PERFORMANCE_TIERS[this.performanceTier]??PERFORMANCE_TIERS.stock;
+    const set=(key,value)=>{const el=$(key);if(el)el.textContent=String(value);};
+    set('tuning-car-name',spec.label);
+    set('tuning-car-drive',spec.drive);
+    set('tuning-car-power',powerCv+' CH');
+    set('tuning-car-torque',Math.round(spec.torque)+' NM');
+    set('tuning-car-mass',Math.round(spec.mass)+' KG');
+    set('tuning-car-tier',tier.label.toUpperCase());
+    const owned=this.profile?.ownedUpgrades?.includes(this.performanceTier)??(this.performanceTier==='stock');
+    set('tuning-car-tier-state',owned?'KIT ACQUIS':'KIT À INSTALLER');
+    const bars=[
+      ['tuning-power-fill',powerCv/600],
+      ['tuning-torque-fill',spec.torque/800],
+      ['tuning-mass-fill',1-(spec.mass-1100)/1800],
+    ];
+    bars.forEach(([key,value])=>{const el=$(key);if(el)el.style.width=(Math.max(8,Math.min(100,value*100)))+'%';});
+    set('tuning-wheel-style-label',String(this.wheelStyle).replace(/-/g,' ').toUpperCase());
+    set('tuning-stance-label',(this.stance.rideHeight??0)+' MM  ·  '+(this.stance.camber??0)+'°');
+    set('tuning-aero-label',this.spoilerStyle+' / '+this.exhaustStyle);
+  }
+
+  renderPaintSummary() {
+    const paint=this.paint??this.profile?.paint??'#16b9c9';
+    const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
+    const chip=$('paint-live-chip');
+    if(chip)chip.style.backgroundColor=paint;
+    set('paint-live-hex',paint.toUpperCase());
+    const palette=[['#141820','NOIR GRAPHITE'],['#e7e9ed','BLANC NACRÉ'],['#9f1d2b','ROUGE COMPÉTITION'],['#146b9c','BLEU NUIT'],['#16b9c9','CYAN NÉON'],['#b5a16b','OR SATINÉ']];
+    const name=palette.find(([hex])=>hex.toLowerCase()===paint.toLowerCase())?.[1]??'COULEUR PERSONNALISÉE';
+    set('paint-live-name',name);
+    document.querySelectorAll('[data-paint-pick]').forEach(button=>{
+      const active=button.dataset.paintPick?.toLowerCase()===paint.toLowerCase();
+      button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));
+    });
+  }
+
+  renderOwnedCarSummary() {
+    const grid=$('career-owned-cars');
+    if(!grid)return;
+    const owned=this.profile?.ownedCars??[];
+    grid.replaceChildren();
+    for(const id of owned){
+      const spec=CAR_CATALOG[id];if(!spec)continue;
+      const item=document.createElement('span');item.className='career-owned-car'+(id===this.car?.id?' is-current':'');
+      const name=document.createElement('strong');name.textContent=spec.label;
+      const meta=document.createElement('small');meta.textContent=spec.drive+' · '+Math.round(spec.power/735.5)+' CH';
+      item.append(name,meta);grid.append(item);
+    }
+    const count=$('career-owned-count');
+    if(count)count.textContent=owned.length+' / '+Object.keys(CAR_CATALOG).length+' VOITURES';
+  }
+
   updateCareerUI() {
     const credits=this.profile?.credits??25000;
     for(const id of ['menu-wallet','career-credits']){const el=$(id);if(el)el.textContent=credits.toLocaleString('fr-FR')+' CR';}
@@ -647,7 +703,7 @@ export class Game {
     const breakdown=this.profile.lastRewardBreakdown??{};
     if($('career-reward-detail'))$('career-reward-detail').textContent='DRIFT '+Math.floor(breakdown.score??0).toLocaleString('fr-FR')+' · COMBO '+Math.floor(breakdown.combo??0).toLocaleString('fr-FR')+' · SECTEURS '+Math.floor(breakdown.sectors??0).toLocaleString('fr-FR')+' CR';
     if($('career-distance'))$('career-distance').textContent=(Number(this.profile.totalDistance??0)/1000).toFixed(1)+' KM';
-    this.updateCarOptions();this.renderCarBrowser();this.updatePerformanceTierUI();
+    this.updateCarOptions();this.renderCarBrowser();this.renderTuningSummary();this.renderPaintSummary();this.renderOwnedCarSummary();this.updatePerformanceTierUI();
   }
 
   updateCarOptions() {

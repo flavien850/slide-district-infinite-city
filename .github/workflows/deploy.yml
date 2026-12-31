@@ -2,7 +2,7 @@ name: Build and validate NIGHT FOR DRIFT
 
 on:
   push:
-    branches: [main, night-for-drift-rebuild]
+    branches: [main, night-for-drift-rebuild, shinjuku-realism-overhaul]
   workflow_dispatch:
 
 permissions:

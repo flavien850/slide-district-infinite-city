@@ -32,9 +32,9 @@ function disposeGLTFScene(root) {
 }
 
 export class PedestrianSystem {
-  constructor(scene, max = 16, { groundY = 0 } = {}) {
-    this.scene=scene;this.max=max;this.groundY=Number.isFinite(groundY)?groundY:0;this.people=[];this.loader=new GLTFLoader();this.models=[];this.highDetailModels=[];this.loaded=false;this.disposed=false;this.lodClock=0;
-    for(let i=0;i<max;i++)this.people.push({x:0,z:0,axis:i%2?'x':'z',dir:i%3===0?-1:1,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,side:(i%4<2?-1:1)*(15.8+Math.random()*1.8),model:null,mixer:null,actions:{},idleClock:Math.random()*14});
+  constructor(scene, max = 16, { groundY = 0, centerX = 0, centerZ = 0 } = {}) {
+    this.scene=scene;this.max=max;this.groundY=Number.isFinite(groundY)?groundY:0;this.centerX=Number.isFinite(centerX)?centerX:0;this.centerZ=Number.isFinite(centerZ)?centerZ:0;this.people=[];this.loader=new GLTFLoader();this.models=[];this.highDetailModels=[];this.loaded=false;this.disposed=false;this.lodClock=0;
+    for(let i=0;i<max;i++){const axis=i%2?'x':'z',side=(i%4<2?-1:1)*(15.8+Math.random()*1.8);this.people.push({x:this.centerX+(axis==='z'?side:0),z:this.centerZ+(axis==='x'?side:0),axis,dir:i%3===0?-1:1,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,side,model:null,mixer:null,actions:{},idleClock:Math.random()*14});}
     this.createFallback();this.loadModels();
   }
 

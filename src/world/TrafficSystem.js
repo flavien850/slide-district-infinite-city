@@ -226,7 +226,8 @@ export class TrafficSystem {
       const lane = this.corridor
         ? (dir > 0 ? -1 : 1) * (3.05 + rand() * .45)
         : (rand() > .5 ? 1 : -1) * (3.4 + rand() * 3.8);
-      const offset = (rand() - .5) * 250;
+      let offset = (rand() - .5) * 250;
+      if (this.corridor && Math.abs(offset) < 30) offset = offset < 0 ? -36 : 36;
       const axis = this.corridor
         ? (Math.abs(Math.sin(this.corridor.yaw)) >= Math.abs(Math.cos(this.corridor.yaw)) ? 'x' : 'z')
         : (rand() > .5 ? 'x' : 'z');

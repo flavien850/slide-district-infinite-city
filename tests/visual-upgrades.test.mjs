@@ -705,9 +705,13 @@ test('la lumière du jour préserve le contraste des chaussées et des carrosser
   assert.ok(renderer.includes('skyUniforms.mieDirectionalG.value = 0.62;'));
 });
 
-test('le smoke test redémarre la session même quand le bouton se masque pendant son clic', async () => {
+test('le smoke redémarre via le vrai événement DOM après la fin du chargement de session', async () => {
   const smoke = await read('scripts/browser-smoke.mjs');
-  assert.ok(smoke.includes("await page.locator('#restart-session').evaluate((button)=>button.click());"));
+  assert.ok(smoke.includes("document.querySelector('#pause #restart-session')"));
+  assert.ok(smoke.includes("new MouseEvent('click',{bubbles:true,cancelable:true,view:window})"));
+  assert.ok(smoke.includes('window.__slideDistrictRestartClickCaptured===true'));
+  assert.ok(smoke.includes('game?.started&&!game.loadingStart&&!game.paused&&game.world?.ready'));
+  assert.ok(smoke.includes('loadingStart:this.loadingStart'));
 });
 
 

@@ -712,3 +712,10 @@ test('le ciel et l’éclairage de jour gardent du contraste sans halo blanc exc
   assert.ok(renderer.includes('skyUniforms.mieDirectionalG.value = 0.62;'));
   assert.ok(renderer.includes('this.sun.intensity = 0.03 + day * 0.42 + dusk * 0.14;'));
 });
+
+test('le smoke test inspecte et déclenche Pause depuis le DOM sans attendre la stabilité du locator', async () => {
+  const smoke = await read('scripts/browser-smoke.mjs');
+  assert.ok(smoke.includes("document.querySelector('#pause-open')"));
+  assert.ok(smoke.includes("button.click();"));
+  assert.equal(smoke.includes("page.locator('#pause-open').evaluate"), false);
+});

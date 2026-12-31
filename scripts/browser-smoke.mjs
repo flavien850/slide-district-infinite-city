@@ -85,13 +85,29 @@ async function clickStartGame() {
 
 async function returnToRaceMenu() {
   await page.waitForTimeout(700);
-  const pauseTarget = await page.locator('#pause-open').evaluate((button) => {
-    const rect = button.getBoundingClientRect();
-    const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-    return { topmost: target === button || button.contains(target), visible: rect.width > 0 && rect.height > 0 };
+  const pauseTarget = await page.evaluate(() => {
+    const button=document.querySelector('#pause-open');
+    if(!button)return {exists:false,topmost:false,visible:false};
+    const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+    const target=rect.width>0&&rect.height>0
+      ? document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2) : null;
+    return {
+      exists:true,
+      visible:rect.width>0&&rect.height>0&&style.display!=='none'&&style.visibility!=='hidden',
+      topmost:target===button||button.contains(target),
+      display:style.display,visibility:style.visibility,opacity:style.opacity
+    };
   });
-  if (!pauseTarget.topmost || !pauseTarget.visible) throw new Error('Le bouton Pause est masqué ou recouvert : ' + JSON.stringify(pauseTarget));
-  await page.locator('#pause-open').evaluate((button)=>button.click());
+  if (!pauseTarget.exists || !pauseTarget.visible || !pauseTarget.topmost) {
+    throw new Error('Le bouton Pause est absent, masqué ou recouvert : ' + JSON.stringify(pauseTarget));
+  }
+  const pauseClicked=await page.evaluate(() => {
+    const button=document.querySelector('#pause-open');
+    if(!button)return false;
+    button.click();
+    return true;
+  });
+  if(!pauseClicked)throw new Error('Le bouton Pause a disparu avant son clic DOM.');
   await page.waitForFunction(() => !document.querySelector('#pause')?.classList.contains('hidden'), null, { timeout: 5000 });
   const backMenu = page.locator('#back-menu');
   await page.waitForFunction(() => {

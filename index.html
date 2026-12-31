@@ -395,7 +395,25 @@
 
   <section id="map-dialog" class="dialog hidden"><div class="dialog-card"><header><div><small>NIGHT FOR DRIFT · EXPLORATION</small><h2>Carte du quartier</h2></div><button class="close" data-close="map-dialog">✕</button></header><p>Vue du secteur généré autour du véhicule. Les quartiers stylisés changent selon la ville choisie en Free Zone.</p><div class="map-large"><canvas id="map-large-canvas" width="720" height="480"></canvas></div></div></section>
 
-  <section id="pause" class="dialog hidden"><div class="dialog-card pause-card"><small>NIGHT FOR DRIFT</small><h2>Pause</h2><p>La simulation de conduite et les effets sont suspendus.</p><button id="resume-game" class="primary">REPRENDRE</button><button id="back-menu" class="secondary">RETOUR AU MENU</button></div></section>
+  <section id="pause" class="dialog hidden"><div class="dialog-card pause-card">
+    <div class="pause-kicker"><span class="preview-live-dot"></span><small>NIGHT FOR DRIFT / SESSION EN PAUSE</small><span>ESC · REPRENDRE</span></div>
+    <h2>Pause.</h2><p>La simulation et les effets sont suspendus. Ta session peut être reprise, relancée ou reconfigurée.</p>
+    <div class="pause-session-summary">
+      <div><small>VOITURE</small><strong id="pause-car-name">Spectral GT RS</strong></div>
+      <div><small>CIRCUIT / VILLE</small><strong id="pause-track-name">TOKYO · SHINJUKU</strong></div>
+      <div><small>MODE</small><strong id="pause-mode-name">FREESTYLE</strong></div>
+      <div><small>SCORE DE SESSION</small><strong id="pause-score-value">0 PTS</strong></div>
+    </div>
+    <div class="pause-primary-actions">
+      <button id="resume-game" class="primary">REPRENDRE LA CONDUITE <span>→</span></button>
+      <button id="restart-session" class="secondary">RECOMMENCER LA SESSION</button>
+    </div>
+    <div class="pause-utility-actions">
+      <button id="pause-garage" class="secondary">GARAGE / TUNING</button>
+      <button id="pause-map" class="secondary">CARTE DU SECTEUR</button>
+    </div>
+    <button id="back-menu" class="pause-back">QUITTER LA SESSION · RETOUR AU MENU</button>
+  </div></section>
   <div id="crosshair" class="crosshair hidden"></div>
   <div id="error-panel" class="error-panel hidden"></div>
 

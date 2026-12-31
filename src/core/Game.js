@@ -281,10 +281,11 @@ export class Game {
     document.querySelectorAll('[data-menu-panel]').forEach((panel)=>panel.classList.toggle('hidden',panel.dataset.menuPanel!==visiblePanel));
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>button.classList.toggle('is-active',button.dataset.menuTab===active));
 
+    // Keep navigation positions stable like a conventional racing-game menu.
+    // Only the active state changes; tabs must never jump across the screen.
     document.querySelectorAll('.menu-nav-btn[data-menu-tab]').forEach((button)=>{
       const index = categories.indexOf(button.dataset.menuTab);
-      const centeredOrder = (index - centerIndex + categories.length + 2) % categories.length;
-      button.style.order = String(centeredOrder);
+      button.style.order = String(index);
       button.classList.remove('is-out-of-range');
       button.setAttribute('aria-current', index === centerIndex ? 'page' : 'false');
     });

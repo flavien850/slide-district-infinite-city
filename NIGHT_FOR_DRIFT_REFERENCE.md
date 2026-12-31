@@ -173,3 +173,23 @@ La page https://freejoy.games/en/games/night-for-drift-408791.html expose `game-
 
 La page FreeJoy contient un titre « Video », mais l'extraction ne retourne pas de lien vidéo ni d'iframe pour cette rubrique. Le lien du lecteur Yandex direct reste la référence la plus fiable pour vérifier une scène en direct :
 https://app-408791.games.s3.yandex.net/408791/pvk800y1n6u9o39n9h44y4gjfobfdlb5/index.html?info=true&sdk=%2Fsdk%2F_%2Fv2.46a7a699416ad6db4c92.js#origin=https%3A%2F%2Fyandex.ru&app-id=408791&device-type=desktop
+
+
+## 8. Complément de recherche vérifié au 31 décembre 2026
+
+Les fiches publiques consultées lors du dernier contrôle apportent les précisions suivantes :
+
+- **Yandex Games** confirme l'auteur Two Cups Games, l'identifiant 408791, la date de sortie du 8 février 2025, la catégorie simulateur, l'âge 12+, une note de 4,2 fondée sur 65 évaluations et la description en russe/anglais. Les commandes indiquées sur la fiche sont Haut pour accélérer, Gauche/Droite pour tourner et Bas ou Espace pour freiner. Source : https://yandex.ru/games/app/night-for-drift-408791?info=true
+- **Playgama** indique Unity, orientation paysage, PC et Android, sortie février 2025, mise à jour septembre 2026, 4,5/5 pour 957 votes et un classement quotidien (44 joueurs affichés dans la fiche consultée). La fiche décrit mégapoles, serpentins de montagne, pistes nocturnes, plusieurs voitures, réglages des roues/de l'aérodynamique/du design, combos et collisions. Source : https://playgama.com/EN/game/night-for-drift
+- **BrightestGames** présente la version comme jouable dans un navigateur sur ordinateur et mobile, donne la même date du 8 février 2025, décrit des environnements urbains au néon, des routes de montagne et autoroutes nocturnes, des voitures avec comportements distincts, des éléments de personnalisation et des dégâts. La page mentionne également pratique, défis chronométrés et épreuves de combo ; cette liste est à traiter comme une description secondaire, pas comme un inventaire de modes confirmé par inspection directe du jeu. Source : https://www.brightestgames.com/game/night-for-drift
+- **VitalityGames** corroborait au dernier contrôle le développeur Two Cups Games, le mois de sortie février 2025, les cartes urbaines lumineuses et montagneuses, les combos de drift, les voitures à débloquer et la personnalisation. Source : https://www.vitalitygames.com/games/night-for-drift.html
+
+Les métriques (notes, votes, classement et joueurs) sont variables avec le temps ; elles ne servent pas à reconstruire la mécanique. Les informations de contrôle et d'identité sont plus solides que les affirmations marketing sur le degré de réalisme de la physique, le contenu exact des modes et les effets visuels.
+
+### Ce que ces données impliquent pour le projet
+
+- Conserver le format paysage comme disposition principale ; ajouter une adaptation mobile, mais ne pas concevoir le portrait comme la cible de référence.
+- Donner la priorité aux flèches directionnelles, avec Espace pour freiner, en complément des touches ZQSD et du frein à main déjà prises en charge dans ce projet.
+- Traiter le classement comme un système complémentaire : score, meilleure session et tableau des meilleurs, avec stockage local tant qu'aucun backend multijoueur n'est demandé.
+- Faire en sorte que la progression récompense la continuité et la précision d'une glisse plutôt que la seule vitesse.
+- Ne pas présenter « practice/time challenge/combo trial » comme les noms originaux exacts des modes tant qu'une observation directe de la build 408791 ne les confirme pas.

@@ -218,7 +218,31 @@
             <option value="sydney">Sydney · Harbour</option>
           </select></label>
         </div>
-        <div class="menu-track-info"><span class="track-signal"></span><div><b id="track-description">SHINJUKU · TOKYO — DONNÉES URBAINES RÉELLES</b><small id="track-subdescription">Trajectoires, vibreurs et secteurs de drift.</small></div></div>
+        <div id="track-browser" class="track-browser">
+          <div class="track-browser-head">
+            <div class="track-browser-title"><span>ROUTE LIBRARY / <b id="track-browser-count">39 CIRCUITS</b></span><small>SÉLECTIONNE UN TRACÉ</small></div>
+            <div class="track-browser-filters" role="group" aria-label="Familles de circuits">
+              <button type="button" class="track-filter is-active" data-track-filter="all" aria-pressed="true">TOUS</button>
+              <button type="button" class="track-filter" data-track-filter="urban" aria-pressed="false">VILLE</button>
+              <button type="button" class="track-filter" data-track-filter="mountain" aria-pressed="false">MONTAGNE</button>
+              <button type="button" class="track-filter" data-track-filter="drift" aria-pressed="false">DRIFT</button>
+              <button type="button" class="track-filter" data-track-filter="endurance" aria-pressed="false">ENDURANCE</button>
+              <button type="button" class="track-filter" data-track-filter="grand-prix" aria-pressed="false">GP</button>
+            </div>
+          </div>
+          <div class="track-feature">
+            <div class="track-feature-art"><canvas id="track-preview-canvas" width="520" height="210" aria-label="Aperçu du tracé sélectionné"></canvas><span id="track-preview-code">JPN / SHJ</span></div>
+            <div class="track-feature-copy">
+              <span class="track-feature-kicker">SELECTED ROUTE</span>
+              <strong id="track-preview-name">SHINJUKU · TOKYO</strong>
+              <div class="track-feature-stats"><span id="track-preview-length">5.40 KM</span><span id="track-preview-type">CIRCUIT URBAIN</span></div>
+              <b id="track-description">SHINJUKU · TOKYO — DONNÉES URBAINES RÉELLES</b>
+              <small id="track-subdescription">Trajectoires, vibreurs et secteurs de drift.</small>
+            </div>
+          </div>
+          <div id="track-card-grid" class="track-choice-grid"></div>
+          <p id="track-browser-empty" class="track-browser-empty hidden">Aucun circuit dans cette catégorie.</p>
+        </div>
         <button id="start-game" class="primary">DÉMARRER LA SESSION <span>→</span></button>
         <div class="menu-foot"><span>PC · MANETTE · TACTILE</span><span>39 CIRCUITS · 6 MODES · 12 VILLES</span><span id="gpu-label">Détection graphique…</span></div>
         <button id="diagnostics-open-menu" class="diagnostics-link">VOIR LE CHARGEMENT ET LES ERREURS ↗</button>

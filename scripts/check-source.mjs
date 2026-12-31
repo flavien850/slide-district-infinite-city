@@ -49,8 +49,8 @@ const requiredChecks = [
   [world.includes('addRoadSurfaceDetails') && world.includes('volumetric-street-light-beams'), 'détails routiers et éclairage volumétrique'],
   [world.includes('japanese-bookshop') && world.includes('japanese-external-staircase'), 'props de rue japonais détaillés'],
   [traffic.includes('traffic-family-sedan.glb') && traffic.includes('traffic-electric-gt.glb') && traffic.includes('traffic-supercar.glb') && traffic.includes('traffic-suv.glb') && traffic.includes("kind: 'bus'") && traffic.includes("kind: 'taxi'") && traffic.includes("kind: 'van'"), 'trafic GLB CC0 varié : berlines, coupés, SUV, taxis, fourgons et bus'],
-  [traffic.includes('https://tevy.dev/models/family-sedan/v1/lod1.glb') && installer.includes('https://tevy.dev/models/family-sedan/v1/lod0.glb') && installer.includes("license: 'CC0-1.0'"), 'sources CDN CC0 trafic déclarées dans le manifeste'],
-  [traffic.includes('tevy.dev/models') && installer.includes('tevy.dev/models') && !car.includes('mint.gg') && !installer.includes('mint.gg') && !car.includes('cdn.3dassets.dev') && !installer.includes('cdn.3dassets.dev'), 'sources de véhicules synchronisées avec le manifeste et sans URL CORS Mint.gg'],
+  [traffic.includes('https://tevy.dev/models/family-sedan/v1/lod1.glb') && installer.includes('https://tevy.dev/models/family-sedan/v1/lod1.glb') && installer.includes('traffic-family-sedan.glb') && installer.includes("category: 'traffic-vehicles'") && installer.includes("license: 'CC0-1.0'"), 'sources CDN CC0 trafic LOD1 déclarées dans le manifeste'],
+  [traffic.includes('tevy.dev/models') && installer.includes('tevy.dev/models') && car.includes('https://cdn.3dassets.dev/assets/32495/v1/model.glb') && installer.includes('https://cdn.3dassets.dev/assets/32495/v1/model.glb') && !car.includes('mint.gg') && !installer.includes('mint.gg'), 'sources de véhicules joueurs CC0 et trafic LOD synchronisées sans URL CORS Mint.gg'],
   [traffic.includes('validModels.forEach((item) => disposeAssetRoot(item.scene))') && !traffic.includes('validModels.forEach(disposeAssetRoot)'), 'nettoyage des modèles de trafic sur la scène GLTF plutôt que sur l’enveloppe de métadonnées'],
   [assets.cars?.length >= 7 && assets.buildings?.length >= 1 && assets.street_props?.length >= 2, 'catalogue 3D organisé'],
   [assets.environment?.some((item) => item.id === 'asphalt030-photogrammetry' && item.license === 'CC0-1.0'), 'catalogue PBR photogrammétrique CC0'],
@@ -82,7 +82,7 @@ const requiredChecks = [
   [game.includes('shiftGear') && game.includes("gearboxMode !== 'manual'"), 'boîte manuelle fonctionnelle'],
   [assets.buildings?.some((item) => item.id === 'japanese-school-street') && assets.street_props?.some((item) => item.id === 'izakaya-alley'), 'scènes urbaines Tokyo CC0'],
   [assets.vegetation?.some((item) => item.id === 'japanese-cherry-tree') && assets.street_props?.some((item) => item.id === 'drink-vending-machine'), 'arbres sakura et distributeurs japonais détaillés CC0'],
-  [installer.includes('tevy.dev/models/classic-coupe/v1/lod0.glb') && installer.includes('tevy.dev/models/family-sedan/v1/lod0.glb') && installer.includes('tevy.dev/models/cherry-blossom-tree/v1/lod1.glb'), 'coupé JDM, berlines et architecture de rue livrés en GLB Tevy CC0'],
+  [car.includes('grand-touring-coupe.glb') && car.includes('executive-saloon-cc0.glb') && installer.includes('tevy.dev/models/cherry-blossom-tree/v1/lod1.glb') && installer.includes('tevy.dev/models/izakaya-front/v1/lod0.glb'), 'coupé GT, berlines CC0 et architecture japonaise livrés en GLB locaux'],
 ];
 for (const [ok, label] of requiredChecks) {
   if (!ok) { failed = true; console.error(`[ERREUR] ${label} : vérification échouée.`); }

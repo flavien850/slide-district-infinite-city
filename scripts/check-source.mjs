@@ -40,6 +40,7 @@ const renderer = await readFile('src/core/Renderer.js', 'utf8');
 const gameAudio = await readFile('src/audio/GameAudio.js', 'utf8');
 const assets = JSON.parse(await readFile('assets.json', 'utf8'));
 
+// Player cars may use the reviewed 3DAssets.dev CC0 CDN; traffic and street props may use Tevy CC0 LOD assets.
 const requiredChecks = [
   [world.includes('async prepareInitialArea(') && game.includes('prepareInitialArea('), 'préparation de la zone de départ'],
   [damage.includes('applyImpactDamage') && car.includes('applyDamage(impact)') && car.includes('repairDamage()'), 'système de dégâts et réparations'],

@@ -267,8 +267,8 @@ test('les secteurs traversés par un circuit sont réservés avant leur habillag
 
 test('la position de départ réelle de Shinjuku choisit le sens de la rue', async () => {
   const world = await read('src/world/ShinjukuWorld.js');
-  assert.ok(world.includes('const eastWest = Number(isRoadAt(candidate.x - probe, candidate.z))'));
-  assert.ok(world.includes('const northSouth = Number(isRoadAt(candidate.x, candidate.z - probe))'));
+  assert.ok(world.includes('const eastWest = Number(Boolean(findRoadSurface(candidate.x - probe, candidate.z)))'));
+  assert.ok(world.includes('const northSouth = Number(Boolean(findRoadSurface(candidate.x, candidate.z - probe)))'));
   assert.ok(world.includes('const yaw = eastWest > northSouth ? Math.PI / 2 : 0;'));
 });
 

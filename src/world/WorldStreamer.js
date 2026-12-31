@@ -38,7 +38,7 @@ export const TRACKS = {
   'le-mans-24h': {
     label: 'LE MANS · CIRCUIT DES 24 HEURES', code: 'FRA / LMS', city: 'lemans',
     closed: true, start: [0, 0], startYaw: 0.0356, targetLength: 13625.7, halfWidth: 6,
-    landscape: 'sarthe', circuitType: 'endurance', roadTextureScale: 14,
+    landscape: 'sarthe', circuitType: 'endurance', roadTextureScale: 14, recommendedTime: 'day',
     checkpointT: [0,.06808,.13075,.30626,.45943,.57251,.74530,.83473,.91063],
     kerbZones: [[0.03838,0.04338,-1],[0.05115,0.05615,1],[0.0554,0.0604,-1],[0.09922,0.10422,1],[0.10553,0.11053,-1],[0.12983,0.13483,-1],[0.28667,0.29167,-1],[0.43226,0.43726,1],[0.55729,0.56229,-1],[0.69822,0.70322,-1],[0.71285,0.71785,1],[0.73496,0.73996,-1],[0.81315,0.81815,1],[0.84019,0.84519,-1],[0.85201,0.85701,1],[0.8795,0.8845,-1],[0.90074,0.90574,1],[0.9622,0.9672,1],[0.96527,0.97027,-1],[0.97337,0.97837,1],[0.97546,0.98046,-1]],
     runoffZones: [[.048,.065],[.095,.115],[.28,.302],[.425,.447],[.55,.575],[.69,.725],[.73,.75],[.83,.87],[.96,.985]],
@@ -4018,6 +4018,13 @@ export class WorldStreamer {
       const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.receiveShadow=true;group.add(mesh);return mesh;
     };
 
+    // Rural shoulders and a tree line make the Sarthe landscape read as a
+    // continuous countryside rather than a bare green plane.
+    for(const side of [-1,1]){
+      createRibbon(0,1,side,halfWidth+8,12,this.materials.circuitRunoff,
+        'le-mans-grass-verge-'+side,260,.045);
+    }
+
     // Pit lane and wall.
     const pitRange=track.pitLaneRange??[.012,.105],pitSide=track.pitSide??1;
     createRibbon(pitRange[0],pitRange[1],pitSide,halfWidth+12,8.5,this.materials.asphalt,'le-mans-pit-lane',190,.061);
@@ -4036,12 +4043,14 @@ export class WorldStreamer {
     const pitCenterT=.01007;
     const pitSample=pointAt(pitCenterT),pitCenter=positionAt(pitCenterT,pitSide,halfWidth+42),pitYaw=pitSample.yaw;
     const pit=new THREE.Group();pit.name='le-mans-pit-complex';pit.position.set(pitCenter.x,0,pitCenter.z);pit.rotation.y=pitYaw;
-    const foundation=new THREE.Mesh(new THREE.BoxGeometry(460,.72,42),this.materials.circuitConcrete);
+    // Keep the platform matched to the actual garage volume instead of a
+    // 460 m concrete slab extending far beyond the building.
+    const pitLength=330,pitDepth=38,bayCount=24,bayPitch=13.0;
+    const foundation=new THREE.Mesh(new THREE.BoxGeometry(pitLength+8,.72,pitDepth+4),this.materials.circuitConcrete);
     foundation.position.y=.36;foundation.receiveShadow=true;pit.add(foundation);
     // Build the pit building as a real open-front garage block. The old single
     // 452 x 13 m concrete box hid every garage shutter because the detailed
     // doors were attached to its far side; the player only saw a blank wall.
-    const pitLength=330,pitDepth=38,bayCount=24,bayPitch=13.0;
     const backWall=new THREE.Mesh(new THREE.BoxGeometry(pitLength,13,1.15),this.materials.circuitConcrete);
     backWall.position.set(0,6.5,-pitDepth/2+.58);backWall.castShadow=true;pit.add(backWall);
     const sideWalls=new THREE.InstancedMesh(new THREE.BoxGeometry(1.15,13,pitDepth),this.materials.circuitConcrete,2);
@@ -4250,6 +4259,40 @@ export class WorldStreamer {
       }
     }
     tires.count=tireIndex;tires.instanceMatrix.needsUpdate=true;group.add(tires);
+
+    // Low-density pine and mixed woodland along the Sarthe. Trees are outside
+    // the safety fence, varied in scale and colour, and have real trunk bounds.
+    const scenicTrees=[];
+    for(let sample=0,t=.085;t<.96;t+=.026,sample++){
+      if((t>.285&&t<.305)||(t>.425&&t<.445)||(t>.69&&t<.735))continue;
+      for(const side of [-1,1]){
+        const at=positionAt(t,side,halfWidth+34+(sample%3)*6);
+        scenicTrees.push({x:at.x,z:at.z,scale:.82+(sample%4)*.105,side,sample});
+      }
+    }
+    const treeTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.31,5.2,8),this.materials.trunk,scenicTrees.length);
+    const treeCrowns=new THREE.InstancedMesh(new THREE.ConeGeometry(2.45,5.9,8),this.materials.foliage,scenicTrees.length*2);
+    treeTrunks.name='le-mans-sarthe-pine-tree-trunks';
+    treeCrowns.name='le-mans-sarthe-pine-tree-canopies';
+    let crownIndex=0;
+    scenicTrees.forEach((tree,index)=>{
+      const yaw=(tree.sample%5)*.37;
+      dummy.position.set(tree.x,2.6,tree.z);dummy.rotation.set(0,yaw,0);
+      dummy.scale.set(tree.scale,tree.scale,tree.scale);dummy.updateMatrix();treeTrunks.setMatrixAt(index,dummy.matrix);
+      dummy.position.set(tree.x,4.7*tree.scale,tree.z);dummy.scale.set(tree.scale,tree.scale,tree.scale);
+      dummy.updateMatrix();treeCrowns.setMatrixAt(crownIndex,dummy.matrix);
+      treeCrowns.setColorAt(crownIndex,new THREE.Color([0x294734,0x365b3c,0x496a43,0x2d5237][tree.sample%4]));crownIndex++;
+      dummy.position.set(tree.x,6.1*tree.scale,tree.z);dummy.scale.set(tree.scale*.72,tree.scale*.72,tree.scale*.72);
+      dummy.updateMatrix();treeCrowns.setMatrixAt(crownIndex,dummy.matrix);
+      treeCrowns.setColorAt(crownIndex,new THREE.Color([0x31543a,0x3e6444,0x58734a,0x345c3c][tree.sample%4]));crownIndex++;
+      const extent=.38*tree.scale;
+      this.trackColliders.push({minX:tree.x-extent,maxX:tree.x+extent,minZ:tree.z-extent,maxZ:tree.z+extent,type:'le-mans-sarthe-tree'});
+    });
+    treeCrowns.count=crownIndex;treeTrunks.instanceMatrix.needsUpdate=true;treeCrowns.instanceMatrix.needsUpdate=true;
+    if(treeCrowns.instanceColor)treeCrowns.instanceColor.needsUpdate=true;
+    treeTrunks.castShadow=true;treeCrowns.castShadow=true;treeCrowns.receiveShadow=true;
+    group.add(treeTrunks,treeCrowns);
+
     for(const t of [.012,.062,.105]){
       const p=positionAt(t,-1,halfWidth+31),tower=new THREE.Group();tower.name='le-mans-timing-and-service-tower';
       tower.position.set(p.x,0,p.z);tower.rotation.y=pointAt(t).yaw;

@@ -124,7 +124,7 @@ try {
   ], { stdio: 'ignore' });
   await waitForServer(baseURL);
 
-  browserGuard = setTimeout(() => { console.error('BROWSER_QA_HARD_TIMEOUT=300000ms'); process.exit(1); }, 300000);
+  browserGuard = setTimeout(() => { console.error('BROWSER_QA_HARD_TIMEOUT=540000ms'); process.exit(1); }, 540000);
   browser = await chromium.launch({
     headless: true,
     args: [
@@ -219,6 +219,23 @@ try {
   report.journeys.push({name:'Sélection voiture · aperçu GLB 3D du menu',status:'passed',
     observed:mainPreview.vehicleId+' · '+mainPreview.triangles.toLocaleString('fr-FR')+' triangles · '+mainPreview.width+'×'+mainPreview.height+'.'});
 
+  await page.locator('#car-select').selectOption('sports');
+  await page.waitForFunction(() => {
+    const game=window.slideDistrict,preview=game?.menuCarPreview;
+    return game?.car?.id==='sports'&&preview?.vehicleId==='sports'&&preview?.vehicleImported===true&&preview?.triangleCount>=100000;
+  },null,{timeout:60000});
+  const baseCarPreview=await page.evaluate(()=>{
+    const game=window.slideDistrict,preview=game.menuCarPreview;
+    return {selectedCar:game.car.id,imported:game.car.imported,triangles:preview.triangleCount,
+      meshes:preview.meshCount,frames:preview.renderedFrames,width:preview.lastWidth,height:preview.lastHeight};
+  });
+  report.baseCarPreview=safeJSON(baseCarPreview);
+  if(baseCarPreview.selectedCar!=='sports'||!baseCarPreview.imported||baseCarPreview.triangles<100000||baseCarPreview.meshes<100){
+    throw new Error('La voiture de base HD n’est pas le véhicule inspecté : '+JSON.stringify(baseCarPreview));
+  }
+  report.journeys.push({name:'Voiture de base · GLB haute définition dans le menu',status:'passed',
+    observed:baseCarPreview.triangles.toLocaleString('fr-FR')+' triangles · '+baseCarPreview.meshes+' maillages · '+baseCarPreview.width+'×'+baseCarPreview.height+'.'});
+
   await page.locator('[data-menu-action="garage"]').first().click();
   await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('#garage button[data-close="garage"]').click();
@@ -256,11 +273,27 @@ try {
       triangles: game.renderer.renderer.info.render.triangles,
       fps: game.renderer.fps,
       quality: game.renderer.profile.name,
+      playerToSpawnDistance: Math.hypot(game.state.x-game.world.spawnPoint.x,game.state.z-game.world.spawnPoint.z),
+      playerSpeed: Math.hypot(game.state.vx??0,game.state.vz??0),
+      spawn: game.world.spawnPoint,
+      rendererPixelRatio: game.renderer.renderer.getPixelRatio(),
+      composerPixelRatio: game.renderer.composer?.getPixelRatio?.()??null,
+      car: {id:game.car?.id,imported:game.car?.imported,triangles:game.car?.triangleCount??0},
     };
   });
   report.world = safeJSON(scene);
   if (!scene.started || !scene.worldReady || scene.canvas.clientWidth === 0 || scene.canvas.clientHeight === 0 || !scene.webgl2) {
     throw new Error('La scène jouable ne s’est pas initialisée correctement : ' + JSON.stringify(scene));
+  }
+  if (scene.playerToSpawnDistance > 1.5) {
+    throw new Error('Le joueur ne se trouve pas au point de départ réel : '+JSON.stringify({
+      distance:scene.playerToSpawnDistance,spawn:scene.spawn,realDataReady:scene.realDataReady,usingFallback:scene.usingFallback
+    }));
+  }
+  if (scene.composerPixelRatio !== null && Math.abs(scene.composerPixelRatio-scene.rendererPixelRatio) > 0.005) {
+    throw new Error('La résolution du post-traitement ne suit pas le DPR du renderer : '+JSON.stringify({
+      rendererPixelRatio:scene.rendererPixelRatio,composerPixelRatio:scene.composerPixelRatio
+    }));
   }
   if (!scene.realDataReady && !scene.usingFallback) {
     throw new Error('Ni le monde PLATEAU réel ni la rue de secours ne sont disponibles : ' + JSON.stringify(scene.failedLayers));
@@ -587,6 +620,55 @@ try {
     observed:Math.round(leMans.curveLength)+' m · départ sur spline · 9 secteurs · terrain rural sans ville · paddock, tribunes, Dunlop, vibreurs, clôtures et dégagements.'});
   await screenshot('le-mans-24h',44);
 
+  const dayTrackCases=[
+    {id:'newyork-midtown-day',city:'newyork',label:'New York · Midtown'},
+    {id:'barcelona-seafront-day',city:'barcelona',label:'Barcelone · Seafront'},
+    {id:'rome-historic-day',city:'rome',label:'Rome · Centro Storico'},
+    {id:'sydney-harbour-day',city:'sydney',label:'Sydney · Harbour'},
+    {id:'london-west-end-day',city:'london',label:'Londres · West End'},
+    {id:'seoul-gangnam-day',city:'seoul',label:'Séoul · Gangnam'},
+    {id:'dubai-marina-day',city:'dubai',label:'Dubaï · Marina'},
+    {id:'alpine-lakeside-day',city:'alps',label:'Alpine Lakeside'},
+  ];
+  report.dayCircuits=[];
+  for(const item of dayTrackCases){
+    await returnToRaceMenu();
+    await page.locator('#mode-select').selectOption('freestyle');
+    await page.locator('#track-select').selectOption(item.id);
+    const selectedTime=await page.locator('#time-select').inputValue();
+    if(selectedTime!=='day')throw new Error('Le circuit de jour ne sélectionne pas le mode Jour : '+item.id+' / '+selectedTime);
+    await clickStartGame();
+    await page.waitForFunction((id)=> {
+      const game=window.slideDistrict,world=game?.world;
+      return game?.started&&game.mode==='freestyle'&&game.track===id&&world?.ready
+        &&world?.trackCurve&&world?.trackGroup&&(world.trackCheckpoints?.length??0)>=5;
+    },item.id,{timeout:45000});
+    const dayAudit=await page.evaluate(()=>{
+      const game=window.slideDistrict,world=game.world,curve=world.trackCurve,spawn=world.spawnPoint;
+      let nearest=Infinity;
+      for(let i=0;i<=500;i++){
+        const point=curve.getPointAt(i/500);
+        nearest=Math.min(nearest,Math.hypot(point.x-spawn.x,point.z-spawn.z));
+      }
+      return {track:game.track,city:game.city,mode:game.mode,worldMode:world.mode,worldReady:world.ready,
+        checkpoints:world.trackCheckpoints.length,trackLength:curve.getLength(),spawn,nearestTrackDistance:nearest,
+        time:game.time,timeMode:document.querySelector('#time-select')?.value,
+        chunks:world.chunks.size,buildings:[...world.chunks.values()].reduce((sum,chunk)=>{
+          let count=0;chunk.group.traverse(object=>{if(object.isMesh&&/city-building|city-facade/.test(object.name))count++;});
+          return sum+count;
+        },0)};
+    });
+    const pass=dayAudit.track===item.id&&dayAudit.city===item.city&&dayAudit.mode==='freestyle'
+      &&dayAudit.worldMode==='circuit'&&dayAudit.worldReady&&dayAudit.checkpoints>=5
+      &&dayAudit.nearestTrackDistance<3&&dayAudit.timeMode==='day'&&dayAudit.time>=12&&dayAudit.time<=15
+      &&dayAudit.chunks>0;
+    report.dayCircuits.push({...item,...safeJSON(dayAudit),status:pass?'passed':'failed'});
+    if(!pass)throw new Error('Circuit de jour incomplet : '+JSON.stringify({...item,...dayAudit}));
+    report.journeys.push({name:'Circuit de jour · '+item.label,status:'passed',
+      observed:dayAudit.checkpoints+' secteurs · '+Math.round(dayAudit.trackLength)+' m · départ sur le tracé · '+dayAudit.buildings+' maillages de façade · '+dayAudit.timeMode+'.'});
+    if(item.id==='newyork-midtown-day'||item.id==='alpine-lakeside-day')await screenshot(item.id,40);
+  }
+
   await returnToRaceMenu();
   await page.locator('#mode-select').selectOption('openworld');
   await clickStartGame();
@@ -611,6 +693,42 @@ try {
     throw new Error('Open World incomplet : ' + JSON.stringify(openWorld));
   }
   report.journeys.push({ name: 'Open World · trafic IA', status: 'passed', observed: openWorld.trafficCars + ' véhicules IA actifs dans Tokyo.' });
+
+  const additionalCities=[
+    {id:'newyork',label:'New York · Midtown'},
+    {id:'barcelona',label:'Barcelone · Eixample'},
+    {id:'rome',label:'Rome · Centre historique'},
+    {id:'sydney',label:'Sydney · Harbour'},
+  ];
+  report.freeRoamCities=[];
+  for(const item of additionalCities){
+    await returnToRaceMenu();
+    await page.locator('#mode-select').selectOption('openworld');
+    await page.locator('#city-select').selectOption(item.id);
+    await clickStartGame();
+    await page.waitForFunction((id)=>{
+      const game=window.slideDistrict;
+      return game?.started&&game.mode==='openworld'&&game.city===id&&game.world?.mode==='free'
+        &&game.world?.ready&&game.traffic&&!game.traffic.disposed&&(game.traffic.cars?.length??0)>0;
+    },item.id,{timeout:45000});
+    const cityAudit=await page.evaluate(()=>{
+      const game=window.slideDistrict,world=game.world;
+      let buildings=0,landmarks=[];
+      for(const chunk of world.chunks.values())chunk.group.traverse(object=>{
+        if(object.isMesh&&/city-building|city-facade/.test(object.name))buildings++;
+        if(object.name&&/(newyork-midtown-stepped-glass-tower|barcelona-modernist-market-hall|rome-colosseum-style-stone-arena|sydney-harbour-steel-arch-bridge)/.test(object.name))landmarks.push(object.name);
+      });
+      return {city:game.city,mode:game.mode,worldMode:world.mode,worldReady:world.ready,
+        trafficCars:game.traffic?.cars?.length??0,chunks:world.chunks.size,buildings,landmarks:[...new Set(landmarks)]};
+    });
+    const pass=cityAudit.city===item.id&&cityAudit.mode==='openworld'&&cityAudit.worldMode==='free'
+      &&cityAudit.worldReady&&cityAudit.trafficCars>0&&cityAudit.chunks>0;
+    report.freeRoamCities.push({...item,...safeJSON(cityAudit),status:pass?'passed':'failed'});
+    if(!pass)throw new Error('Exploration libre incomplète : '+JSON.stringify({...item,...cityAudit}));
+    report.journeys.push({name:'Exploration libre · '+item.label,status:'passed',
+      observed:cityAudit.trafficCars+' véhicules IA · '+cityAudit.chunks+' secteurs urbains · '+cityAudit.buildings+' maillages de façade.'});
+    if(item.id==='newyork'||item.id==='rome')await screenshot('free-roam-'+item.id,40);
+  }
 
   await returnToRaceMenu();
   await page.locator('#mode-select').selectOption('highway');

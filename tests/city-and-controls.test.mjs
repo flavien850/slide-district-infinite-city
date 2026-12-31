@@ -31,8 +31,8 @@ test('le menu expose des modes et des circuits réellement reliés au moteur', a
   const html = await read('index.html');
   const world = await read('src/world/WorldStreamer.js');
   for (const mode of ['freestyle','campaign','race','drift','openworld','highway']) assert.ok(html.includes('value="'+mode+'"'),mode);
-  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','miami-bayside-gp','yokohama-night-dock','alpine-touge','forest-park','desert-park','coastal-ring','port-drift','airport-loop','mountain-pass','ebisu-east','hakone-touge','akina-pass','osaka-docklands','nevada-desert','red-rock-canyon','alpine-sprint','fuji-touge-xl','harbor-grand-prix','forest-endurance','tsukuba-circuit','fuji-speedway','monaco-street-circuit','spa-francorchamps','neo-tokyo-flyover','dragon-coast','volcano-ridge']) assert.ok(html.includes('value="'+track+'"'),track);
-  for (const city of ['tokyo','paris','la','port','london','seoul','dubai','neo']) assert.ok(html.includes('<option value="'+city+'">'),city);
+  for (const track of ['shinjuku-real','tokyo-expressway','paris-ring','la-grand-prix','miami-bayside-gp','yokohama-night-dock','alpine-touge','forest-park','desert-park','coastal-ring','port-drift','airport-loop','mountain-pass','ebisu-east','hakone-touge','akina-pass','osaka-docklands','nevada-desert','red-rock-canyon','alpine-sprint','fuji-touge-xl','harbor-grand-prix','forest-endurance','tsukuba-circuit','fuji-speedway','monaco-street-circuit','spa-francorchamps','neo-tokyo-flyover','dragon-coast','volcano-ridge','newyork-midtown-day','barcelona-seafront-day','rome-historic-day','sydney-harbour-day','london-west-end-day','seoul-gangnam-day','dubai-marina-day','alpine-lakeside-day']) assert.ok(html.includes('value="'+track+'"'),track);
+  for (const city of ['tokyo','paris','la','port','london','seoul','dubai','neo','newyork','barcelona','rome','sydney']) assert.ok(html.includes('<option value="'+city+'">'),city);
   assert.ok(game.includes('prepareSessionWorld(mode,selectedTrack,selectedCity)'));
   assert.ok(game.includes('FREE_CITIES.has(selectedCity)'));
   assert.ok(game.includes('new WorldStreamer'));
@@ -43,9 +43,12 @@ test('la Free Zone possède huit environnements sélectionnables et des monument
   const html = await read('index.html');
   const world = await read('src/world/WorldStreamer.js');
   const facades = await read('src/world/CityFacadeMaterial.js');
+  const game = await read('src/core/Game.js');
   for (const token of ['london-westminster-clock-tower','seoul-gangnam-elevated-metro','dubai-marina-signature-spire','neo-tokyo-neon-portal']) assert.ok(world.includes(token),token);
   for (const city of ['london','seoul','dubai','neo']) assert.ok(facades.includes(city),city);
-  assert.ok(html.includes('31 CIRCUITS · 6 MODES · 8 VILLES'));
+  assert.ok(html.includes('39 CIRCUITS · 6 MODES · 12 VILLES'));
+  for (const city of ['newyork','barcelona','rome','sydney']) assert.ok(game.includes(`'${city}'`) && facades.includes(city),city);
+  for (const track of ['newyork-midtown-day','barcelona-seafront-day','rome-historic-day','sydney-harbour-day','london-west-end-day','seoul-gangnam-day','dubai-marina-day','alpine-lakeside-day']) assert.ok(world.includes(`'${track}'`) && world.includes("recommendedTime: 'day'"),track);
   assert.ok(world.includes("'tsukuba-circuit'"));
   assert.ok(world.includes("'volcano-ridge'"));
 });

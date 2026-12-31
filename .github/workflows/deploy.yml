@@ -1,8 +1,8 @@
-name: Build and publish SLIDE DISTRICT
+name: Build and validate NIGHT FOR DRIFT
 
 on:
   push:
-    branches: [main]
+    branches: [main, night-for-drift-rebuild]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
   pages: write
 
 concurrency:
-  group: slide-district-publish-v4
+  group: night-for-drift-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -73,6 +73,7 @@ jobs:
         run: npm run build
 
       - name: Publish compiled website to gh-pages
+        if: github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -82,6 +83,7 @@ jobs:
           commit_message: "Publier SLIDE DISTRICT [skip ci]"
 
       - name: Enable GitHub Pages on the published branch
+        if: github.ref == 'refs/heads/main'
         uses: actions/github-script@v7
         with:
           script: |

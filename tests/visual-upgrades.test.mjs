@@ -382,3 +382,11 @@ test('la voiture de base est prioritaire et son modèle vedette reçoit le trait
   assert.ok(showroom.includes('PerspectiveCamera(36,1,.1,160)'));
   assert.ok(showroom.includes('this.performanceMode?.66:.90'));
 });
+
+test('le redimensionnement adaptatif synchronise le renderer et les cibles EffectComposer', async () => {
+  const renderer=await read('src/core/Renderer.js');
+  assert.ok(renderer.includes('setRenderPixelRatio(value)'));
+  assert.ok(renderer.includes('this.composer?.setPixelRatio?.(ratio)'));
+  assert.ok(renderer.includes('this.setRenderPixelRatio(nextRatio)'));
+  assert.ok(renderer.includes('this.setRenderPixelRatio(Math.min(window.devicePixelRatio || 1, this.profile.pixelRatio))'));
+});

@@ -124,14 +124,28 @@
       </section>
 
       <section id="menu-panel-tuning" class="menu-card menu-panel hidden" data-menu-panel="tuning">
-        <div class="menu-panel-head"><div><span class="panel-kicker">03 / CUSTOM SHOP</span><h2>Build your machine.</h2><p>Moteur, transmission, suspensions, jantes, carrosserie et aérodynamique.</p></div><span class="panel-index">03</span></div>
-        <div class="menu-card-note">Prépare la voiture, modifie le châssis, installe des pièces et ouvre les éléments mobiles de la carrosserie.</div>
-        <button type="button" class="primary" data-menu-action="garage">OPEN CUSTOM SHOP <span>→</span></button>
+        <div class="menu-panel-head"><div><span class="panel-kicker">03 / CUSTOM SHOP</span><h2>Prépare ta machine.</h2><p>Les performances choisies sont appliquées à la physique du véhicule.</p></div><span class="panel-index">03</span></div>
+        <div class="tuning-vehicle-card">
+          <small>CHÂSSIS ACTUEL</small><strong id="tuning-car-name">Spectral GT RS</strong>
+          <div class="tuning-drivetrain"><span id="tuning-car-drive">RWD</span><span id="tuning-car-mass">1 320 KG</span><span id="tuning-car-tier">STOCK</span></div>
+          <div class="tuning-power-stat"><span>PUISSANCE <b id="tuning-car-power">421 CH</b></span><i><em id="tuning-power-fill"></em></i></div>
+          <div class="tuning-power-stat"><span>COUPLE <b id="tuning-car-torque">470 NM</b></span><i><em id="tuning-torque-fill"></em></i></div>
+          <div class="tuning-power-stat"><span>MASSE <b id="tuning-car-mass-copy">1 320 KG</b></span><i><em id="tuning-mass-fill"></em></i></div>
+          <div class="tuning-kit-status"><b id="tuning-car-tier-state">KIT ACQUIS</b><span>LES MODIFICATEURS SONT APPLIQUÉS À LA SESSION</span></div>
+        </div>
+        <div class="tuning-setup-grid">
+          <div><small>ASSIETTE</small><strong id="tuning-stance-label">0 MM · 0°</strong></div>
+          <div><small>ROUES</small><strong id="tuning-wheel-style-label">MULTI SPOKE</strong></div>
+          <div><small>AÉRO / ÉCHAPPEMENT</small><strong id="tuning-aero-label">FACTORY / FACTORY</strong></div>
+        </div>
+        <div class="menu-card-note">Règle la puissance, l’adhérence, le différentiel, les freins, la suspension, les jantes et l’aérodynamique dans l’atelier 3D.</div>
+        <button type="button" class="primary" data-menu-action="garage">OUVRIR LE CUSTOM SHOP <span>→</span></button>
       </section>
 
       <section id="menu-panel-paint" class="menu-card menu-panel hidden" data-menu-panel="paint">
         <div class="menu-panel-head"><div><span class="panel-kicker">04 / BODY FINISH</span><h2>Choose your colour.</h2><p>La peinture est appliquée immédiatement à la voiture affichée au centre.</p></div><span class="panel-index">04</span></div>
         <label class="paint-choice">COLOUR / FINISH<input id="paint-select" type="color" value="#16b9c9" /></label>
+        <div class="paint-live-preview"><span id="paint-live-chip"></span><div><small>PEINTURE APPLIQUÉE AU MODÈLE 3D</small><strong id="paint-live-name">CYAN NÉON</strong><b id="paint-live-hex">#16B9C9</b></div></div>
         <div class="paint-swatches">
           <button type="button" data-paint-pick="#141820" style="--swatch:#141820" aria-label="Noir graphite"></button>
           <button type="button" data-paint-pick="#e7e9ed" style="--swatch:#e7e9ed" aria-label="Blanc nacré"></button>
@@ -280,6 +294,8 @@
         <div class="career-wallet"><small>CRÉDITS DISPONIBLES</small><strong id="career-credits">25 000 CR</strong><span>Dernière récompense : <b id="career-reward">+0 CR</b></span></div>
         <div class="career-last-run"><div class="career-last-run-head"><span>DERNIÈRE SESSION</span><strong id="career-last-combo">×1.0</strong></div><div class="career-last-run-score"><strong id="career-last-score">0</strong><span>PTS</span><small id="career-last-drift">0 S</small></div><p id="career-reward-detail">DRIFT 0 · COMBO 0 · SECTEURS 0 CR</p></div>
         <div class="career-stats"><div><small>SESSIONS</small><strong id="career-sessions">0</strong></div><div><small>MEILLEUR SCORE</small><strong id="career-best">0</strong></div><div><small>DISTANCE</small><strong id="career-distance">0.0 KM</strong></div></div>
+        <div class="career-owned-head"><span>GARAGE DU PILOTE</span><b id="career-owned-count">1 / 12 VOITURES</b></div>
+        <div id="career-owned-cars" class="career-owned-cars"></div>
         <div class="menu-card-note">Les crédits servent à acquérir de nouvelles voitures. La sauvegarde reste locale à ton navigateur.</div>
       </section>
     </div>

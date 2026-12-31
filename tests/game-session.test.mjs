@@ -152,7 +152,7 @@ test('Shinjuku conserve sa rue provisoire jusqu’à un spawn PLATEAU raycastabl
   assert.ok(shinjuku.includes('onRealWorldReady = null'));
   assert.ok(shinjuku.includes('const realSpawn = this.findNearestRoad()'));
   assert.ok(shinjuku.includes('if (!realSpawn) return false'));
-  assert.ok(shinjuku.includes('if (this.fallbackGroup) this.disposeFallbackStreet()'));
+  assert.ok(shinjuku.includes('if (this.fallbackGroup) this.promoteFallbackStreetToNightDressing(realSpawn)'));
   assert.ok(shinjuku.includes('this.onRealWorldReady({ ...realSpawn }, previousSpawn)'));
   assert.ok(game.includes('handleLateShinjukuSpawn(spawn,previousSpawn)'));
   assert.ok(game.includes('distanceFromFallback > 22 || speed > 1.8'));

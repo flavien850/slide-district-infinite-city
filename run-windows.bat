@@ -31,7 +31,7 @@ call npm run build
 if errorlevel 1 goto :build_error
 
 echo.
-echo SLIDE DISTRICT est pret : http://127.0.0.1:4173
+echo NIGHT FOR DRIFT est pret : http://127.0.0.1:4173
 echo Garde cette fenetre ouverte. Ctrl+C pour arreter.
 echo Pour installer les GLB, textures PBR et HDRI : npm run assets:download
 start "" http://127.0.0.1:4173

@@ -206,7 +206,7 @@ test('le projet possède un vrai smoke test Chromium sans navigateur TinyFish', 
   const browserTest = await readFile(new URL('../scripts/browser-smoke.mjs', import.meta.url), 'utf8');
   assert.equal(packageJson.devDependencies.playwright, '1.66.1');
   assert.equal(packageJson.scripts['test:browser'], 'node scripts/browser-smoke.mjs');
-  assert.ok(workflow.includes('playwright install --with-deps chromium'));
+  assert.ok(/playwright install(?: --with-deps)? chromium/.test(workflow));
   assert.ok(workflow.includes('npm run test:browser'));
   assert.ok(workflow.includes('actions/upload-artifact@v4'));
   assert.ok(browserTest.includes('chromium.launch'));

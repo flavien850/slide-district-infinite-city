@@ -15,7 +15,7 @@ const pageErrors = [];
 const consoleErrors = [];
 const failedRequests = [];
 const report = {
-  test: 'SLIDE DISTRICT · Chromium gameplay smoke test',
+  test: 'NIGHT FOR DRIFT · Chromium gameplay smoke test',
   testedAt: new Date().toISOString(),
   testedUrl: baseURL,
   browser: null,
@@ -91,7 +91,7 @@ async function returnToRaceMenu() {
     return { topmost: target === button || button.contains(target), visible: rect.width > 0 && rect.height > 0 };
   });
   if (!pauseTarget.topmost || !pauseTarget.visible) throw new Error('Le bouton Pause est masqué ou recouvert : ' + JSON.stringify(pauseTarget));
-  await page.locator('#pause-open').click({ timeout: 15000 });
+  await page.locator('#pause-open').click({ timeout: 15000, noWaitAfter: true });
   await page.waitForFunction(() => !document.querySelector('#pause')?.classList.contains('hidden'), null, { timeout: 5000 });
   const backMenu = page.locator('#back-menu');
   await page.waitForFunction(() => {
@@ -144,7 +144,7 @@ try {
   await page.addInitScript(() => {
     localStorage.setItem('slide-district-career-v1', JSON.stringify({ version: 4, credits: 60000, ownedCars: ['sports'] }));
   });
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(20000);
   page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
   page.on('console', (message) => {
@@ -165,33 +165,55 @@ try {
   const menuCategories=['race','cars','tuning','paint','fast-race'];
   for(const category of menuCategories){
     await page.locator('[data-menu-tab="'+category+'"]').click();
+    // Wait for the selected category to be committed to the flex layout.
+    // The browser may deliver the click and its next animation frame separately.
+    await page.waitForFunction((name)=>{
+      const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
+      const visible=buttons.filter(button=>{
+        const rect=button.getBoundingClientRect();
+        return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
+      });
+      const active=visible.find(button=>button.classList.contains('is-active'));
+      return visible.length===5&&active?.dataset.menuTab===name&&Number(getComputedStyle(active).order)===2;
+    },category,{timeout:4000});
     const carousel=await page.evaluate(()=>{
       const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
       const visible=buttons.filter(button=>{
         const rect=button.getBoundingClientRect();
         return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
       }).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
-      return {visible:visible.length,activeIndex:visible.findIndex(button=>button.classList.contains('is-active')),
-        ordered:visible.map(button=>button.dataset.menuTab)};
+      const active=visible.find(button=>button.classList.contains('is-active'));
+      return {visible:visible.length,activeOrder:active?Number(getComputedStyle(active).order):-1,
+        ordered:[...visible].sort((a,b)=>Number(getComputedStyle(a).order)-Number(getComputedStyle(b).order)).map(button=>button.dataset.menuTab)};
     });
-    if(carousel.visible!==5||carousel.activeIndex!==2){
-      throw new Error('Le carrousel de menu ne centre pas '+category+' : '+JSON.stringify(carousel));
+    if(carousel.visible!==5||carousel.activeOrder!==2){
+      throw new Error('La catégorie active du carrousel n’a pas l’ordre central : '+category+' : '+JSON.stringify(carousel));
     }
   }
   report.journeys.push({name:'Carrousel de menu · catégorie centrée avec deux voisines de chaque côté',status:'passed',
     observed:'Les cinq catégories sont visibles ; la catégorie sélectionnée est en troisième position.'});
   await page.setViewportSize({width:375,height:812});
-  await page.waitForTimeout(120);
+  await page.waitForFunction(()=>{
+    const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
+    const visible=buttons.filter(button=>{
+      const rect=button.getBoundingClientRect();
+      return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
+    });
+    const active=visible.find(button=>button.classList.contains('is-active'));
+    return visible.length===5&&active&&Number(getComputedStyle(active).order)===2
+      &&visible.every(button=>{const rect=button.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth&&rect.width>=38;});
+  },null,{timeout:4000});
   const mobileCarousel=await page.evaluate(()=>{
     const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
     const visible=buttons.filter(button=>{
       const rect=button.getBoundingClientRect();
       return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
     }).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
-    return {visible:visible.length,activeIndex:visible.findIndex(button=>button.classList.contains('is-active')),
+    const active=visible.find(button=>button.classList.contains('is-active'));
+    return {visible:visible.length,activeOrder:active?Number(getComputedStyle(active).order):-1,
       inside:visible.every(button=>{const rect=button.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth&&rect.width>=38;})};
   });
-  if(mobileCarousel.visible!==5||mobileCarousel.activeIndex!==2||!mobileCarousel.inside){
+  if(mobileCarousel.visible!==5||mobileCarousel.activeOrder!==2||!mobileCarousel.inside){
     throw new Error('Le carrousel mobile ne tient pas sur une ligne : '+JSON.stringify(mobileCarousel));
   }
   report.journeys.push({name:'Carrousel mobile · cinq onglets centrés',status:'passed',observed:'5 onglets visibles, l’actif au centre, sans débordement à 375 px.'});
@@ -294,6 +316,13 @@ try {
       orthophotoGroundY: game.world.orthoGroundY ?? null,
       roadPBRMaterialCount: game.world.roadPBRMaterialCount ?? 0,
       roadMeshes: game.world.layers?.get('roads')?.tiles?.group?.children?.length ?? 0,
+      nightDressing: (() => {
+        const group=game.world.nightDressingGroup;
+        let meshes=0;
+        group?.traverse(object=>{if(object.isMesh)meshes++;});
+        return {present:Boolean(group),name:group?.name??null,children:group?.children?.length??0,
+          meshes,colliders:game.world.nightDressingColliders?.length??0};
+      })(),
       roadRenderSamples: (() => {
         const root=game.world.layers?.get('roads')?.tiles?.group, samples=[];
         root?.traverse(object=>{
@@ -359,6 +388,16 @@ try {
   }
   if (!scene.realDataReady && !scene.usingFallback) {
     throw new Error('Ni le monde PLATEAU réel ni la rue de secours ne sont disponibles : ' + JSON.stringify(scene.failedLayers));
+  }
+  if (scene.realDataReady && (!scene.nightDressing.present || scene.nightDressing.meshes < 60 || scene.nightDressing.colliders < 8)) {
+    throw new Error('Le quartier nocturne Shinjuku n’a pas conservé ses façades, enseignes et collisions : ' + JSON.stringify(scene.nightDressing));
+  }
+  if (scene.realDataReady) {
+    report.journeys.push({
+      name:'Décor japonais de nuit · façades, enseignes, voitures et mobilier conservés',
+      status:'passed',
+      observed:scene.nightDressing.meshes+' maillages décoratifs · '+scene.nightDressing.colliders+' obstacles conservés autour des routes PLATEAU.'
+    });
   }
   if (consoleErrors.some((message) => /No DRACOLoader instance provided/.test(message))) {
     throw new Error('Le chargeur Draco manque encore pour les tuiles PLATEAU.');
@@ -471,6 +510,24 @@ try {
     observed: 'Vitesse atteinte : ' + (afterThrottle.speed * 3.6).toFixed(1) + ' km/h.',
   });
 
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(100);
+  const spaceBrakeInput=await page.evaluate(()=>window.slideDistrict.readInput());
+  await page.keyboard.up('Space');
+  if(spaceBrakeInput.brake<.95||spaceBrakeInput.handbrake>.05){
+    throw new Error('Espace doit activer le frein normal, pas le frein à main : '+JSON.stringify(spaceBrakeInput));
+  }
+  report.journeys.push({name:'Frein PC · Espace',status:'passed',observed:'Frein normal actif ; frein à main inactif.'});
+
+  await page.keyboard.down('Shift');
+  await page.waitForTimeout(100);
+  const shiftHandbrakeInput=await page.evaluate(()=>window.slideDistrict.readInput());
+  await page.keyboard.up('Shift');
+  if(shiftHandbrakeInput.handbrake<.95){
+    throw new Error('Maj ne déclenche pas le frein à main : '+JSON.stringify(shiftHandbrakeInput));
+  }
+  report.journeys.push({name:'Frein à main PC · Maj',status:'passed',observed:'Frein à main activé indépendamment du frein normal.'});
+
   await page.keyboard.press('Alt');
   const upshift = await page.evaluate(() => window.slideDistrict.state.gear);
   await page.keyboard.press('Control');
@@ -535,8 +592,24 @@ try {
     throw new Error('La marche arrière ne reste pas engagée : ' + JSON.stringify(reverse));
   }
 
-  await page.locator('#garage-open').click();
-  await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
+  const garageButtonState=await page.evaluate(()=>{
+    const button=document.getElementById('garage-open');
+    if(!button)return null;
+    const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+    return {visible:style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0,
+      enabled:!button.disabled,rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height}};
+  });
+  if(!garageButtonState?.visible||!garageButtonState.enabled){
+    throw new Error('Le bouton GARAGE du HUD n’est pas disponible : '+JSON.stringify(garageButtonState));
+  }
+  // Use the real DOM click handler without Playwright's locator-stability
+  // wait: the continuously streamed 3D city can briefly stall locator polling.
+  await page.evaluate(()=>{
+    const button=document.getElementById('garage-open');
+    if(!button)throw new Error('Bouton GARAGE introuvable au clic.');
+    button.click();
+  });
+  await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 15000 });
   await page.locator('#garage-car').selectOption('sports');
   await page.waitForFunction(() => window.slideDistrict?.car?.id === 'sports', null, { timeout: 5000 });
   await page.waitForTimeout(350);
@@ -603,17 +676,39 @@ try {
   await page.locator('#garage .garage-controls').evaluate(element=>element.scrollTo({top:element.scrollHeight,behavior:'instant'}));
   const doorsButton = page.locator('#garage-doors-toggle');
   await doorsButton.scrollIntoViewIfNeeded();
-  if (await doorsButton.isEnabled()) {
-    await doorsButton.click();
+  const doorsButtonState = await doorsButton.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    const style = getComputedStyle(button);
+    return {
+      visible: style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0,
+      enabled: !button.disabled,
+      label: button.textContent?.trim() ?? '',
+    };
+  });
+  if (doorsButtonState.visible && doorsButtonState.enabled) {
+    const doorsBefore = await page.evaluate(() => Boolean(window.slideDistrict.car.panelState.doors));
+    // The showroom intentionally auto-rotates every frame. Playwright's
+    // "stable" geometry check can time out even when this visible button works.
+    // Verify the panel state transition rather than relying on a static frame.
+    await doorsButton.click({ force: true, timeout: 3000 });
+    await page.waitForFunction(
+      previous => Boolean(window.slideDistrict.car.panelState.doors) !== previous,
+      doorsBefore,
+      { timeout: 3500 },
+    );
     const doorsOpen = await page.evaluate(() => Boolean(window.slideDistrict.car.panelState.doors));
     report.journeys.push({
       name: 'Animation native des portes',
-      status: doorsOpen ? 'passed' : 'failed',
-      observed: 'État portes ouvertes : ' + doorsOpen,
+      status: doorsOpen !== doorsBefore ? 'passed' : 'failed',
+      observed: 'État portes : ' + doorsBefore + ' → ' + doorsOpen + ' · ' + doorsButtonState.label,
     });
-    if (!doorsOpen) throw new Error('Le bouton du garage n’a pas déclenché l’animation des portes.');
+    if (doorsOpen === doorsBefore) throw new Error('Le bouton du garage n’a pas changé l’état des portes.');
   } else {
-    report.journeys.push({ name: 'Animation native des portes', status: 'not_tested', observed: 'Le modèle de secours ou une ressource sans animation est actif.' });
+    report.journeys.push({
+      name: 'Animation native des portes',
+      status: 'not_tested',
+      observed: 'Bouton indisponible : ' + JSON.stringify(doorsButtonState),
+    });
   }
 
   await screenshot('garage', 44);

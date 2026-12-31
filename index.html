@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#071018" />
-  <meta name="description" content="SLIDE DISTRICT : jeu de drift 3D nocturne, voitures personnalisables, circuits urbains, touge et garage de préparation." />
+  <meta name="theme-color" content="#060711" />
+  <meta name="description" content="NIGHT FOR DRIFT : jeu de conduite et de drift 3D nocturne, voitures sportives, routes urbaines et cols de montagne." />
   <meta name="color-scheme" content="dark" />
   <meta name="robots" content="index,follow" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="SLIDE DISTRICT — Night Drift Racing" />
-  <meta property="og:description" content="Prends le volant dans une ville 3D ouverte : drift, garage, météo dynamique et routes à explorer." />
+  <meta property="og:title" content="NIGHT FOR DRIFT — Neon Drift Experience" />
+  <meta property="og:description" content="Prends le volant, maîtrise les dérapages et explore des routes nocturnes en 3D." />
   <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <title>SLIDE DISTRICT — Night Drift Racing</title>
+  <title>NIGHT FOR DRIFT — Neon Drift Experience</title>
   <link rel="stylesheet" href="./src/ui/style.css" />
+  <link rel="stylesheet" href="./src/ui/night-for-drift.css" />
   <script>
     // This tiny inline guard runs before the bundled game module. It can still
     // report a missing/failed script chunk, unlike diagnostics inside the app.
@@ -32,13 +33,13 @@
     });
   </script>
 </head>
-<body>
+<body class="night-for-drift">
   <canvas id="game" tabindex="0" aria-label="Vue du jeu"></canvas>
   <div id="speed-lines" class="speed-lines" aria-hidden="true"></div>
   <div id="loading" class="loading">
     <div class="loading-card">
-      <div class="loader-mark">SD</div>
-      <div id="loading-title" class="loading-title">SLIDE DISTRICT</div>
+      <div class="loader-mark">NF</div>
+      <div id="loading-title" class="loading-title">NIGHT FOR DRIFT</div>
       <div id="loading-msg" class="loading-msg">Initialisation du moteur de jeu local…</div>
       <div class="loading-progress-row"><span id="loading-current">Démarrage…</span><strong id="load-percent">0%</strong></div>
       <div class="loading-track"><i id="load-progress-fill"></i></div>
@@ -50,7 +51,7 @@
 
   <aside id="diagnostics-panel" class="diagnostics-panel hidden" aria-live="polite">
     <header class="diagnostics-header">
-      <div><small>SLIDE DISTRICT · DIAGNOSTIC</small><h2>Chargement & santé du jeu</h2></div>
+      <div><small>NIGHT FOR DRIFT · DIAGNOSTIC</small><h2>Chargement & santé du jeu</h2></div>
       <button id="diagnostics-close" class="close" aria-label="Fermer">✕</button>
     </header>
     <div class="diag-summary"><strong id="diag-counts">0/0 prêts</strong><span>Progression</span></div>
@@ -65,7 +66,7 @@
   <div class="menu-shell">
     <header class="menu-topbar">
       <div class="menu-account"><span class="menu-live-dot"></span><span>GARAGE FUNDS</span><strong id="menu-wallet">25 000 CR</strong></div>
-      <div class="brand"><span class="brand-icon">S</span><div><b>SLIDE DISTRICT</b><small>NIGHT DRIFT · MOTORSPORT</small></div></div>
+      <div class="brand"><span class="brand-icon">N</span><div><b>NIGHT FOR DRIFT</b><small>NIGHT DRIFT · MOTORSPORT</small></div></div>
       <div class="menu-top-meta">
         <button type="button" class="menu-top-action" data-menu-tab="career">PROFILE</button>
         <button type="button" class="menu-top-action" data-menu-tab="options">OPTIONS</button>
@@ -87,13 +88,13 @@
     <div class="menu-layout">
       <section class="menu-showcase">
         <div class="showcase-grid" aria-hidden="true"></div>
-        <div class="showcase-topline"><span class="showcase-live"></span> SLIDE DISTRICT MOTORSPORT <i>BUILD / 1.3</i></div>
-        <p class="eyebrow">NIGHT CITY · MOUNTAIN TOUGE · HIGHWAY</p>
-        <h1>OWN THE<br><em>NIGHT.</em></h1>
+        <div class="showcase-topline"><span class="showcase-live"></span> NIGHT FOR DRIFT MOTORSPORT <i>BUILD / 1.3</i></div>
+        <p class="eyebrow">DRIFT NOCTURNE · ROUTES URBAINES · TOUGE</p>
+        <h1>FEEL THE<br><em>DRIFT.</em></h1>
         <p class="showcase-copy">Des rues urbaines éclairées aux cols sinueux et autoroutes de nuit : prépare ton châssis, choisis ta route et enchaîne les combos de drift.</p>
         <div class="world-preview" id="world-preview" aria-live="polite">
           <div class="world-preview-top"><span id="world-preview-source">PROJECT PLATEAU · DONNÉES URBAINES 2025</span><strong id="world-preview-code">JPN / TYO</strong></div>
-          <div class="world-preview-main"><div><small id="world-preview-kicker">NISHI-SHINJUKU → KABUKICHO</small><b id="world-preview-name">SHINJUKU · TOKYO</b><p id="world-preview-detail">Bâtiments et routes réels issus du modèle urbain officiel de Shinjuku.</p></div><span class="world-preview-stamp">SD<br/>01</span></div>
+          <div class="world-preview-main"><div><small id="world-preview-kicker">NISHI-SHINJUKU → KABUKICHO</small><b id="world-preview-name">SHINJUKU · TOKYO</b><p id="world-preview-detail">Bâtiments et routes réels issus du modèle urbain officiel de Shinjuku.</p></div><span class="world-preview-stamp">NFD<br/>01</span></div>
           <div class="world-preview-meter"><i></i><span id="world-preview-extent">ZONE URBAINE RÉELLE / SHINJUKU</span></div>
         </div>
         <div class="menu-terrain-strip" aria-label="Environnements disponibles">
@@ -198,7 +199,7 @@
             <optgroup label="COMPETITION · GRAND PRIX CIRCUITS">
               <option value="fuji-speedway">Fuji Speedway · Japon · tracé réel inspiré</option><option value="monaco-street-circuit">Monaco · Circuit urbain · tracé réel inspiré</option><option value="spa-francorchamps">Spa-Francorchamps · Belgique · tracé réel inspiré</option>
             </optgroup>
-            <optgroup label="SLIDE DISTRICT · ORIGINAL WORLDS">
+            <optgroup label="NIGHT FOR DRIFT · PISTES ORIGINALES">
               <option value="neo-tokyo-flyover">Neo Tokyo · Skyline Flyover · imaginaire</option><option value="dragon-coast">Dragon Coast · Cliffside Run · imaginaire</option><option value="volcano-ridge">Volcano Ridge · Lava Loop · imaginaire</option>
             </optgroup>
           </select></label>
@@ -245,17 +246,17 @@
         <div class="menu-card-note">Les crédits servent à acquérir de nouvelles voitures. La sauvegarde reste locale à ton navigateur.</div>
       </section>
     </div>
-    <footer class="menu-footer"><span>SLIDE DISTRICT // INFINITE CITY</span><span>ORIGINAL DRIFT EXPERIENCE</span><span>BUILD WEBGL 2</span></footer>
+    <footer class="menu-footer"><span>NIGHT FOR DRIFT // NEON ROADS</span><span>ORIGINAL DRIFT EXPERIENCE</span><span>BUILD WEBGL 2</span></footer>
   </div>
 </main>
 
   <section id="hud" class="hud hidden">
-    <div class="hud-brand"><span class="brand-icon">S</span><div><b>SLIDE DISTRICT</b><small id="location-label">TOKYO · SHINJUKU</small></div></div>
+    <div class="hud-brand"><span class="brand-icon">N</span><div><b>NIGHT FOR DRIFT</b><small id="location-label">TOKYO · SHINJUKU</small></div></div>
     <div class="hud-top"><span id="clock-label">14:30</span><span id="weather-label">SEC</span><span id="quality-label">AUTO</span><span id="camera-label">CHASE</span></div>
     <div id="campaign-progress" class="campaign-progress hidden">SECTEUR 1/6 · TOUR 1/2</div>
     <div class="drift-card"><small>SCORE DE DRIFT</small><strong id="score-label">000 000</strong><b id="combo-label">COMBO ×1.0</b><div class="statline">ANGLE <span id="angle-label">0°</span></div><div class="statline">STYLE <span id="drift-technique">EN GRIP</span></div><div class="statline">RYTHME <span id="score-rate-label">0 PTS/S</span></div><div class="statline">PNEUS <span id="tyre-label">FROIDS</span></div><div class="statline">ÉTAT VOITURE <span id="damage-label">100%</span></div><div class="condition-track"><i id="damage-fill"></i></div></div>
     <div class="speed-card"><small>VITESSE</small><div class="speed-number"><span id="speed-label">000</span><i>KM/H</i></div><div class="rpm-bar"><span id="rpm-label">950 RPM</span><span id="gear-label">N</span></div><div class="rpm-track"><i id="rpm-fill"></i></div></div>
-    <div class="hud-bottom-left">Z / ↑ ACCÉLÉRER · S / ↓ FREIN / MARCHE ARRIÈRE<br>Q / ← GAUCHE · D / → DROITE<br>ESPACE FREIN À MAIN · R REPLACER<br>F PHARES · ÉCHAP PAUSE</div>
+    <div class="hud-bottom-left">Z / ↑ ACCÉLÉRER · S / ↓ / ESPACE FREIN<br>Q / ← GAUCHE · D / → DROITE<br>S / ↓ MARCHE ARRIÈRE À L’ARRÊT · MAJ FREIN À MAIN · R REPLACER<br>F PHARES · ÉCHAP PAUSE</div>
     <div class="hud-actions"><button id="garage-open">GARAGE</button><button id="map-open">CARTE</button><button id="lights-toggle">PHARES ON</button><button id="camera-toggle">CAMÉRA · CHASE</button><button id="audio-toggle">SON ON</button><button id="diagnostics-open-hud">DIAGNOSTIC</button><button id="pause-open">PAUSE</button></div>
     <div id="touch-controls" class="touch-controls" aria-label="Commandes tactiles">
       <div class="touch-steering"><button data-control="left" aria-label="Tourner à gauche">◀</button><button data-control="right" aria-label="Tourner à droite">▶</button></div>
@@ -265,12 +266,12 @@
     <div id="minimap" class="minimap"><canvas id="map-canvas" width="180" height="180"></canvas></div>
   </section>
 
-  <section id="garage" class="dialog hidden"><div class="dialog-card"><header><div><small>SLIDE DISTRICT · CUSTOM SHOP</small><h2>Atelier & configuration</h2></div><button class="close" data-close="garage">✕</button></header>
+  <section id="garage" class="dialog hidden"><div class="dialog-card"><header><div><small>NIGHT FOR DRIFT · CUSTOM SHOP</small><h2>Atelier & configuration</h2></div><button class="close" data-close="garage">✕</button></header>
     <div class="garage-layout"><div class="car-preview">
       <canvas id="garage-preview-canvas" aria-label="Voiture 3D interactive du garage"></canvas>
       <div class="garage-preview-top"><span class="preview-live-dot"></span><span id="garage-preview-status">3D SHOWROOM · LIVE</span><span id="garage-preview-model">SPECTRAL GT RS</span></div>
       <div class="garage-preview-bottom"><span>GLISSER · ORBITER</span><span>MOLETTE · ZOOM</span><span id="garage-preview-wheel-count">4 ROUES · PHYSIQUE</span></div>
-      <div class="preview-label" aria-hidden="true">SLIDE DISTRICT / CUSTOM SHOP</div>
+      <div class="preview-label" aria-hidden="true">NIGHT FOR DRIFT / CUSTOM SHOP</div>
     </div><div class="garage-controls">
       <label class="garage-car-select">VÉHICULE<select id="garage-car"><option value="sports">Spectral GT RS · coupé sportif</option><option value="hatch">Compacte bleue</option><option value="sedan">Berline noire</option><option value="gt">JDM widebody</option><option value="sportSedan">Berline argentée</option><option value="suv">SUV noir</option><option value="convertible">Cabriolet GT</option><option value="driftClassic">Tuner 90s</option><option value="redCoupe">Coupé rouge</option><option value="retroWedge">Sportive années 80</option><option value="blueSports">Night Runner · coupé bleu</option><option value="navySedan">Midnight Executive · berline AWD</option></select></label>
       <nav class="garage-subnav" aria-label="Catégories du garage">
@@ -339,9 +340,9 @@
       <button id="garage-save" class="primary">APPLIQUER LA CONFIGURATION</button>
     </div></div></div></section>
 
-  <section id="map-dialog" class="dialog hidden"><div class="dialog-card"><header><div><small>SLIDE DISTRICT · EXPLORATION</small><h2>Carte du quartier</h2></div><button class="close" data-close="map-dialog">✕</button></header><p>Vue du secteur généré autour du véhicule. Les quartiers stylisés changent selon la ville choisie en Free Zone.</p><div class="map-large"><canvas id="map-large-canvas" width="720" height="480"></canvas></div></div></section>
+  <section id="map-dialog" class="dialog hidden"><div class="dialog-card"><header><div><small>NIGHT FOR DRIFT · EXPLORATION</small><h2>Carte du quartier</h2></div><button class="close" data-close="map-dialog">✕</button></header><p>Vue du secteur généré autour du véhicule. Les quartiers stylisés changent selon la ville choisie en Free Zone.</p><div class="map-large"><canvas id="map-large-canvas" width="720" height="480"></canvas></div></div></section>
 
-  <section id="pause" class="dialog hidden"><div class="dialog-card pause-card"><small>SLIDE DISTRICT</small><h2>Pause</h2><p>La simulation de conduite et les effets sont suspendus.</p><button id="resume-game" class="primary">REPRENDRE</button><button id="back-menu" class="secondary">RETOUR AU MENU</button></div></section>
+  <section id="pause" class="dialog hidden"><div class="dialog-card pause-card"><small>NIGHT FOR DRIFT</small><h2>Pause</h2><p>La simulation de conduite et les effets sont suspendus.</p><button id="resume-game" class="primary">REPRENDRE</button><button id="back-menu" class="secondary">RETOUR AU MENU</button></div></section>
   <div id="crosshair" class="crosshair hidden"></div>
   <div id="error-panel" class="error-panel hidden"></div>
 

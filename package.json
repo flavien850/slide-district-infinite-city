@@ -1,9 +1,9 @@
 {
-  "name": "slide-district-infinite-city",
+  "name": "night-for-drift",
   "version": "1.2.0",
   "private": true,
   "type": "module",
-  "description": "Simulateur de drift 3D modulaire avec ville évolutive, diagnostic de chargement et qualité adaptative.",
+  "description": "Jeu de drift 3D nocturne pour navigateur, avec conduite, garage et circuits urbains.",
   "engines": {
     "node": ">=22.12.0"
   },

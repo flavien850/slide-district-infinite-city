@@ -60,6 +60,8 @@ export class ShinjukuWorld {
     this.fallbackGroup = null;
     this.fallbackRoadMaterial = null;
     this.fallbackColliders = [];
+    this.nightDressingGroup = null;
+    this.nightDressingColliders = [];
     this.realDataReadyAt = 0;
     this.proceduralVegetationGroup = null;
     this.proceduralFurnitureGroup = null;
@@ -165,8 +167,8 @@ export class ShinjukuWorld {
           layer.models++;
           this.loadedModels[id] = layer.models;
           if (id === 'roads') {
-            // load-model fires before TilesRenderer has necessarily attached the
-            // decoded GLTF scene to tiles.group. Defer material work to updateTiles.
+            // TilesRenderer may emit load-model before attaching decoded meshes.
+            // Defer PBR application until updateTiles() has advanced the renderer.
             this.roadPBRDirty = true;
             if (this.roadWetness > 0) this.applyRoadWetness(tiles.group);
           }
@@ -224,6 +226,9 @@ export class ShinjukuWorld {
 
     const previousSpawn = { ...(this.spawnPoint ?? { x: 0, z: 0, yaw: 0 }) };
     const wasFallback = this.usingFallback || Boolean(this.fallbackGroup);
+    // Keep the visual density consistent even on a very fast PLATEAU response:
+    // create the authored local district dressing before its road is discarded.
+    if (!this.fallbackGroup && !this.nightDressingGroup) this.createFallbackStartStreet();
     this.spawnPoint = realSpawn;
     this.orthoGroundY = (Number.isFinite(realSpawn.y) ? realSpawn.y : 0) - 0.32;
     for (const entry of this.orthoTiles.values()) entry.mesh.position.y = this.orthoGroundY;
@@ -232,8 +237,12 @@ export class ShinjukuWorld {
     this.usingFallback = false;
     this.ready = true;
     this.chunks.set('shinjuku-2025-real-tiles', true);
-    if (this.fallbackGroup) this.disposeFallbackStreet();
-    this.diagnostics.done('shinjuku-startup', 'Ville réelle · Shinjuku', 'Bâtiments et voirie officiels chargés ; départ placé sur une chaussée PLATEAU.');
+    // Keep the locally authored Japanese street dressing around the true road
+    // spawn. PLATEAU provides accurate buildings/roads, but the first visible
+    // tileset window can be sparse; removing every fallback prop made the
+    // supposedly real city look like an empty white test map.
+    if (this.fallbackGroup) this.promoteFallbackStreetToNightDressing(realSpawn);
+    this.diagnostics.done('shinjuku-startup', 'Ville réelle · Shinjuku', 'Voirie et bâtiments officiels chargés ; décor nocturne local conservé autour de la chaussée réelle.');
     this.diagnostics.done('shinjuku-buildings', layerLabel('buildings'), this.loadedModels.buildings + ' modèles 3D chargés.');
     this.diagnostics.done('shinjuku-roads', layerLabel('roads'), this.loadedModels.roads + ' modèles 3D chargés.');
 
@@ -706,6 +715,70 @@ export class ShinjukuWorld {
     this.scene.add(group);
   }
 
+
+  promoteFallbackStreetToNightDressing(spawn = this.spawnPoint ?? { x: 0, z: 0, y: 0, yaw: 0 }) {
+    const source = this.fallbackGroup;
+    if (!source || this.disposed || this.nightDressingGroup) return false;
+
+    const dressing = new THREE.Group();
+    dressing.name = 'shinjuku-night-district-dressing';
+    const roadOnly = (name = '') => (
+      name === 'temporary-concrete-ground'
+      || name === 'temporary-asphalt-road'
+      || name === 'temporary-left-sidewalk'
+      || name === 'temporary-right-sidewalk'
+      || name === 'temporary-left-curb'
+      || name === 'temporary-right-curb'
+      || name === 'temporary-centre-yellow-line-left'
+      || name === 'temporary-centre-yellow-line-right'
+      || name === 'temporary-left-edge-line'
+      || name === 'temporary-right-edge-line'
+      || name.startsWith('temporary-lane-dash-')
+      || name.startsWith('temporary-crosswalk-')
+      || name === 'shinjuku-fallback-asphalt-repair-patch'
+    );
+
+    // Reparent only the props/buildings. The temporary road, sidewalks and
+    // painted markings stay behind and are disposed because PLATEAU owns the
+    // playable road surface now.
+    for (const child of [...source.children]) {
+      if (roadOnly(child.name)) continue;
+      source.remove(child);
+      dressing.add(child);
+    }
+
+    const x = Number.isFinite(spawn.x) ? spawn.x : 0;
+    const z = Number.isFinite(spawn.z) ? spawn.z : 0;
+    const y = Number.isFinite(spawn.y) ? spawn.y : 0;
+    const yaw = Number.isFinite(spawn.yaw) ? spawn.yaw : 0;
+    dressing.position.set(x, y, z);
+    dressing.rotation.y = yaw;
+    dressing.updateMatrixWorld(true);
+    this.scene.add(dressing);
+
+    const cos = Math.cos(yaw), sin = Math.sin(yaw);
+    this.nightDressingColliders = this.fallbackColliders.map((item) => {
+      const corners = [
+        [item.minX, item.minZ], [item.minX, item.maxZ],
+        [item.maxX, item.minZ], [item.maxX, item.maxZ],
+      ].map(([localX, localZ]) => ({
+        x: x + cos * localX + sin * localZ,
+        z: z - sin * localX + cos * localZ,
+      }));
+      return {
+        minX: Math.min(...corners.map((point) => point.x)),
+        maxX: Math.max(...corners.map((point) => point.x)),
+        minZ: Math.min(...corners.map((point) => point.z)),
+        maxZ: Math.max(...corners.map((point) => point.z)),
+        type: 'façade de quartier',
+      };
+    });
+
+    this.nightDressingGroup = dressing;
+    this.disposeFallbackStreet();
+    return true;
+  }
+
   disposeFallbackStreet() {
     if (!this.fallbackGroup) return;
     const geometries = new Set();
@@ -753,8 +826,10 @@ export class ShinjukuWorld {
       for (const material of materials) {
         if (!material || !('roughness' in material)) continue;
         let changed = false;
-        // PLATEAU road meshes can arrive with a plain white, perfectly smooth
-        // material. Give untextured carriageway surfaces a real asphalt base map.
+        // PLATEAU road meshes often arrive without a base-colour texture and
+        // with roughness=0. Leaving them untouched makes the night road render
+        // nearly white and mirror-smooth. Supply the same tileable asphalt map
+        // used by the local district and normalize the physical surface values.
         if (!material.map) {
           material.map = this.roadPBRTextures.map;
           changed = true;
@@ -768,8 +843,12 @@ export class ShinjukuWorld {
           material.roughnessMap = this.roadPBRTextures.roughnessMap;
           changed = true;
         }
-        if ((material.roughness ?? 0) < 0.55) {
-          material.roughness = 0.9;
+        if (Number.isFinite(material.roughness) && material.roughness < 0.55) {
+          material.roughness = 0.86;
+          changed = true;
+        }
+        if ('metalness' in material && Number.isFinite(material.metalness) && material.metalness > 0.08) {
+          material.metalness = 0.025;
           changed = true;
         }
         if (changed) {
@@ -1179,6 +1258,27 @@ export class ShinjukuWorld {
     if (state.z > edge) { state.z = edge; return this.createCollision(state, 0, -1, Math.abs(state.vz), 'limite-du-quartier'); }
     if (this.collisionCooldown > 0) return false;
 
+    // The local night-street façades remain as collision geometry after their
+    // road/ground meshes have been replaced by the official PLATEAU tiles.
+    const radius = Math.max(.9, _radius || 1.18);
+    for (const obstacle of this.nightDressingColliders) {
+      if (state.x + radius < obstacle.minX || state.x - radius > obstacle.maxX
+        || state.z + radius < obstacle.minZ || state.z - radius > obstacle.maxZ) continue;
+      const overlapX = Math.min(state.x + radius - obstacle.minX, obstacle.maxX - (state.x - radius));
+      const overlapZ = Math.min(state.z + radius - obstacle.minZ, obstacle.maxZ - (state.z - radius));
+      let nx = 0, nz = 0;
+      if (overlapX < overlapZ) {
+        nx = state.x < (obstacle.minX + obstacle.maxX) * .5 ? -1 : 1;
+        state.x = nx < 0 ? obstacle.minX - radius - .03 : obstacle.maxX + radius + .03;
+      } else {
+        nz = state.z < (obstacle.minZ + obstacle.maxZ) * .5 ? -1 : 1;
+        state.z = nz < 0 ? obstacle.minZ - radius - .03 : obstacle.maxZ + radius + .03;
+      }
+      const impactSpeed = Math.max(0, -(state.vx * nx + state.vz * nz));
+      this.collisionCooldown = .26;
+      return this.createCollision(state, nx, nz, impactSpeed, obstacle.type, state.x, state.z, .7);
+    }
+
     const buildings = this.layers.get('buildings')?.tiles;
     if (!buildings || this.loadedModels.buildings < 1) {
       const radius=Math.max(.9,_radius||1.18);
@@ -1279,6 +1379,9 @@ export class ShinjukuWorld {
     if (this.disposed) return;
     this.disposed = true;
     this.disposeFallbackStreet();
+    this.disposeSupplementalGroup(this.nightDressingGroup);
+    this.nightDressingGroup = null;
+    this.nightDressingColliders.length = 0;
     this.disposeSupplementalGroup(this.proceduralVegetationGroup);
     this.disposeSupplementalGroup(this.proceduralFurnitureGroup);
     this.proceduralVegetationGroup=null;this.proceduralFurnitureGroup=null;

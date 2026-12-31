@@ -513,3 +513,56 @@ test('les circuits urbains instancient des arbres de rue et des jardinières lum
   assert.ok(smoke.includes("selectOption('shinjuku-real')"));
   assert.ok(smoke.includes("selectOption('night')"));
 });
+
+
+test('les routes Shinjuku reçoivent une vraie couleur asphalte et une rugosité non miroir', async () => {
+  const world = await read('src/world/ShinjukuWorld.js');
+  const pbr = await read('src/world/PBRTextures.js');
+  assert.ok(world.includes('material.map = this.roadPBRTextures.map'));
+  assert.ok(world.includes('material.normalMap = this.roadPBRTextures.normalMap'));
+  assert.ok(world.includes('material.roughnessMap = this.roadPBRTextures.roughnessMap'));
+  assert.ok(world.includes('material.roughness = 0.86'));
+  assert.ok(world.includes('material.metalness = 0.025'));
+  assert.ok(pbr.includes('asphalt: { base: [48, 53, 56]'));
+  assert.ok(world.includes('applyRoadWetness(tiles.group)'));
+});
+
+
+test('la ville Shinjuku conserve façades et enseignes quand les routes PLATEAU remplacent la rue de secours', async () => {
+  const world = await read('src/world/ShinjukuWorld.js');
+  assert.ok(world.includes('this.promoteFallbackStreetToNightDressing(realSpawn)'));
+  assert.ok(world.includes('if (!this.fallbackGroup && !this.nightDressingGroup) this.createFallbackStartStreet()'));
+  assert.ok(world.includes("dressing.name = 'shinjuku-night-district-dressing'"));
+  assert.ok(world.includes('this.nightDressingGroup = dressing'));
+  assert.ok(world.includes('this.nightDressingColliders = this.fallbackColliders.map'));
+  assert.ok(world.includes("name === 'temporary-asphalt-road'"));
+  assert.ok(world.includes("name === 'temporary-concrete-ground'"));
+  assert.ok(world.includes("name === 'shinjuku-fallback-asphalt-repair-patch'"));
+  assert.ok(world.includes('for (const obstacle of this.nightDressingColliders)'));
+  assert.ok(world.includes('this.disposeSupplementalGroup(this.nightDressingGroup)'));
+  for (const prop of ['shinjuku-fallback-neon-shop-sign','shinjuku-fallback-parked-vehicle','shinjuku-fallback-vending-machine','shinjuku-fallback-tree-planter','shinjuku-fallback-traffic-signal-pole']) {
+    assert.ok(world.includes(prop),prop);
+  }
+});
+
+
+test('les commandes PC publiées utilisent Espace pour freiner et Maj pour le frein à main', async () => {
+  const game = await read('src/core/Game.js');
+  const html = await read('index.html');
+  assert.ok(game.includes("brake:['KeyS','ArrowDown','Space']"));
+  assert.ok(game.includes("reverse:['KeyS','ArrowDown']"));
+  assert.ok(game.includes("handbrake:['ShiftLeft','ShiftRight']"));
+  assert.ok(game.includes('const reverseRequested=has(KEY.reverse)'));
+  assert.ok(html.includes('S / ↓ / ESPACE FREIN'));
+  assert.ok(html.includes('MAJ FREIN À MAIN'));
+});
+
+
+test('Shinjuku diffère le PBR jusqu’à l’insertion des maillages de route et limite le streaming urbain', async () => {
+  const world = await read('src/world/ShinjukuWorld.js');
+  assert.ok(world.includes('this.roadPBRDirty = true'));
+  assert.ok(world.includes("if (layer.id === 'roads' && this.roadPBRDirty)"));
+  assert.ok(world.includes('const touched = this.applyRoadSurfacePBR(layer.tiles.group)'));
+  assert.ok(world.includes('this.tileUpdateAccumulator >= 0.12'));
+  assert.ok(world.includes('this.streetLifeAccumulator >= 0.5'));
+});

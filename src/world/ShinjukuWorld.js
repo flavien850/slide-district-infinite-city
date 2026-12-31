@@ -866,30 +866,99 @@ export class ShinjukuWorld {
 
   createProceduralVegetation() {
     if(this.disposed||this.proceduralVegetationGroup)return;
-    const group=new THREE.Group();group.name='shinjuku-procedural-street-vegetation';
+    const group=new THREE.Group();
+    group.name='shinjuku-procedural-street-vegetation';
     const trunkMaterial=new THREE.MeshStandardMaterial({color:0x55402f,roughness:.94});
-    const leafMaterial=new THREE.MeshStandardMaterial({color:0x345d45,roughness:.9});
-    const planterMaterial=new THREE.MeshStandardMaterial({color:0x4c5558,roughness:.92});
-    const trunkGeo=new THREE.CylinderGeometry(.16,.25,3.7,9),canopyGeo=new THREE.IcosahedronGeometry(1.65,1),planterGeo=new THREE.BoxGeometry(1.8,.72,1.8);
-    const base=this.spawnPoint??{x:0,z:0,yaw:0},yaw=base.yaw??0;
-    const forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw),sideX=Math.cos(yaw),sideZ=-Math.sin(yaw),records=[];
-    for(const side of [-1,1])for(const distance of [-104,-48,12,72,132])records.push({
-      x:(base.x??0)+forwardX*distance+sideX*side*18.5,
-      y:base.y??0,
-      z:(base.z??0)+forwardZ*distance+sideZ*side*18.5,
-      scale:.82+((Math.abs(Math.round(distance))+side*3)%5)*.09
+    const planterMaterial=new THREE.MeshStandardMaterial({color:0x414d51,metalness:.18,roughness:.86});
+    const planterGlowMaterial=new THREE.MeshStandardMaterial({
+      color:0x55d8e8,emissive:0x1aa8ba,emissiveIntensity:.82,roughness:.28
     });
+    const leafMaterials=[
+      new THREE.MeshStandardMaterial({color:0x284f3e,roughness:.9}),
+      new THREE.MeshStandardMaterial({color:0x355e45,roughness:.88}),
+      new THREE.MeshStandardMaterial({color:0x456d4c,roughness:.91}),
+      new THREE.MeshStandardMaterial({color:0x29483c,roughness:.92}),
+    ];
+    const trunkGeo=new THREE.CylinderGeometry(.13,.22,4.0,10);
+    const canopyGeo=new THREE.IcosahedronGeometry(1.46,2);
+    const planterGeo=new THREE.BoxGeometry(2.15,.58,1.9);
+    const glowGeo=new THREE.BoxGeometry(1.72,.045,.055);
+    const base=this.spawnPoint??{x:0,z:0,yaw:0},yaw=base.yaw??0;
+    const forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw);
+    const sideX=Math.cos(yaw),sideZ=-Math.sin(yaw);
+    const distances=[-144,-108,-72,-36,0,36,72,108,144];
+    const records=[];
+    for(const side of [-1,1])for(let index=0;index<distances.length;index++){
+      const distance=distances[index];
+      const offset=side*(20.2+(index%3)*.65);
+      records.push({
+        x:(base.x??0)+forwardX*distance+sideX*offset,
+        y:base.y??0,
+        z:(base.z??0)+forwardZ*distance+sideZ*offset,
+        scale:.86+((index*7+side*3+distances.length)%6)*.075,
+        side,index,
+      });
+    }
     const planters=new THREE.InstancedMesh(planterGeo,planterMaterial,records.length);
     const trunks=new THREE.InstancedMesh(trunkGeo,trunkMaterial,records.length);
-    const crowns=new THREE.InstancedMesh(canopyGeo,leafMaterial,records.length),dummy=new THREE.Object3D();
+    const crowns=new THREE.InstancedMesh(canopyGeo,leafMaterials[1],records.length*3);
+    const planterLights=new THREE.InstancedMesh(glowGeo,planterGlowMaterial,records.length);
+    planters.name='shinjuku-street-tree-planters';
+    trunks.name='shinjuku-street-tree-trunks';
+    crowns.name='shinjuku-street-tree-canopy-clusters';
+    planterLights.name='shinjuku-luminous-planter-trims';
+    const dummy=new THREE.Object3D();
+    let crownIndex=0;
+    const clusters=[
+      {along:0,height:4.7,scale:[1.18,1.08,1.16]},
+      {along:-.78,height:4.25,scale:[.9,.92,.92]},
+      {along:.74,height:4.34,scale:[.94,.98,.92]},
+    ];
     records.forEach((record,index)=>{
-      dummy.position.set(record.x,record.y+.36,record.z);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();planters.setMatrixAt(index,dummy.matrix);
-      dummy.position.set(record.x,record.y+2.55,record.z);dummy.scale.set(1,record.scale,1);dummy.updateMatrix();trunks.setMatrixAt(index,dummy.matrix);
-      dummy.position.set(record.x,record.y+5.25*record.scale,record.z);dummy.scale.set(record.scale,record.scale*1.14,record.scale);dummy.rotation.set(.03,.2*index,.02);dummy.updateMatrix();crowns.setMatrixAt(index,dummy.matrix);
+      const yawOffset=(record.index%2)*.12;
+      dummy.position.set(record.x,record.y+.29,record.z);
+      dummy.rotation.set(0,yaw+yawOffset,0);
+      dummy.scale.set(1,1,1);
+      dummy.updateMatrix();
+      planters.setMatrixAt(index,dummy.matrix);
+
+      dummy.position.set(record.x,record.y+2.0*record.scale,record.z);
+      dummy.rotation.set(0,yaw+yawOffset,0);
+      dummy.scale.set(record.scale,record.scale,record.scale);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(index,dummy.matrix);
+
+      clusters.forEach((cluster,clusterIndex)=>{
+        dummy.position.set(
+          record.x+forwardX*cluster.along*record.scale,
+          record.y+cluster.height*record.scale,
+          record.z+forwardZ*cluster.along*record.scale
+        );
+        dummy.rotation.set(.04,yaw+yawOffset+clusterIndex*.63+record.index*.11,.025);
+        dummy.scale.set(cluster.scale[0]*record.scale,cluster.scale[1]*record.scale,cluster.scale[2]*record.scale);
+        dummy.updateMatrix();
+        crowns.setMatrixAt(crownIndex,dummy.matrix);
+        crowns.setColorAt(crownIndex,new THREE.Color(leafMaterials[(record.index+clusterIndex)%leafMaterials.length].color));
+        crownIndex++;
+      });
+
+      dummy.position.set(record.x+sideX*record.side*.88,record.y+.62,record.z+sideZ*record.side*.88);
+      dummy.rotation.set(0,yaw+yawOffset,0);
+      dummy.scale.set(1,1,1);
+      dummy.updateMatrix();
+      planterLights.setMatrixAt(index,dummy.matrix);
     });
-    group.add(planters,trunks,crowns);
-    group.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
-    this.scene.add(group);this.proceduralVegetationGroup=group;
+    crowns.count=crownIndex;
+    for(const mesh of [planters,trunks,crowns,planterLights]){
+      mesh.instanceMatrix.needsUpdate=true;
+      mesh.castShadow=mesh===trunks||mesh===crowns;
+      mesh.receiveShadow=true;
+      mesh.frustumCulled=true;
+    }
+    if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;
+    group.add(planters,trunks,crowns,planterLights);
+    this.scene.add(group);
+    this.proceduralVegetationGroup=group;
   }
 
   createProceduralStreetFurniture() {
@@ -957,9 +1026,10 @@ export class ShinjukuWorld {
 
   updateSupplementalStreetLife() {
     if(!this.realDataReady||this.disposed||performance.now()-this.realDataReadyAt<1800)return;
-    if(this.loadedModels.vegetation>0){this.disposeSupplementalGroup(this.proceduralVegetationGroup);this.proceduralVegetationGroup=null;}
+    // A few streamed tiles do not cover the whole visible district. Keep the local street dressing until the official layers have useful coverage.
+    if(this.loadedModels.vegetation>=10){this.disposeSupplementalGroup(this.proceduralVegetationGroup);this.proceduralVegetationGroup=null;}
     else if(!this.proceduralVegetationGroup)this.createProceduralVegetation();
-    if(this.loadedModels.streetFurniture>0){this.disposeSupplementalGroup(this.proceduralFurnitureGroup);this.proceduralFurnitureGroup=null;}
+    if(this.loadedModels.streetFurniture>=8){this.disposeSupplementalGroup(this.proceduralFurnitureGroup);this.proceduralFurnitureGroup=null;}
     else if(!this.proceduralFurnitureGroup)this.createProceduralStreetFurniture();
   }
 

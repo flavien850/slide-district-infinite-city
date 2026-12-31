@@ -127,7 +127,7 @@ jobs:
             }
 
       - name: Install Chromium for no-credit browser QA
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Run real Chromium gameplay smoke test
         timeout-minutes: 10

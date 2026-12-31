@@ -172,8 +172,8 @@ try {
       viewportWidth:innerWidth,viewportHeight:innerHeight};
   });
   report.fullScreenShowroom=fullScreenShowroom;
-  if(fullScreenShowroom.canvasWidth<innerWidth*.94||fullScreenShowroom.canvasHeight<innerHeight*.86
-    ||fullScreenShowroom.navTop<innerHeight*.76){
+  if(fullScreenShowroom.canvasWidth<fullScreenShowroom.viewportWidth*.94||fullScreenShowroom.canvasHeight<fullScreenShowroom.viewportHeight*.86
+    ||fullScreenShowroom.navTop<fullScreenShowroom.viewportHeight*.76){
     throw new Error('Le menu ne présente pas le showroom 3D plein écran et la navigation basse : '+JSON.stringify(fullScreenShowroom));
   }
   report.journeys.push({name:'Showroom 3D immersif · vue menu desktop',status:'passed',

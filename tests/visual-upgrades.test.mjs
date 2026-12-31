@@ -713,7 +713,7 @@ test('le smoke redémarre via le vrai événement DOM après la fin du chargemen
   assert.ok(smoke.includes("document.addEventListener('click'"));
   assert.ok(smoke.includes('window.__slideDistrictRestartDocumentClick=true'));
   assert.ok(smoke.includes('button.click();'));
-  assert.ok(smoke.includes('window.__slideDistrictRestartClickCaptured===true'));
+  assert.ok(smoke.includes('window.__slideDistrictRestartDocumentClick===true'));
   assert.ok(smoke.includes('game?.started&&!game.loadingStart&&!game.paused&&game.world?.ready'));
   assert.ok(smoke.includes('loadingStart:this.loadingStart'));
 });

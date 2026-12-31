@@ -197,10 +197,13 @@ test('le showroom du garage affiche le GLB réel sous éclairage de studio et me
 test('les nouveaux modèles du garage ont des sources CC0 et sont disponibles localement après le build', async () => {
   const cars = await read('src/vehicle/CarModel.js');
   const downloader = await read('scripts/download-assets.mjs');
-  for (const id of ['driftClassic', 'redCoupe', 'retroWedge']) assert.ok(cars.includes(id), id);
+  for (const id of ['driftClassic', 'redCoupe', 'retroWedge','blueSports','navySedan']) assert.ok(cars.includes(id), id);
   for (const file of ['blue-hatchback-car.glb','black-sedan-car.glb','jdm-tuner-sports-car.glb',
     'silver-sedan-car.glb','black-suv.glb','luxury-convertible.glb','1990s-tuner-coupe.glb',
-    'red-sports-car.glb','1980s-wedge-sports-car.glb']) assert.ok(downloader.includes(file), file);
+    'red-sports-car.glb','1980s-wedge-sports-car.glb','city-blue-sports.glb','city-navy-sedan.glb']) assert.ok(downloader.includes(file), file);
+  const html=await read('index.html');
+  for (const id of ['blueSports','navySedan']) assert.ok(html.includes('option value="'+id+'"'));
+  assert.ok(html.includes('12 VOITURES DISPONIBLES'));
 });
 
 test('le showroom conserve les reflets HDRI en mode économique sans surexposer la carrosserie', async () => {
@@ -231,6 +234,10 @@ test('la ville réelle ajoute une végétation et un mobilier locaux si les couc
   assert.ok(shinjuku.includes('shinjuku-local-vending-machine'));
   assert.ok(shinjuku.includes('shinjuku-sidewalk-bench'));
   assert.ok(shinjuku.includes('shinjuku-local-parked-car'));
+  assert.ok(shinjuku.includes("createPBRTextures('asphalt', [8, 8], 256)"));
+  assert.ok(shinjuku.includes('applyRoadSurfacePBR(tiles.group)'));
+  assert.ok(shinjuku.includes('this.orthoGroundY = (Number.isFinite(realSpawn.y) ? realSpawn.y : 0) - 0.32'));
+  assert.ok(shinjuku.includes('mesh.position.set(localX, this.orthoGroundY, localZ)'));
 });
 
 test('les vitrines restent devant le socle et les fenêtres dégagent le soubassement', async () => {

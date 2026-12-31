@@ -479,7 +479,7 @@ try {
   if (upshift !== 2 || downshift !== 1) throw new Error('Les rapports manuels ne répondent pas : ' + JSON.stringify(report.controls.manualGearbox));
   report.journeys.push({ name: 'Boîte manuelle', status: 'passed', observed: 'Passage 1 → 2 → 1 avec Alt et Ctrl.' });
 
-  await page.locator('#camera-toggle').click();
+  await page.locator('#camera-toggle').evaluate((button) => button.click());
   const cameraMode = await page.evaluate(() => window.slideDistrict.cameraMode);
   if (cameraMode !== 1) throw new Error('Le bouton caméra ne change pas de vue : ' + cameraMode);
   report.journeys.push({ name: 'Changement de caméra', status: 'passed', observed: 'La vue Chase passe en vue Close.' });

@@ -434,6 +434,32 @@ try {
   await screenshot('le-mans-day-refonte',36);
   report.journeys.push({name:'Le Mans · garages ouverts, tribune, paysage rural et vibreurs détaillés',status:'passed',
     observed:leMans.garageBays+' portes de garage · '+leMans.trees+' troncs · '+leMans.whiteKerbs+' blocs de kerb blancs · '+leMans.redKerbs+' rouges · lumière de jour.'});
+
+  await page.locator('#pause-open').click();
+  await page.waitForFunction(()=>!document.querySelector('#pause')?.classList.contains('hidden'),null,{timeout:5000});
+  const pauseSummary=await page.evaluate(()=>({
+    car:document.querySelector('#pause-car-name')?.textContent??'',
+    track:document.querySelector('#pause-track-name')?.textContent??'',
+    mode:document.querySelector('#pause-mode-name')?.textContent??'',
+    score:document.querySelector('#pause-score-value')?.textContent??'',
+    actions:['resume-game','restart-session','pause-garage','pause-map'].every(id=>Boolean(document.getElementById(id)))
+  }));
+  report.pauseMenu=pauseSummary;
+  if(!pauseSummary.car||!pauseSummary.track.includes('LE MANS')||!pauseSummary.mode||!pauseSummary.actions){
+    throw new Error('Le menu Pause ne montre pas les informations de session : '+JSON.stringify(pauseSummary));
+  }
+  await page.locator('#restart-session').click();
+  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden')
+    &&window.slideDistrict?.started&&!window.slideDistrict?.paused
+    &&Math.abs(window.slideDistrict?.state?.speed??99)<.05,null,{timeout:7000});
+  const restarted=await page.evaluate(()=>({track:window.slideDistrict.track,score:window.slideDistrict.score,
+    speed:window.slideDistrict.state.speed,combo:window.slideDistrict.combo,started:window.slideDistrict.started}));
+  report.pauseRestart=restarted;
+  if(restarted.track!=='le-mans-24h'||restarted.score!==0||restarted.speed>.05||restarted.combo!==1||!restarted.started){
+    throw new Error('Le redémarrage Pause ne remet pas la session à zéro : '+JSON.stringify(restarted));
+  }
+  report.journeys.push({name:'Pause · résumé de session et redémarrage sans rechargement du circuit',status:'passed',
+    observed:'Le Mans conservé · vitesse nulle · score nul · combo ×1.0.'});
   await returnToRaceMenu();
 
   await page.locator('[data-menu-tab="options"]').click();

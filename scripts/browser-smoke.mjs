@@ -91,7 +91,7 @@ async function returnToRaceMenu() {
     return { topmost: target === button || button.contains(target), visible: rect.width > 0 && rect.height > 0 };
   });
   if (!pauseTarget.topmost || !pauseTarget.visible) throw new Error('Le bouton Pause est masqué ou recouvert : ' + JSON.stringify(pauseTarget));
-  await page.locator('#pause-open').click({ timeout: 15000 });
+  await page.locator('#pause-open').click({ timeout: 15000, noWaitAfter: true });
   await page.waitForFunction(() => !document.querySelector('#pause')?.classList.contains('hidden'), null, { timeout: 5000 });
   const backMenu = page.locator('#back-menu');
   await page.waitForFunction(() => {

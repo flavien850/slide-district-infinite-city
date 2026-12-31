@@ -276,6 +276,9 @@ try {
       playerToSpawnDistance: Math.hypot(game.state.x-game.world.spawnPoint.x,game.state.z-game.world.spawnPoint.z),
       playerSpeed: Math.hypot(game.state.vx??0,game.state.vz??0),
       spawn: game.world.spawnPoint,
+      carWorldY: game.carWorldY??0,
+      carVisualY: game.car?.group?.position?.y??0,
+      spawnSurface: game.world.spawnPoint.surface??null,
       rendererPixelRatio: game.renderer.renderer.getPixelRatio(),
       composerPixelRatio: game.renderer.composer?.getPixelRatio?.()??null,
       car: {id:game.car?.id,imported:game.car?.imported,triangles:game.car?.triangleCount??0},
@@ -289,6 +292,9 @@ try {
     throw new Error('Le joueur ne se trouve pas au point de départ réel : '+JSON.stringify({
       distance:scene.playerToSpawnDistance,spawn:scene.spawn,realDataReady:scene.realDataReady,usingFallback:scene.usingFallback
     }));
+  }
+  if (Math.abs(scene.carVisualY-scene.spawn.y) > 0.15) {
+    throw new Error('La voiture ne repose pas sur le niveau vertical de la chaussée : '+JSON.stringify({carVisualY:scene.carVisualY,spawnY:scene.spawn.y}));
   }
   if (scene.composerPixelRatio !== null && Math.abs(scene.composerPixelRatio-scene.rendererPixelRatio) > 0.005) {
     throw new Error('La résolution du post-traitement ne suit pas le DPR du renderer : '+JSON.stringify({

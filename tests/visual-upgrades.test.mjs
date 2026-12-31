@@ -390,7 +390,7 @@ test('la voiture de base est prioritaire et son modèle vedette reçoit le trait
   assert.ok(car.includes("material.envMapIntensity = Math.max(material.envMapIntensity ?? 1, 1.55)"));
   assert.ok(manifest.indexOf("id: 'sports-car'") < manifest.indexOf("id: 'engine-loop-0'"));
   assert.ok(showroom.includes('PerspectiveCamera(36,1,.1,160)'));
-  assert.ok(showroom.includes('this.performanceMode?.66:.90'));
+  assert.ok(showroom.includes('this.performanceMode?.62:.90'));
 });
 
 test('le redimensionnement adaptatif synchronise le renderer et les cibles EffectComposer', async () => {

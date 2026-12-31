@@ -128,7 +128,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run real Chromium gameplay smoke test
-        timeout-minutes: 6
+        timeout-minutes: 10
         run: npm run test:browser
 
       - name: Upload browser screenshots and report

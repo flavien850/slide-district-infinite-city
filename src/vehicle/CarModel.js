@@ -252,14 +252,20 @@ export class CarModel {
     // GLB exports vary: some authoring tools store the same 4.5 m car in
     // centimetres or millimetres. Validate its proportions after normalizing
     // the longitudinal axis to the catalogue's metric vehicle length.
-    const targetLength = 4.55;
+    const targetLength = Number.isFinite(catalogSpec.length) ? catalogSpec.length : 4.55;
     const normalizationScale = Number.isFinite(size.z) && size.z > 0.001
       ? targetLength / size.z : 0;
     const normalizedSize = size.clone().multiplyScalar(normalizationScale);
-    const validBounds = [size.x,size.y,size.z,normalizationScale].every(Number.isFinite)
-      && normalizationScale > 0
-      && normalizedSize.x > 0.55 && normalizedSize.y > 0.45 && normalizedSize.z > 1.35
-      && normalizedSize.x < 8 && normalizedSize.y < 5 && normalizedSize.z < 18
+    const widthRatio=size.x/Math.max(size.z,1e-8);
+    const heightRatio=size.y/Math.max(size.z,1e-8);
+    const validBounds = [size.x,size.y,size.z,normalizationScale,widthRatio,heightRatio].every(Number.isFinite)
+      && normalizationScale > 0.000001 && normalizationScale < 1000
+      // Accept realistic coupe, sedan and low-slung supercar proportions in any source unit.
+      && widthRatio > 0.12 && widthRatio < 0.82
+      && heightRatio > 0.055 && heightRatio < 0.68
+      && normalizedSize.x > 0.35 && normalizedSize.x < 3.8
+      && normalizedSize.y > 0.24 && normalizedSize.y < 2.9
+      && normalizedSize.z > 3.2 && normalizedSize.z < 7.5
       && meshCount.length >= 1;
     if(!validBounds){
       const measured = [size.x,size.y,size.z].map(value=>Number.isFinite(value)?value.toFixed(3):'invalid').join(' × ');
@@ -267,7 +273,8 @@ export class CarModel {
       loadDiagnostics.fallback(
         'player-car-quality',
         'Modèle de voiture détaillé',
-        'Dimensions GLB non exploitables ('+measured+' unités brutes ; '+meshCount.length+' maillages). La voiture de secours est conservée.'
+        'Dimensions GLB non exploitables ('+measured+' unités brutes ; ratio largeur/longueur '+widthRatio.toFixed(3)
+          +' ; ratio hauteur/longueur '+heightRatio.toFixed(3)+' ; '+meshCount.length+' maillages). La voiture de secours est conservée.'
       );
       return false;
     }

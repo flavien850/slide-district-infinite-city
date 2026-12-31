@@ -1,42 +1,37 @@
 # État de validation — NIGHT FOR DRIFT
 
 Dernière mise à jour : 31 décembre 2026  
-Branche de travail : `night-for-drift-rebuild`  
-Référence : jeu navigateur Night for drift — Two Cups Games / Yandex app 408791.
+Branche de travail active : `shinjuku-realism-overhaul`  
+Branche `main` préservée ; aucune publication de la refonte en production.
 
-## Résumé de validation
+## Résumé de validation actuel
 
 | Contrôle | État observé |
 |---|---|
-| Vérification des sources JavaScript/MJS | Réussie sur le dernier workflow |
-| Suite Node.js | **205 tests réussis, 0 échec** sur le dernier workflow terminé |
-| Installation des ressources CC0 | Réussie |
-| Compilation Vite optimisée | Réussie |
-| Installation Chromium | Réussie |
-| Smoke test navigateur Chromium complet | En cours de correction ; dernier run arrivé à 17 parcours validés puis bloqué sur l’actionnabilité Playwright du bouton d’ouverture des portes du garage |
-| Publication / GitHub Pages | Ignorée volontairement sur cette branche |
-| Fusion vers `main` | Non effectuée |
+| Source et tests Node.js | Dernier run terminé sur une révision intermédiaire : 238/245 tests réussis. Les 7 échecs concernaient les anciennes assertions de menu pendant le déplacement du showroom dans l’accueil. Les assertions et le balisage ont depuis été réalignés. |
+| Assets CC0 | Le dernier run n'a pas atteint cette étape, car les tests s'étaient arrêtés avant. |
+| Build Vite | À revalider sur la révision actuelle. |
+| Smoke test Chromium | À revalider sur la révision actuelle. |
+| Publication GitHub Pages | Non effectuée depuis cette branche. |
+| Fusion vers `main` | Non effectuée pour la passe Shinjuku. |
 
-Dernier workflow de test : https://github.com/flavien850/slide-district-infinite-city/actions/runs/52961458994  
-Workflow précédent et rapport détaillé : https://github.com/flavien850/slide-district-infinite-city/actions/runs/52960685322
+Dernier run intermédiaire : https://github.com/flavien850/slide-district-infinite-city/actions/runs/53014147864  
+Dernier contrôle Chromium entièrement vert sur l'ancienne version de référence : https://github.com/flavien850/slide-district-infinite-city/actions/runs/52967530467
 
-**Ne pas considérer la validation navigateur comme entièrement verte tant qu'un workflow ne termine pas le smoke test complet.** Le rapport du workflow précédent confirme toutefois que les 17 premiers parcours ont réussi et ne signale aucune erreur de console.
+**Ne pas traiter cette refonte comme validée tant que le workflow complet de la révision actuelle n'a pas terminé le build et Chromium.** La réussite de l'ancien run sur `main` ne certifie pas cette nouvelle interface.
 
-## Parcours Chromium déjà validés
+## Accueil NIGHT FOR DRIFT — nouvelle référence graphique
 
-Le run `52960685322` a validé les points suivants avant d'atteindre le dernier test du garage :
+L'accueil a été restructuré d'après la planche de référence fournie :
+- bandeau supérieur avec identité NIGHT FOR DRIFT, voiture 3D sélectionnée et panneau « À propos du jeu » ;
+- rangée de trois cartes pour les menus, le garage et les voitures ;
+- rangée de quatre cartes pour les circuits, la conduite, les villes et la météo ;
+- rangée inférieure pour les modes, la progression, l'ambiance et l'appel à jouer ;
+- raccourcis lisibles dédiés aux petits écrans.
 
-- Carrousel du menu centré sur desktop et mobile (cinq onglets, actif au centre, aucun débordement à 375 px).
-- Prévisualisation de voitures GLB dans le menu, dont un modèle de 151 722 triangles et 258 maillages.
-- Modèle local Night Runner CC0 importé.
-- Navigation CARS / RACE / TUNING / PAINT / FAST RACE et accès au garage.
-- Quartier japonais de nuit : 568 maillages décoratifs, 16 obstacles/colliders autour du réseau réel.
-- Chargement du Shinjuku réel à partir des couches PLATEAU, avec 20 tuiles d'orthophoto, routes PBR et bâtiments.
-- Accélérateur clavier ; frein normal sur Espace ; frein à main distinct sur Maj.
-- Boîte manuelle 1 → 2 → 1 ; changement de caméra ; direction et marche arrière.
-- Showroom GLB interactif et changement de véhicule, avec quatre pivots de roues distincts sur le modèle contrôlé.
+Le canvas 3D et le sélecteur de voiture restent les vrais éléments du jeu, déplacés entre l'accueil et le panneau de course. Les raccourcis utilisent les actions déjà présentes : garage, sélection de voitures, modes de jeu, villes libres, carrière et options. La progression affichée est liée au profil local du joueur.
 
-La capture d'échec montre le bouton **OUVRIR PORTES** visible dans l'onglet Carrosserie. Le problème se produit pendant le contrôle Playwright de stabilité du bouton alors que le showroom 3D continue de tourner. Le test a été modifié pour contrôler d'abord la visibilité et l'activation, forcer le clic, puis vérifier que l'état `car.panelState.doors` change réellement. Le nouveau run est en cours.
+Le smoke test Chromium a été adapté pour vérifier les dimensions du bandeau, la présence du véhicule 3D, les trois rangées de cartes, les raccourcis mobiles et le retour de course vers l'accueil. Ces nouveaux contrôles restent **en attente d'un run vert**.
 
 ## Moteur, scène et contenu
 

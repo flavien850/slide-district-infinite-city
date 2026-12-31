@@ -724,3 +724,30 @@ test('le retour au menu vérifie et déclenche Pause depuis le DOM sans attendre
   assert.ok(helper.includes('pauseClicked'));
   assert.equal(helper.includes("page.locator('#pause-open').evaluate"), false);
 });
+
+test('l’accueil NIGHT FOR DRIFT reprend la composition éditoriale de la référence et garde de vrais raccourcis', async () => {
+  const html = await read('index.html');
+  const css = await read('src/ui/night-for-drift.css');
+  const game = await read('src/core/Game.js');
+  const browser = await read('scripts/browser-smoke.mjs');
+  for (const token of [
+    'id="menu-home-panel"', 'class="nfd-home-hero"', 'id="home-car-slot"',
+    'class="nfd-home-about"', 'class="nfd-home-feature-row-three"',
+    'class="nfd-home-feature-row-four"', 'class="nfd-home-bottom-row"',
+    'class="nfd-home-mobile-shortcuts"', 'data-menu-action="garage"',
+    'data-menu-action="openworld"', 'data-menu-tab="career"',
+    'id="home-progress-value"', 'id="home-progress-score"', 'id="home-progress-credits"',
+  ]) assert.ok(html.includes(token), token);
+  for (const token of [
+    '#main-menu.is-home .menu-shell', '.nfd-home-hero',
+    '.nfd-home-feature-row-three', '.nfd-home-feature-row-four',
+    '.nfd-home-progress-widget', '.nfd-home-mobile-shortcuts',
+    '@media(max-width:820px)', '@media(max-width:520px)',
+  ]) assert.ok(css.includes(token), token);
+  assert.ok(game.includes("this.setMenuTab('home')"));
+  assert.ok(game.includes("active==='home'"));
+  assert.ok(game.includes("active==='home'?'home-car-slot':'menu-showcase-car-slot'"));
+  assert.ok(game.includes("if($('home-progress-score'))"));
+  assert.ok(browser.includes("screenshot('menu-home',44)"));
+  assert.ok(browser.includes("name:'Accueil mobile · raccourcis lisibles et empilés'"));
+});

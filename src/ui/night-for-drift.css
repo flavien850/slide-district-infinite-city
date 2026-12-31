@@ -858,3 +858,53 @@ button{color:inherit}
     letter-spacing:0;
   }
 }
+
+
+/* Visual route library: top-down track cards replace a text-only circuit catalogue. */
+#main-menu .track-browser{margin:10px 0 15px;display:flex;flex-direction:column;gap:9px}
+#main-menu .track-browser-head{display:flex;flex-direction:column;gap:8px}
+#main-menu .track-browser-title{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#8998b5;font-size:8px;font-weight:900;letter-spacing:.16em}
+#main-menu .track-browser-title b{color:var(--cyan)}
+#main-menu .track-browser-title small{color:#667794;font-size:7px;letter-spacing:.12em}
+#main-menu .track-browser-filters{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#main-menu .track-filter{min-height:26px;padding:0 9px;border:1px solid rgba(145,169,231,.18);border-radius:7px;background:rgba(13,20,38,.78);color:#8593b0;font-size:7px;font-weight:900;letter-spacing:.12em;transition:all .16s ease}
+#main-menu .track-filter:hover{border-color:rgba(98,232,255,.42);color:#fff}
+#main-menu .track-filter.is-active{border-color:rgba(98,232,255,.52);background:rgba(98,232,255,.12);color:var(--cyan)}
+#main-menu .track-feature{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:10px;padding:9px;border:1px solid rgba(98,232,255,.23);border-radius:10px;background:linear-gradient(135deg,rgba(13,25,44,.96),rgba(8,13,28,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+#main-menu .track-feature-art{position:relative;min-width:0;height:100px;overflow:hidden;border:1px solid rgba(141,169,231,.14);border-radius:7px;background:#091320}
+#main-menu #track-preview-canvas{display:block;width:100%;height:100%}
+#main-menu .track-feature-art>span{position:absolute;left:8px;bottom:6px;color:#dcecff;font-size:7px;font-weight:900;letter-spacing:.15em;text-shadow:0 2px 8px #000}
+#main-menu .track-feature-copy{display:flex;min-width:0;flex-direction:column;justify-content:center;gap:5px}
+#main-menu .track-feature-kicker{color:var(--cyan);font-size:7px;font-weight:900;letter-spacing:.17em}
+#main-menu .track-feature-copy>strong{display:-webkit-box;overflow:hidden;color:#f0f4ff;font-size:11px;font-weight:900;line-height:1.2;letter-spacing:.045em;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#main-menu .track-feature-stats{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+#main-menu .track-feature-stats span{padding:3px 5px;border:1px solid rgba(144,169,231,.17);border-radius:4px;color:#9eacc6;font-size:6px;font-weight:900;letter-spacing:.1em}
+#main-menu #track-description{color:#d2def2;font-size:7px;line-height:1.35;letter-spacing:.06em}
+#main-menu #track-subdescription{color:#7889a7;font-size:7px;line-height:1.35}
+#main-menu .track-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:174px;overflow:auto;padding-right:3px;scrollbar-width:thin;scrollbar-color:#374567 transparent}
+#main-menu .track-choice{display:grid;grid-template-columns:76px minmax(0,1fr);gap:7px;align-items:center;min-height:58px;padding:6px;border:1px solid rgba(145,169,231,.15);border-radius:8px;background:linear-gradient(140deg,rgba(15,24,44,.88),rgba(8,13,27,.9));text-align:left;transition:all .16s ease}
+#main-menu .track-choice:hover{border-color:rgba(98,232,255,.46);background:rgba(25,41,67,.94);transform:translateY(-1px)}
+#main-menu .track-choice.is-selected{border-color:rgba(98,232,255,.66);background:linear-gradient(135deg,rgba(29,82,107,.42),rgba(33,30,71,.4));box-shadow:inset 0 0 16px rgba(98,232,255,.05)}
+#main-menu .track-choice-map{width:76px;height:45px;display:block;overflow:hidden;border-radius:4px;background:#091320}
+#main-menu .track-choice-info{display:flex;min-width:0;flex-direction:column;gap:4px}
+#main-menu .track-choice-info strong{display:-webkit-box;overflow:hidden;color:#e5ecfb;font-size:7px;font-weight:900;line-height:1.35;letter-spacing:.05em;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#main-menu .track-choice-info small{color:#8495b1;font-size:6px;letter-spacing:.08em}
+#main-menu .track-browser-empty{padding:10px;border:1px dashed rgba(145,169,231,.2);border-radius:7px;color:#8192ae;font-size:8px}
+#main-menu .menu-track-grid{margin:8px 0;gap:8px}
+#main-menu .menu-track-grid label{font-size:7px}
+#main-menu .menu-track-grid select{min-height:34px;font-size:8px}
+#main-menu .track-browser.is-city-mode .track-choice-grid,
+#main-menu .track-browser.is-city-mode .track-browser-filters,
+#main-menu .track-browser.is-city-mode .track-feature-art{opacity:.42}
+#main-menu .track-browser.is-city-mode .track-choice-grid{pointer-events:none}
+@media(min-width:821px){
+  #main-menu .track-feature{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+  #main-menu .track-choice-grid{max-height:152px}
+}
+@media(max-width:820px){
+  #main-menu .track-feature{grid-template-columns:minmax(0,1fr);gap:7px}
+  #main-menu .track-feature-art{height:130px}
+  #main-menu .track-choice-grid{max-height:260px}
+  #main-menu .track-choice{grid-template-columns:90px minmax(0,1fr)}
+  #main-menu .track-choice-map{width:90px;height:52px}
+}

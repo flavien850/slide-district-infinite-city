@@ -7,7 +7,7 @@ import { createPBRTextures } from './PBRTextures.js';
 import { loadGLTFWithStatus } from '../core/AssetLoading.js';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
 import { createCityFacadeMaterial } from './CityFacadeMaterial.js';
-import { LE_MANS_24H_POINTS } from './data/LeMans24hCenterline.js';
+import { LE_MANS_24H_POINTS, LE_MANS_24H_WIDTHS } from './data/LeMans24hCenterline.js';
 
 const CHUNK = 120;
 const alpineRoadCenter = (z) => 14 * Math.sin(z / 62) + 4 * Math.sin(z / 19);
@@ -38,7 +38,7 @@ export const TRACKS = {
   'forest-endurance': { label: 'FOREST RIDGE · ENDURANCE LOOP', code: 'FRA / FRX', city: 'forest', closed: true, start: [-230,-184], startYaw: 1.12, points: [[-230,-184],[-142,-228],[-28,-220],[94,-206],[205,-142],[226,-38],[182,74],[216,180],[116,228],[-8,218],[-126,188],[-222,108],[-208,-8],[-142,-76],[-54,-52],[24,-87],[106,-36],[168,36],[118,112],[21,147],[-88,124],[-172,52],[-184,-66]] },
   'le-mans-24h': {
     label: 'LE MANS · CIRCUIT DES 24 HEURES', code: 'FRA / LMS', city: 'lemans',
-    closed: true, start: [0, 0], startYaw: 0.0356, targetLength: 13625.7, halfWidth: 6,
+    closed: true, start: [0, 0], startYaw: 0.0356, targetLength: 13625.7, halfWidth: 10.8, widthProfile: LE_MANS_24H_WIDTHS,
     landscape: 'sarthe', circuitType: 'endurance', roadTextureScale: 14, recommendedTime: 'day',
     checkpointT: [0,.06808,.13075,.30626,.45943,.57251,.74530,.83473,.91063],
     kerbZones: [[0.03838,0.04338,-1],[0.05115,0.05615,1],[0.0554,0.0604,-1],[0.09922,0.10422,1],[0.10553,0.11053,-1],[0.12983,0.13483,-1],[0.28667,0.29167,-1],[0.43226,0.43726,1],[0.55729,0.56229,-1],[0.69822,0.70322,-1],[0.71285,0.71785,1],[0.73496,0.73996,-1],[0.81315,0.81815,1],[0.84019,0.84519,-1],[0.85201,0.85701,1],[0.8795,0.8845,-1],[0.90074,0.90574,1],[0.9622,0.9672,1],[0.96527,0.97027,-1],[0.97337,0.97837,1],[0.97546,0.98046,-1]],
@@ -2277,12 +2277,22 @@ export class WorldStreamer {
     this.trackLayoutScale = layoutScale;
     const spatialCount = Math.max(900, Math.ceil(curve.getLength() / 16));
     this.trackSpatialSamples = Array.from({ length: spatialCount }, (_, index) => curve.getPointAt(index / spatialCount));
-    const halfWidth = track.halfWidth ?? 6.6;
+    const widthProfile=Array.isArray(track.widthProfile)&&track.widthProfile.length>=2?track.widthProfile:null;
+    const profileMaxWidth=widthProfile?Math.max(...widthProfile.flat().filter(Number.isFinite)):0;
+    const halfWidth=Math.max(track.halfWidth??6.6,profileMaxWidth);
+    const widthAt=(t)=>{
+      if(!widthProfile)return {left:halfWidth,right:halfWidth};
+      const position=THREE.MathUtils.clamp(t,0,1)*(widthProfile.length-1);
+      const index=Math.min(widthProfile.length-2,Math.floor(position));
+      const alpha=position-index;
+      const a=widthProfile[index],b=widthProfile[index+1];
+      return {left:a[0]+(b[0]-a[0])*alpha,right:a[1]+(b[1]-a[1])*alpha};
+    };
     this.buildCircuitCorridorMask(curve, halfWidth);
     const checkpointParameters = track.checkpointT ?? [.14,.28,.42,.56,.70,.84];
     this.trackCheckpoints=checkpointParameters.map((t,index)=>{
       const point=curve.getPointAt(t), tangent=curve.getTangentAt(t).normalize();
-      return {id:index+1,x:point.x,z:point.z,tangentX:tangent.x,tangentZ:tangent.z};
+      return {id:index+1,t,x:point.x,z:point.z,tangentX:tangent.x,tangentZ:tangent.z};
     });
     const segments = Math.min(4096, Math.max(720, Math.ceil(curve.getLength() / (track.circuitType === 'endurance' ? 4.2 : 3.2))));
     const positions = [];
@@ -2298,14 +2308,15 @@ export class WorldStreamer {
       const tangent=curve.getTangentAt(t).normalize();
       const nx=-tangent.z;
       const nz=tangent.x;
-      const left=new THREE.Vector3(point.x+nx*halfWidth,0.035,point.z+nz*halfWidth);
-      const right=new THREE.Vector3(point.x-nx*halfWidth,0.035,point.z-nz*halfWidth);
+      const localWidths=widthAt(t);
+      const left=new THREE.Vector3(point.x+nx*localWidths.left,0.035,point.z+nz*localWidths.left);
+      const right=new THREE.Vector3(point.x-nx*localWidths.right,0.035,point.z-nz*localWidths.right);
       positions.push(left.x,left.y,left.z,right.x,right.y,right.z);
       const textureDistance = curve.getLength() * t / (track.roadTextureScale ?? 12);
       uvs.push(0,textureDistance,1,textureDistance);
-      leftEdge.push(new THREE.Vector3(point.x+nx*(halfWidth+1.45),0.92,point.z+nz*(halfWidth+1.45)));
-      rightEdge.push(new THREE.Vector3(point.x-nx*(halfWidth+1.45),0.92,point.z-nz*(halfWidth+1.45)));
-      samples.push({point,tangent,nx,nz});
+      leftEdge.push(new THREE.Vector3(point.x+nx*(localWidths.left+1.45),0.92,point.z+nz*(localWidths.left+1.45)));
+      rightEdge.push(new THREE.Vector3(point.x-nx*(localWidths.right+1.45),0.92,point.z-nz*(localWidths.right+1.45)));
+      samples.push({point,tangent,nx,nz,widthLeft:localWidths.left,widthRight:localWidths.right});
       if(i<segments){
         const a=i*2;
         // Counter-clockwise winding keeps the asphalt visible from above.
@@ -2349,8 +2360,9 @@ export class WorldStreamer {
     for(let i=4;!enduranceTrack&&i<segments;i+=kerbStride){
       const sample=samples[i];
       for(const side of [-1,1]){
-        const x=sample.point.x+sample.nx*side*(halfWidth-.42);
-        const z=sample.point.z+sample.nz*side*(halfWidth-.42);
+        const localWidth=side===1?sample.widthLeft:sample.widthRight;
+        const x=sample.point.x+sample.nx*side*(localWidth-.42);
+        const z=sample.point.z+sample.nz*side*(localWidth-.42);
         dummy.position.set(x,.12,z);
         dummy.rotation.set(0,Math.atan2(-sample.tangent.z,sample.tangent.x),0);
         dummy.scale.set(1,1,1);
@@ -2366,12 +2378,20 @@ export class WorldStreamer {
     group.add(kerbs);
 
     // Visible sector gates give the campaign a physical route to follow.
-    const gatePostGeometry=new THREE.BoxGeometry(.20,3.8,.20), gateBeamGeometry=new THREE.BoxGeometry(13.2,.22,.24);
+    const gatePostGeometry=new THREE.BoxGeometry(.20,3.8,.20);
     for(const checkpoint of this.trackCheckpoints){
       const p=new THREE.Vector3(checkpoint.x,0,checkpoint.z), tangent=new THREE.Vector3(checkpoint.tangentX,0,checkpoint.tangentZ), normal=new THREE.Vector3(-tangent.z,0,tangent.x);
+      const gateWidths=widthAt(checkpoint.t??0);
       const gate=new THREE.Group();gate.name='campaign-sector-gate';
-      for(const side of [-1,1]){const post=new THREE.Mesh(gatePostGeometry,this.materials.cityNeon);post.position.set(p.x+normal.x*side*6.45,1.9,p.z+normal.z*side*6.45);post.castShadow=true;gate.add(post);}
-      const beam=new THREE.Mesh(gateBeamGeometry,this.materials.cityNeon);beam.position.set(p.x,3.8,p.z);beam.rotation.y=Math.atan2(tangent.x,tangent.z);gate.add(beam);group.add(gate);
+      for(const side of [-1,1]){
+        const edgeWidth=side===1?gateWidths.left:gateWidths.right;
+        const post=new THREE.Mesh(gatePostGeometry,this.materials.cityNeon);
+        post.position.set(p.x+normal.x*side*(edgeWidth+.45),1.9,p.z+normal.z*side*(edgeWidth+.45));
+        post.castShadow=true;gate.add(post);
+      }
+      const beamWidth=Math.max(13.2,gateWidths.left+gateWidths.right+1);
+      const beam=new THREE.Mesh(new THREE.BoxGeometry(beamWidth,.22,.24),this.materials.cityNeon);
+      beam.position.set(p.x,3.8,p.z);beam.rotation.y=Math.atan2(tangent.x,tangent.z);gate.add(beam);group.add(gate);
     }
 
     // A proper start/finish gantry gives each circuit a recognisable race-game landmark.
@@ -2382,16 +2402,18 @@ export class WorldStreamer {
     const gantry = new THREE.Group();
     gantry.name = 'circuit-start-finish-gantry';
     gantry.userData.role = 'slide-district-start-finish-gantry';
+    const startWidths=widthAt(0);
     for (const side of [-1, 1]) {
+      const edgeWidth=side===1?startWidths.left:startWidths.right;
       const column = new THREE.Mesh(new THREE.BoxGeometry(.48, 5.25, .58), this.materials.metal);
-      column.position.set(startPoint.x + startNormal.x * side * 7.25, 2.62, startPoint.z + startNormal.z * side * 7.25);
+      column.position.set(startPoint.x + startNormal.x * side * (edgeWidth+.9), 2.62, startPoint.z + startNormal.z * side * (edgeWidth+.9));
       column.castShadow = true;
       gantry.add(column);
       const light = new THREE.Mesh(new THREE.BoxGeometry(.62, .16, .7), this.materials.cityNeon);
       light.position.set(column.position.x, 5.18, column.position.z);
       gantry.add(light);
     }
-    const gantryBeam = new THREE.Mesh(new THREE.BoxGeometry(15.1, .52, .66), this.materials.metal);
+    const gantryBeam = new THREE.Mesh(new THREE.BoxGeometry(startWidths.left+startWidths.right+2,.52,.66), this.materials.metal);
     gantryBeam.position.set(startPoint.x, 5.18, startPoint.z);
     gantryBeam.rotation.y = startYaw;
     gantryBeam.castShadow = true;
@@ -3152,6 +3174,19 @@ export class WorldStreamer {
 
   addLeMansTracksideDressing(curve,track,halfWidth){
     const group=this.trackGroup,length=curve.getLength();
+    const roadHalfWidthAt=(t,side)=>{
+      const profile=track.widthProfile;
+      if(!Array.isArray(profile)||profile.length<2)return halfWidth;
+      const position=THREE.MathUtils.clamp(t,0,1)*(profile.length-1);
+      const index=Math.min(profile.length-2,Math.floor(position)),alpha=position-index;
+      const a=profile[index],b=profile[index+1];
+      return side===1?a[0]+(b[0]-a[0])*alpha:a[1]+(b[1]-a[1])*alpha;
+    };
+    const positionAtProfile=(t,side,clearance,along=0)=>{
+      const p=pointAt(t),offset=roadHalfWidthAt(t,side)+clearance;
+      return new THREE.Vector3(p.point.x+p.normal.x*side*offset+p.tangent.x*along,0,
+        p.point.z+p.normal.z*side*offset+p.tangent.z*along);
+    };
     const pointAt=t=>{
       const p=curve.getPointAt(THREE.MathUtils.clamp(t,0,1));
       const tangent=curve.getTangentAt(THREE.MathUtils.clamp(t,0,1)).normalize();
@@ -3173,8 +3208,8 @@ export class WorldStreamer {
       const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
     };
     const boardMaterial=(title,subtitle)=>new THREE.MeshBasicMaterial({map:makeBoardTexture(title,subtitle),toneMapped:false,side:THREE.DoubleSide});
-    const addSign=(t,title,subtitle,side=1,offset=halfWidth+23)=>{
-      const at=positionAt(t,side,offset),p=pointAt(t),sign=new THREE.Group();
+    const addSign=(t,title,subtitle,side=1,clearance=23)=>{
+      const at=positionAtProfile(t,side,clearance),p=pointAt(t),sign=new THREE.Group();
       sign.name='le-mans-landmark-sign';sign.position.copy(at);sign.rotation.y=p.yaw;
       for(const x of [-3.1,3.1]){
         const post=new THREE.Mesh(new THREE.BoxGeometry(.16,3.8,.16),this.materials.circuitFence);
@@ -3184,6 +3219,21 @@ export class WorldStreamer {
       const board=new THREE.Mesh(new THREE.BoxGeometry(7.2,1.72,.22),boardMaterial(title,subtitle));
       board.position.set(0,3.18,-.12);sign.add(board);group.add(sign);
       this.trackColliders.push({minX:at.x-4,maxX:at.x+4,minZ:at.z-1.2,maxZ:at.z+1.2,type:'le-mans-landmark-sign'});
+    };
+    const createProfileRibbon=(startT,endT,side,clearance,width,material,name,steps=110,y=.072)=>{
+      const vertices=[],uvs=[],indices=[],span=endT>=startT?endT-startT:endT+1-startT;
+      for(let i=0;i<=steps;i++){
+        const rawT=startT+span*i/steps,t=((rawT%1)+1)%1,p=pointAt(t);
+        const center=p.point.clone().addScaledVector(p.normal,side*(roadHalfWidthAt(t,side)+clearance));
+        const left=center.clone().addScaledVector(p.normal,side*width*.5);
+        const right=center.clone().addScaledVector(p.normal,-side*width*.5);
+        left.y=y;right.y=y;vertices.push(left.x,left.y,left.z,right.x,right.y,right.z);
+        const textureDistance=span*length*i/steps/12;uvs.push(0,textureDistance,1,textureDistance);
+        if(i<steps){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
+      }
+      const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+      geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();
+      const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.receiveShadow=true;group.add(mesh);return mesh;
     };
     const createRibbon=(startT,endT,side,offset,width,material,name,steps=110,y=.072)=>{
       const vertices=[],uvs=[],indices=[];
@@ -3207,27 +3257,27 @@ export class WorldStreamer {
     // Rural shoulders and a tree line make the Sarthe landscape read as a
     // continuous countryside rather than a bare green plane.
     for(const side of [-1,1]){
-      createRibbon(0,1,side,halfWidth+8,12,this.materials.circuitRunoff,
+      createProfileRibbon(0,1,side,8,12,this.materials.circuitRunoff,
         'le-mans-grass-verge-'+side,260,.045);
     }
 
     // Pit lane and wall.
     const pitRange=track.pitLaneRange??[.012,.105],pitSide=track.pitSide??1;
-    createRibbon(pitRange[0],pitRange[1],pitSide,halfWidth+12,8.5,this.materials.asphalt,'le-mans-pit-lane',190,.061);
-    createRibbon(pitRange[0],pitRange[1],pitSide,halfWidth+19,2.4,this.materials.circuitConcrete,'le-mans-pit-apron',100,.052);
+    createProfileRibbon(pitRange[0],pitRange[1],pitSide,12,8.5,this.materials.asphalt,'le-mans-pit-lane',190,.061);
+    createProfileRibbon(pitRange[0],pitRange[1],pitSide,19,2.4,this.materials.circuitConcrete,'le-mans-pit-apron',100,.052);
     const wallGeo=new THREE.BoxGeometry(1.7,1.1,1.35);
     const wall=new THREE.InstancedMesh(wallGeo,this.materials.circuitConcrete,180);
     const dummy=new THREE.Object3D();
     for(let i=0;i<180;i++){
       const span=pitRange[1]>=pitRange[0]?pitRange[1]-pitRange[0]:pitRange[1]+1-pitRange[0];
-      const t=((pitRange[0]+span*i/179)%1+1)%1,p=pointAt(t),at=positionAt(t,pitSide,halfWidth+7);
+      const t=((pitRange[0]+span*i/179)%1+1)%1,p=pointAt(t),at=positionAtProfile(t,pitSide,7);
       dummy.position.set(at.x,.58,at.z);dummy.rotation.y=p.yaw;dummy.updateMatrix();wall.setMatrixAt(i,dummy.matrix);
     }
     wall.instanceMatrix.needsUpdate=true;wall.name='le-mans-pit-wall';group.add(wall);
 
     // Large multi-storey pit complex with 28 garage bays, glazing and rooftop plant.
     const pitCenterT=.01007;
-    const pitSample=pointAt(pitCenterT),pitCenter=positionAt(pitCenterT,pitSide,halfWidth+42),pitYaw=pitSample.yaw;
+    const pitSample=pointAt(pitCenterT),pitCenter=positionAtProfile(pitCenterT,pitSide,42),pitYaw=pitSample.yaw;
     const pit=new THREE.Group();pit.name='le-mans-pit-complex';pit.position.set(pitCenter.x,0,pitCenter.z);pit.rotation.y=pitYaw;
     // Keep the platform matched to the actual garage volume instead of a
     // 460 m concrete slab extending far beyond the building.
@@ -3305,7 +3355,7 @@ export class WorldStreamer {
     gridBoxes.instanceMatrix.needsUpdate=true;gridBoxes.name='le-mans-start-grid-boxes';group.add(gridBoxes);
     // The main grandstand sits opposite the pit garages, as on a real circuit;
     // putting both oversized structures on one side formed a continuous blank wall.
-    const standCenter=positionAt(.022,1,halfWidth+39),stand=new THREE.Group();
+    const standCenter=positionAtProfile(.022,1,39),stand=new THREE.Group();
     stand.name='le-mans-grandstand';stand.position.set(standCenter.x,0,standCenter.z);stand.rotation.y=pointAt(.022).yaw;
     const standBase=new THREE.Mesh(new THREE.BoxGeometry(245,1.4,36),this.materials.circuitConcrete);standBase.position.y=.7;stand.add(standBase);
     const rows=12,columns=48,capacity=rows*columns,dummyCrowd=new THREE.Object3D();
@@ -3357,7 +3407,7 @@ export class WorldStreamer {
     for(const [a,b,side] of kerbZones){
       const count=Math.ceil((b-a)*length/2.35);
       for(let j=0;j<count;j++){
-        const t=a+(j+.5)/count*(b-a),p=pointAt(t),at=positionAt(t,side,halfWidth-.12);
+        const t=a+(j+.5)/count*(b-a),p=pointAt(t),at=positionAt(t,side,roadHalfWidthAt(t,side)-.12);
         dummy.position.set(at.x,.15,at.z);dummy.rotation.y=p.yaw;dummy.updateMatrix();
         if(j%2===0)whiteKerbs.setMatrixAt(wi++,dummy.matrix);else redKerbs.setMatrixAt(ri++,dummy.matrix);
       }
@@ -3367,9 +3417,9 @@ export class WorldStreamer {
 
     // Gravel/grass run-off and high safety fencing around selected zones.
     for(const [a,b] of track.runoffZones??[])for(const side of [-1,1]){
-      const steps=36,width=side===1?10:7,inner=halfWidth+1.2,vertices=[],indices=[];
+      const steps=36,width=side===1?10:7,vertices=[],indices=[];
       for(let i=0;i<=steps;i++){
-        const t=a+(b-a)*i/steps,p=pointAt(t),origin=p.point.clone().addScaledVector(p.normal,side*inner);
+        const t=a+(b-a)*i/steps,p=pointAt(t),inner=roadHalfWidthAt(t,side)+1.2,origin=p.point.clone().addScaledVector(p.normal,side*inner);
         const outer=origin.clone().addScaledVector(p.normal,side*width);
         vertices.push(origin.x,.05,origin.z,outer.x,.05,outer.z);
         if(i<steps){const k=i*2;indices.push(k,k+2,k+1,k+1,k+2,k+3);}
@@ -3382,7 +3432,7 @@ export class WorldStreamer {
     const fenceRecords=[];
     for(const [a,b] of track.fenceZones??[]){
       const steps=Math.max(2,Math.floor((b-a)*length/16));
-      for(const side of [-1,1])for(let i=0;i<=steps;i++){const t=a+(b-a)*i/steps,p=pointAt(t);fenceRecords.push({p:positionAt(t,side,halfWidth+16),yaw:p.yaw});}
+      for(const side of [-1,1])for(let i=0;i<=steps;i++){const t=a+(b-a)*i/steps,p=pointAt(t);fenceRecords.push({p:positionAtProfile(t,side,16),yaw:p.yaw});}
     }
     const fencePosts=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,3,.12),this.materials.circuitFence,fenceRecords.length);
     fencePosts.name='le-mans-safety-fence-posts';
@@ -3394,7 +3444,7 @@ export class WorldStreamer {
       for(const side of [-1,1])for(const y of [.55,1.25,2,2.75]){
         let previous=null;
         for(let i=0;i<=steps;i++){
-          const t=a+(b-a)*i/steps,f=positionAt(t,side,halfWidth+16),vertex=new THREE.Vector3(f.x,f.y+y,f.z);
+          const t=a+(b-a)*i/steps,f=positionAtProfile(t,side,16),vertex=new THREE.Vector3(f.x,f.y+y,f.z);
           if(previous)wirePositions.push(previous.x,previous.y,previous.z,vertex.x,vertex.y,vertex.z);previous=vertex;
         }
       }
@@ -3407,7 +3457,7 @@ export class WorldStreamer {
     for(const [a,b] of track.floodlightZones??[]){
       const steps=Math.max(2,Math.floor((b-a)*length/180));
       for(let i=0;i<=steps;i++){
-        const t=a+(b-a)*i/steps,side=i%2===0?1:-1,p=positionAt(t,side,halfWidth+30),yaw=pointAt(t).yaw;
+        const t=a+(b-a)*i/steps,side=i%2===0?1:-1,p=positionAtProfile(t,side,30),yaw=pointAt(t).yaw;
         const mast=new THREE.Group();mast.name='le-mans-floodlight-mast';mast.position.set(p.x,0,p.z);mast.rotation.y=yaw;
         const pole=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,16,10),this.materials.circuitFence);pole.position.y=8;mast.add(pole);
         const cross=new THREE.Mesh(new THREE.BoxGeometry(7,.45,.5),this.materials.metal);cross.position.y=15.7;mast.add(cross);
@@ -3426,7 +3476,7 @@ export class WorldStreamer {
     for(const landmark of track.landmarks??[])addSign(landmark.t,landmark.label,landmark.detail,-1,halfWidth+24);
     const marshalTs=[.07,.145,.22,.34,.47,.62,.72,.79,.875,.965];
     marshalTs.forEach(t=>{
-      const p=positionAt(t,-1,halfWidth+20),post=new THREE.Group();post.name='le-mans-marshal-post';
+      const p=positionAtProfile(t,-1,20),post=new THREE.Group();post.name='le-mans-marshal-post';
       post.position.set(p.x,0,p.z);post.rotation.y=pointAt(t).yaw;
       const cabin=new THREE.Mesh(new THREE.BoxGeometry(3.1,2.65,2.4),this.materials.circuitYellowPaint);cabin.position.y=1.32;post.add(cabin);
       const window=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.05,.08),this.materials.circuitGlass);window.position.set(0,1.82,1.24);post.add(window);
@@ -3438,7 +3488,7 @@ export class WorldStreamer {
     for(const t of [.335,.475,.625,.785,.925]){
       const p=pointAt(t);
       for(const side of [-1,1]){
-        const center=positionAt(t,side,halfWidth+10.5);
+        const center=positionAtProfile(t,side,10.5);
         for(let stack=0;stack<3;stack++)for(let layer=0;layer<4;layer++){
           dummy.position.set(center.x+(stack-1)*.62,layer*.27+.18,center.z);dummy.rotation.set(Math.PI/2,p.yaw,0);dummy.updateMatrix();tires.setMatrixAt(tireIndex++,dummy.matrix);
         }
@@ -3452,7 +3502,7 @@ export class WorldStreamer {
     for(let sample=0,t=.085;t<.96;t+=.026,sample++){
       if((t>.285&&t<.305)||(t>.425&&t<.445)||(t>.69&&t<.735))continue;
       for(const side of [-1,1]){
-        const at=positionAt(t,side,halfWidth+34+(sample%3)*6);
+        const at=positionAtProfile(t,side,34+(sample%3)*6);
         scenicTrees.push({x:at.x,z:at.z,scale:.82+(sample%4)*.105,side,sample});
       }
     }
@@ -3480,7 +3530,7 @@ export class WorldStreamer {
     group.add(treeTrunks,treeCrowns);
 
     for(const t of [.012,.062,.105]){
-      const p=positionAt(t,-1,halfWidth+31),tower=new THREE.Group();tower.name='le-mans-timing-and-service-tower';
+      const p=positionAtProfile(t,-1,31),tower=new THREE.Group();tower.name='le-mans-timing-and-service-tower';
       tower.position.set(p.x,0,p.z);tower.rotation.y=pointAt(t).yaw;
       const base=new THREE.Mesh(new THREE.BoxGeometry(9,8,8),this.materials.circuitConcrete);base.position.y=4;tower.add(base);
       const upper=new THREE.Mesh(new THREE.BoxGeometry(8.4,5.6,7.4),this.materials.circuitGlass);upper.position.y=10.8;tower.add(upper);

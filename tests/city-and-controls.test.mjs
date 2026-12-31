@@ -420,10 +420,14 @@ test('les circuits utilisent une échelle partagée entre la piste, la voiture e
 test('Le Mans utilise le tracé géographique mesuré, sans segments nuls et avec une échelle physique finie', async () => {
   const world = await read('src/world/WorldStreamer.js');
   const source = await read('src/world/data/LeMans24hCenterline.js');
-  const { LE_MANS_24H_POINTS: points, LE_MANS_24H_SOURCE_POINT_COUNT } = await import('../src/world/data/LeMans24hCenterline.js');
+  const { LE_MANS_24H_POINTS: points, LE_MANS_24H_SOURCE_POINT_COUNT, LE_MANS_24H_WIDTHS: widths } = await import('../src/world/data/LeMans24hCenterline.js');
   assert.ok(world.includes("points: LE_MANS_24H_POINTS"));
   assert.ok(source.includes('track-atlas'));
   assert.equal(LE_MANS_24H_SOURCE_POINT_COUNT, 2443, 'nombre de sommets source');
+  assert.ok(world.includes('widthProfile: LE_MANS_24H_WIDTHS'));
+  assert.equal(widths.length,128,'profil de largeur mesuré');
+  assert.ok(widths.every(([left,right])=>Number.isFinite(left)&&Number.isFinite(right)&&left>=4.5&&left<=12&&right>=4.5&&right<=12));
+  assert.ok(Math.max(...widths.flat())-Math.min(...widths.flat())>4,'largeur réellement variable selon les secteurs');
   assert.ok(points.length > 250, 'la courbe conserve les détails de piste');
   for (let index = 0; index < points.length; index++) {
     const point = points[index];

@@ -670,12 +670,15 @@ test('le smoke test redémarre la session même quand le bouton se masque pendan
 test('Le Mans utilise une ligne centrale mesurée et fermée issue de données géographiques ouvertes', async () => {
   const world = await read('src/world/WorldStreamer.js');
   const source = await read('src/world/data/LeMans24hCenterline.js');
-  const { LE_MANS_24H_POINTS, LE_MANS_24H_SOURCE_POINT_COUNT } = await import('../src/world/data/LeMans24hCenterline.js');
+  const { LE_MANS_24H_POINTS, LE_MANS_24H_SOURCE_POINT_COUNT, LE_MANS_24H_WIDTHS } = await import('../src/world/data/LeMans24hCenterline.js');
   assert.ok(world.includes("import { LE_MANS_24H_POINTS } from './data/LeMans24hCenterline.js'"));
   assert.ok(world.includes('points: LE_MANS_24H_POINTS'));
   assert.ok(source.includes('track-atlas'));
   assert.ok(source.includes('OpenStreetMap'));
   assert.equal(LE_MANS_24H_SOURCE_POINT_COUNT, 2443);
+  assert.equal(LE_MANS_24H_WIDTHS.length,128);
+  assert.ok(LE_MANS_24H_WIDTHS.some(([left,right])=>Math.abs(left-right)>1));
+  assert.ok(world.includes('widthProfile: LE_MANS_24H_WIDTHS'));
   assert.ok(LE_MANS_24H_POINTS.length > 250);
   const xs = LE_MANS_24H_POINTS.map(point => point[0]);
   const zs = LE_MANS_24H_POINTS.map(point => point[1]);

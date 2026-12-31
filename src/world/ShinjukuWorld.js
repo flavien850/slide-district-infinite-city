@@ -39,7 +39,7 @@ function layerLabel(id) {
 }
 
 export class ShinjukuWorld {
-  constructor(scene, { camera, renderer, quality, diagnostics = loadDiagnostics } = {}) {
+  constructor(scene, { camera, renderer, quality, diagnostics = loadDiagnostics, onRealWorldReady = null } = {}) {
     if (!scene || !camera || !renderer) {
       throw new Error('ShinjukuWorld attend la scène Three.js, la caméra et le renderer.');
     }
@@ -48,6 +48,8 @@ export class ShinjukuWorld {
     this.renderer = renderer;
     this.quality = quality;
     this.diagnostics = diagnostics;
+    this.onRealWorldReady = typeof onRealWorldReady === 'function' ? onRealWorldReady : null;
+    this.lastRoadSearchAt = -Infinity;
     this.disposed = false;
     this.ready = false;
     this.realDataReady = false;
@@ -192,16 +194,37 @@ export class ShinjukuWorld {
   }
 
   activateRealWorldIfReady() {
-    if (this.realDataReady || REQUIRED_LAYERS.some((id) => this.loadedModels[id] < 1)) return false;
+    if (this.realDataReady) return true;
+    if (this.disposed || REQUIRED_LAYERS.some((id) => this.loadedModels[id] < 1)) return false;
+
+    // A tileset may be present before its road meshes can be raycasted. Do not
+    // remove the playable street until a real asphalt surface provides a valid spawn.
+    const now = performance.now();
+    if (now - this.lastRoadSearchAt < 900) return false;
+    this.lastRoadSearchAt = now;
+    const realSpawn = this.findNearestRoad();
+    if (!realSpawn) return false;
+
+    const previousSpawn = { ...(this.spawnPoint ?? { x: 0, z: 0, yaw: 0 }) };
+    const wasFallback = this.usingFallback || Boolean(this.fallbackGroup);
+    this.spawnPoint = realSpawn;
     this.realDataReady = true;
-    this.realDataReadyAt = performance.now();
+    this.realDataReadyAt = now;
     this.usingFallback = false;
     this.ready = true;
     this.chunks.set('shinjuku-2025-real-tiles', true);
-    this.disposeFallbackStreet();
-    this.diagnostics.done('shinjuku-startup', 'Ville réelle · Shinjuku', 'Bâtiments et voirie officiels chargés ; la rue temporaire a été retirée.');
+    if (this.fallbackGroup) this.disposeFallbackStreet();
+    this.diagnostics.done('shinjuku-startup', 'Ville réelle · Shinjuku', 'Bâtiments et voirie officiels chargés ; départ placé sur une chaussée PLATEAU.');
     this.diagnostics.done('shinjuku-buildings', layerLabel('buildings'), this.loadedModels.buildings + ' modèles 3D chargés.');
     this.diagnostics.done('shinjuku-roads', layerLabel('roads'), this.loadedModels.roads + ' modèles 3D chargés.');
+
+    if (wasFallback && this.onRealWorldReady) {
+      try {
+        this.onRealWorldReady({ ...realSpawn }, previousSpawn);
+      } catch (error) {
+        this.diagnostics.fallback('shinjuku-spawn-sync', 'Départ sur la chaussée réelle', error?.message || String(error));
+      }
+    }
     return true;
   }
 
@@ -777,15 +800,9 @@ export class ShinjukuWorld {
     if (this.disposed) throw new Error('Chargement de Shinjuku annulé.');
     const elapsedSeconds = (performance.now() - started) / 1000;
     const missing = REQUIRED_LAYERS.filter((id) => this.loadedModels[id] < 1);
-    if (missing.length === 0) {
-      this.spawnPoint = this.findNearestRoad() ?? { x: 0, z: 0, yaw: 0 };
-      this.realDataReady = true;
-      this.usingFallback = false;
-      this.ready = true;
-      this.chunks.set('shinjuku-2025-real-tiles', true);
-      this.diagnostics.done('shinjuku-startup', 'Ville réelle · Shinjuku', elapsedSeconds.toFixed(1) + ' s · bâtiments et voirie officiels prêts.');
-      this.diagnostics.done('shinjuku-buildings', layerLabel('buildings'), this.loadedModels.buildings + ' modèles 3D chargés.');
-      this.diagnostics.done('shinjuku-roads', layerLabel('roads'), this.loadedModels.roads + ' modèles 3D chargés.');
+    const realWorldReady = this.activateRealWorldIfReady();
+    if (realWorldReady) {
+      this.diagnostics.done('shinjuku-startup', 'Ville réelle · Shinjuku', elapsedSeconds.toFixed(1) + ' s · départ sur une chaussée réelle, bâtiments et routes officiels prêts.');
     } else {
       this.createFallbackStartStreet();
       this.spawnPoint = { x: 0, z: 0, yaw: 0 };
@@ -795,6 +812,7 @@ export class ShinjukuWorld {
         const issue = this.failedLayers.get(id);
         return issue ? layerLabel(id) + ' : ' + issue : layerLabel(id);
       });
+      if (missing.length === 0) details.push('recherche de la chaussée réelle en cours');
       for (const id of missing) {
         const issue = this.failedLayers.get(id);
         this.diagnostics.fallback('shinjuku-' + id, layerLabel(id), issue || 'Le serveur PLATEAU n’a pas livré de géométrie dans le délai de démarrage.');
@@ -802,7 +820,7 @@ export class ShinjukuWorld {
       this.diagnostics.fallback(
         'shinjuku-startup',
         'Rue de secours · démarrage non bloqué',
-        'Après ' + elapsedSeconds.toFixed(1) + ' s, les couches suivantes ne sont pas prêtes : ' + details.join(' · ') + '. La rue locale est temporaire ; le chargement PLATEAU continue en arrière-plan.'
+        'Après ' + elapsedSeconds.toFixed(1) + ' s, les couches suivantes ne sont pas prêtes : ' + details.join(' · ') + '. La rue locale reste active jusqu’à ce qu’une chaussée PLATEAU soit exploitable.'
       );
     }
     for (const id of OPTIONAL_LAYERS) {

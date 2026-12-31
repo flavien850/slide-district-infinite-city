@@ -330,9 +330,10 @@ try {
   await page.evaluate(() => {
     const game=window.slideDistrict;
     window.__slideDistrictPhysicsTrace=[];
-    const original=game.fixedUpdate.bind(game);
+    window.__slideDistrictUpdateTrace=[];
+    const fixedUpdate=game.fixedUpdate.bind(game);
     game.fixedUpdate=function(dt){
-      const result=original(dt),s=this.state;
+      const result=fixedUpdate(dt),s=this.state;
       const trace=window.__slideDistrictPhysicsTrace;
       trace.push({
         input:{...this.input},speed:s.speed,forwardSpeed:s.forwardSpeed,lastLongAccel:s.lastLongAccel,
@@ -341,6 +342,16 @@ try {
         wheelSlipRatio:[...s.wheelSlipRatio],wheelLoad:[...s.wheelLoad],dt,
       });
       if(trace.length>180)trace.shift();
+      return result;
+    };
+    const update=game.update.bind(game);
+    game.update=function(dt){
+      const result=update(dt),s=this.state,trace=window.__slideDistrictUpdateTrace;
+      trace.push({dt,started:this.started,paused:this.paused,running:this.running,
+        accumulator:this.accumulator,fixedStep:this.fixedStep,keys:[...this.keys],
+        throttle:this.input?.throttle??null,speed:s?.speed??null,
+        rendererFps:this.renderer?.fps??null,now:performance.now()});
+      if(trace.length>90)trace.shift();
       return result;
     };
   });
@@ -364,7 +375,9 @@ try {
   await page.waitForTimeout(1000);
   report.physicsThrottleTrace=await page.evaluate(()=>{
     const trace=window.__slideDistrictPhysicsTrace??[];
+    const updates=window.__slideDistrictUpdateTrace??[];
     return {steps:trace.length,throttleSteps:trace.filter(item=>item.input.throttle>.5).length,
+      updateFrames:updates.length,lastUpdate:updates.at(-1)??null,updateSamples:updates.filter((item,index)=>index%15===0),
       last:trace.at(-1)??null,peakSpeed:Math.max(0,...trace.map(item=>item.speed??0)),
       peakEngineLoad:Math.max(0,...trace.map(item=>item.engineLoad??0)),
       peakDriveTorque:Math.max(0,...trace.flatMap(item=>item.wheelDriveTorque??[])),

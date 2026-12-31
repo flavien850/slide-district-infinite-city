@@ -173,7 +173,7 @@ export class Game {
     if($('city-select'))$('city-select').value=FREE_CITIES.has(this.profile.selectedCity)?this.profile.selectedCity:'tokyo';
     const initialTrackTime=TRACKS[$('track-select')?.value]?.recommendedTime;
     if(initialTrackTime&&$('time-select'))$('time-select').value=initialTrackTime;
-    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.bindTrackBrowser();this.setMenuTab('race');
+    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.bindTrackBrowser();this.bindCityBrowser();this.setMenuTab('race');
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>{
       const action=()=>this.setMenuTab(button.dataset.menuTab);button.addEventListener('click',action);
       this.eventHandlers.push(()=>button.removeEventListener('click',action));
@@ -341,6 +341,8 @@ export class Game {
       if(circuitMode&&track==='shinjuku-real')selector.value=mode==='drift'?'ebisu-east':'tokyo-expressway';
     }
     if(citySelector)citySelector.disabled=mode!=='openworld';
+    selector?.closest('label')?.classList.toggle('hidden',mode==='openworld'||mode==='highway');
+    citySelector?.closest('label')?.classList.toggle('hidden',mode!=='openworld');
     this.selectedCity=selectedCity;
     this.updateCityPreview(selectedCity);
     const cityLabel=FREE_CITY_LABELS[selectedCity]??FREE_CITY_LABELS.tokyo;
@@ -370,6 +372,7 @@ export class Game {
     this.profile.selectedCity=selectedCity;
     saveCareerProfile(this.profile);
     this.renderTrackBrowser(mode,selector?.value??track);
+    this.renderCityBrowser(mode,selectedCity);
   }
 
   trackCategory(id,spec=TRACKS[id]) {
@@ -479,6 +482,71 @@ export class Game {
     }
     const count=$('track-browser-count');if(count)count.textContent=entries.length+' CIRCUITS';
     const empty=$('track-browser-empty');if(empty)empty.classList.toggle('hidden',entries.length>0);
+  }
+
+  drawCityMap(canvas,city='tokyo') {
+    const ctx=canvas?.getContext?.('2d');if(!ctx)return false;
+    const w=canvas.width,h=canvas.height;
+    const palettes={
+      tokyo:{sky:['#11192f','#243d55'],building:['#172536','#283c50','#1d3145'],lights:['#54e6f4','#ffb46e','#e95c82']},
+      paris:{sky:['#18212c','#435363'],building:['#29333b','#4a514f','#363f49'],lights:['#f5c27b','#f4e3ba','#8bd2d6']},
+      la:{sky:['#3b1f26','#d17b49'],building:['#4b353a','#74604d','#2b3945'],lights:['#ffbd78','#f17b58','#e8d2a4']},
+      port:{sky:['#0d1d2b','#42606a'],building:['#1b2c37','#3a4b50','#253d49'],lights:['#65d8e6','#ffc477','#d96f58']},
+      london:{sky:['#111d2a','#45515a'],building:['#303b42','#51565a','#26343d'],lights:['#ffc77f','#dce4e5','#8ed8de']},
+      seoul:{sky:['#101d37','#2a4272'],building:['#182c49','#304b69','#293d63'],lights:['#60e4ff','#c48bff','#ffbf7a']},
+      dubai:{sky:['#251e39','#b57b63'],building:['#273d50','#526d82','#33475d'],lights:['#ffd18c','#72dff0','#ff9e7b']},
+      neo:{sky:['#090c24','#321c58'],building:['#121d3b','#243253','#321c46'],lights:['#55edff','#fd59c9','#ad8aff']},
+      newyork:{sky:['#152338','#52718a'],building:['#203249','#334e63','#18283b'],lights:['#d4ecff','#ffc77c','#78d8e6']},
+      barcelona:{sky:['#2b2f48','#d68b6b'],building:['#64534b','#7a6659','#3f5157'],lights:['#ffd19a','#75d8df','#f3a47b']},
+      rome:{sky:['#453045','#d89a6d'],building:['#816a59','#675247','#a1876c'],lights:['#ffdc9b','#e6b278','#9bd7d1']},
+      sydney:{sky:['#153247','#79a9bf'],building:['#243f55','#4d7180','#2c5366'],lights:['#9beaff','#f8d49b','#8fe0c8']}
+    };
+    const p=palettes[city]??palettes.tokyo,g=ctx.createLinearGradient(0,0,0,h);
+    g.addColorStop(0,p.sky[0]);g.addColorStop(1,p.sky[1]);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    let seed=0;for(let i=0;i<city.length;i++)seed=(Math.imul(seed,31)+city.charCodeAt(i))>>>0;
+    const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    const horizon=h*.73;ctx.fillStyle='rgba(4,8,17,.24)';ctx.fillRect(0,horizon,w,h-horizon);
+    for(let i=0;i<31;i++){
+      const bw=w*(.022+rnd()*.048),bh=h*(.18+rnd()*.48),x=(i/30)*w-bw*.5+(rnd()-.5)*w*.025,y=horizon-bh;
+      ctx.fillStyle=p.building[Math.floor(rnd()*p.building.length)];ctx.fillRect(x,y,bw,bh);
+      if(['paris','rome','barcelona'].includes(city)){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+bw*.5,y-h*.045);ctx.lineTo(x+bw,y);ctx.closePath();ctx.fill();}
+      else if(city==='dubai'&&i%5===0){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+bw*.5,y-h*.11);ctx.lineTo(x+bw,y);ctx.closePath();ctx.fill();}
+      const cols=Math.max(1,Math.floor(bw/9)),rows=Math.max(1,Math.floor(bh/11));
+      for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+        if(rnd()>.56)continue;ctx.globalAlpha=.35+rnd()*.55;ctx.fillStyle=p.lights[Math.floor(rnd()*p.lights.length)];
+        ctx.fillRect(x+4+col*(bw-6)/cols,y+5+row*(bh-8)/rows,Math.max(1,bw/(cols*4.8)),Math.max(1,bh/(rows*5.2)));
+      }ctx.globalAlpha=1;
+    }
+    if(city==='port'||city==='sydney'){ctx.fillStyle='rgba(30,126,155,.34)';ctx.fillRect(0,horizon-2,w,5);ctx.strokeStyle='rgba(99,207,230,.38)';ctx.lineWidth=1;for(let i=0;i<14;i++){const y=horizon+5+i*3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}}
+    ctx.fillStyle='rgba(6,9,17,.92)';ctx.beginPath();ctx.moveTo(w*.36,horizon);ctx.lineTo(w*.64,horizon);ctx.lineTo(w*.95,h);ctx.lineTo(w*.05,h);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(241,213,147,.82)';ctx.lineWidth=Math.max(1.3,w*.006);ctx.setLineDash([w*.035,w*.03]);ctx.beginPath();ctx.moveTo(w*.5,horizon+6);ctx.lineTo(w*.5,h);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(255,255,255,.65)';ctx.font='800 '+Math.max(8,h*.055)+'px Inter,Arial,sans-serif';ctx.textAlign='left';
+    ctx.fillText((FREE_CITY_PREVIEWS[city]?.code??city).toUpperCase(),12,h-10);return true;
+  }
+
+  bindCityBrowser() {
+    const root=$('city-browser');if(!root||this.cityBrowserBound)return false;
+    const action=(event)=>{const choice=event.target.closest('[data-city-pick]');if(choice){const selector=$('city-select');if(selector){selector.value=choice.dataset.cityPick;selector.dispatchEvent(new Event('change',{bubbles:true}));}}};
+    root.addEventListener('click',action);this.eventHandlers.push(()=>root.removeEventListener('click',action));
+    this.cityBrowserBound=true;this.renderCityBrowser($('mode-select')?.value??'freestyle',$('city-select')?.value??'tokyo');return true;
+  }
+
+  renderCityBrowser(mode='freestyle',selectedCity='tokyo') {
+    const root=$('city-browser'),grid=$('city-card-grid');if(!root||!grid)return;
+    const active=mode==='openworld';root.classList.toggle('hidden',!active);
+    const city=FREE_CITIES.has(selectedCity)?selectedCity:'tokyo',preview=FREE_CITY_PREVIEWS[city]??FREE_CITY_PREVIEWS.tokyo;
+    const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+    set('city-preview-name',preview.name);set('city-preview-code',preview.code);set('city-preview-source',preview.source);set('city-preview-detail',preview.detail);set('city-preview-extent',preview.extent);
+    if($('city-preview-canvas'))this.drawCityMap($('city-preview-canvas'),city);
+    grid.replaceChildren();
+    for(const id of FREE_CITIES){
+      const data=FREE_CITY_PREVIEWS[id]??FREE_CITY_PREVIEWS.tokyo,button=document.createElement('button');
+      button.type='button';button.className='city-choice'+(id===city?' is-selected':'');button.dataset.cityPick=id;button.setAttribute('aria-pressed',String(id===city));
+      const art=document.createElement('canvas');art.className='city-choice-art';art.width=240;art.height=92;art.setAttribute('aria-hidden','true');
+      const info=document.createElement('span');info.className='city-choice-info';const title=document.createElement('strong');title.textContent=data.name;
+      const meta=document.createElement('small');meta.textContent=data.code+' · '+data.extent;info.append(title,meta);button.append(art,info);grid.append(button);this.drawCityMap(art,id);
+    }
+    set('city-browser-count',FREE_CITIES.size+' DESTINATIONS');
   }
 
   updateCareerUI() {

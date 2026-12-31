@@ -76,9 +76,10 @@ test('le manifeste utilise des sources contrôlées et comprend les ressources P
   assert.ok(carAssets.length>=20);
   assert.ok(carAssets.every((asset)=>asset.license==='CC0-1.0'));
   assert.ok(carAssets.every((asset)=>asset.url.includes('/v') && asset.url.endsWith('.glb')));
-  assert.ok(carAssets.every((asset)=>asset.url.startsWith('https://tevy.dev/models/') || asset.url.startsWith('https://cdn.3dassets.dev/assets/')));
-  for (const id of ['32495','32494','32492','32488','32514','32518','32491','32515']) {
-    assert.ok(carAssets.some((asset)=>asset.url==='https://cdn.3dassets.dev/assets/'+id+'/v1/model.glb'),id);
+  assert.ok(carAssets.every((asset)=>asset.url.startsWith('https://tevy.dev/models/')));
+  assert.equal(carAssets.some((asset)=>asset.url.includes('3dassets.dev')),false,'aucun GLB joueur ne doit dépendre du CDN qui ne résout pas');
+  for (const path of ['supercar/v2/lod0.glb','rally-car/v1/lod0.glb','family-sedan/v1/lod0.glb','electric-gt/v1/lod0.glb','estate-car/v1/lod0.glb','suv/v1/lod0.glb','classic-coupe/v1/lod0.glb','muscle-car/v1/lod0.glb']) {
+    assert.ok(carAssets.some((asset)=>asset.url==='https://tevy.dev/models/'+path),path);
   }
   for (const id of ['city-bus', 'licensed-taxi', 'delivery-van', 'road-motorcycle', 'japanese-bookshop', 'japanese-external-staircase', 'realistic-street-lamp', 'city-blue-sports', 'city-navy-sedan', 'japanese-cherry-tree', 'drink-vending-machine']) {
     assert.equal(MANIFEST.some((asset) => asset.id === id), true, `${id} absent du manifeste`);

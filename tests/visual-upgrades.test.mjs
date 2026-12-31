@@ -674,7 +674,7 @@ test('Le Mans utilise une ligne centrale mesurée et fermée issue de données g
   const world = await read('src/world/WorldStreamer.js');
   const source = await read('src/world/data/LeMans24hCenterline.js');
   const { LE_MANS_24H_POINTS, LE_MANS_24H_SOURCE_POINT_COUNT, LE_MANS_24H_WIDTHS } = await import('../src/world/data/LeMans24hCenterline.js');
-  assert.ok(world.includes("import { LE_MANS_24H_POINTS } from './data/LeMans24hCenterline.js'"));
+  assert.ok(world.includes("import { LE_MANS_24H_POINTS, LE_MANS_24H_WIDTHS } from './data/LeMans24hCenterline.js'"));
   assert.ok(world.includes('points: LE_MANS_24H_POINTS'));
   assert.ok(source.includes('track-atlas'));
   assert.ok(source.includes('OpenStreetMap'));

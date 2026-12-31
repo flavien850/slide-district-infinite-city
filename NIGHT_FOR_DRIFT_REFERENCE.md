@@ -1,0 +1,159 @@
+# Dossier de référence — NIGHT FOR DRIFT
+
+Date de recherche : 31 décembre 2026  
+Jeu ciblé : **Night for drift**, Two Cups Games, version navigateur Yandex Games **408791**.  
+But : guider une reconstruction indépendante, détaillée et proche de l'expérience, sans reprendre les binaires, les scripts, les images ou les sons propriétaires du jeu.
+
+## 1. Identification : ne pas confondre les homonymes
+
+La cible exacte est la fiche Yandex Games `night-for-drift-408791`, dont l'auteur affiché est **Two Cups Games**. La fiche date du **8 février 2025**. Le lecteur embarqué de cette fiche renvoie vers l'instance :
+
+```text
+https://app-408791.games.s3.yandex.net/408791/pvk800y1n6u9o39n9h44y4gjfobfdlb5/index.html?info=true&sdk=%2Fsdk%2F_%2Fv2.46a7a699416ad6db4c92.js#origin=https%3A%2F%2Fyandex.ru&app-id=408791&device-type=desktop
+```
+
+- Fiche Yandex : https://yandex.ru/games/app/night-for-drift-408791?info=true
+- Image Open Graph associée à la fiche (référence visuelle, ne pas intégrer au projet sans autorisation) : https://static.games.yandex.net/opengraph/d6634a895f19a22d5babd395e69e375a0b2caf51e7d0f917644f65491f850962.png?v=1798675200000
+- Logo servi depuis l'instance de jeu : https://app-408791.games.s3.yandex.net/408791/pvk800y1n6u9o39n9h44y4gjfobfdlb5/Images/logo.png
+- Fiche de distribution miroir : https://www.brightestgames.com/game/night-for-drift
+- Fiche complémentaire : https://www.vitalitygames.com/games/night-for-drift.html
+
+**Homonyme à exclure :** l'application Android/iOS publiée sous le même titre par CrGame (package Google Play `com.CrGame.NightForDrift`) n'est pas la version Two Cups Games / Yandex 408791. Les captures et vidéos propres à cette application ne doivent donc pas servir de référence exacte.
+
+## 2. Niveau de preuve — ce qui est connu et ce qui ne l'est pas
+
+| Élément | Ce que les pages indiquent | Confiance / limite |
+|---|---|---|
+| Développeur et identifiant | Two Cups Games, Yandex app 408791 | Élevée : fiche de la plateforme |
+| Date de sortie | 8 février 2025 | Élevée : date donnée par Yandex |
+| Plateforme | Jeu navigateur ; fiches indiquant ordinateur et mobile | Élevée pour le navigateur, moyenne pour la parité des versions |
+| Genre | Conduite / drift 3D, simulateur | Élevée |
+| Ambiances | Villes nocturnes éclairées au néon, routes de montagne sinueuses, axes urbains / autoroutes de nuit | Moyenne : descriptions de distributeurs |
+| Voitures | Plusieurs voitures avec comportements annoncés comme distincts | Moyenne : détail du catalogue non observé |
+| Personnalisation | Roues, aérodynamique et apparence de carrosserie mentionnées | Moyenne |
+| Progression | Points, combos et déblocages de voitures / améliorations / éléments cosmétiques annoncés | Moyenne ; économie exacte inconnue |
+| Dégâts | Dommages et effets de collision mentionnés | Moyenne ; modèle de dégâts exact inconnu |
+| Météo | Conditions météorologiques dynamiques annoncées par BrightestGames | Faible à moyenne ; non confirmées dans le binaire |
+| Modes | La fiche BrightestGames cite entraînement, défis chronométrés et épreuves de combo | Faible à moyenne ; liste de modes non vérifiée dans le jeu |
+| Commandes PC | Haut = accélérer ; gauche/droite = tourner ; bas ou espace = frein / contrôle du drift | Moyenne à élevée : description détaillée de BrightestGames |
+| Commandes mobiles | Boutons directionnels tactiles | Moyenne à élevée |
+| HUD, menus et caméra | Aucun inventaire fiable de captures d'écran n'a pu être confirmé | Inconnu |
+| Physique exacte | Pas de valeurs de pneus, masse, moteur, angles, différentiel ni coefficients vérifiés | Inconnu |
+
+La fiche Yandex expose une URL de lecteur de jeu et un logo. L'extraction HTML publique de l'instance ne donne pas les scènes rendues, les écrans de jeu ou les ressources internes. Les recherches d'images et de vidéos ont surtout renvoyé des homonymes et des pages de distribution. Aucune vidéo consultée n'a été validée comme capture de gameplay de la build Two Cups Games 408791. **Ne pas présenter une image illustrative, une vidéo de l'application CrGame ou un autre jeu de drift comme une capture de cette cible.**
+
+## 3. Références externes à consulter
+
+1. Yandex Games — identité, auteur, date et lecteur de la build :  
+   https://yandex.ru/games/app/night-for-drift-408791?info=true
+2. BrightestGames — description des environnements, véhicules, personnalisation, points, dommages et commandes :  
+   https://www.brightestgames.com/game/night-for-drift
+3. VitalityGames — description secondaire du drift, des circuits et de la progression :  
+   https://www.vitalitygames.com/games/night-for-drift.html
+4. Playgama — fiche de distribution complémentaire, à vérifier si la page redevient disponible :  
+   https://playgama.com/EN/game/night-for-drift
+5. Google Play — application homonyme CrGame, à ne pas prendre comme cible :  
+   https://play.google.com/store/apps/details?id=com.CrGame.NightForDrift
+
+## 4. Spécification de reconstruction indépendante
+
+Les points ci-dessous constituent une **proposition de conception** à partir des fonctions décrites publiquement. Ils ne prétendent pas reproduire pixel pour pixel une interface qui n'a pas pu être inspectée.
+
+### 4.1 Boucle de jeu
+
+- Lancer rapidement une session de conduite, avec le choix de voiture et de parcours sans menus superflus.
+- Donner la priorité à la conduite en drift : entrée en courbe, transfert de masse, angle de glisse, maintien de la dérive, transition gauche/droite et sortie propre.
+- Récompenser une dérive continue par un score et un multiplicateur ; réinitialiser ou réduire le combo après perte de contrôle, choc ou retour prolongé en grip.
+- Relier les récompenses aux voitures, pièces de performance et éléments cosmétiques, sans rendre les améliorations obligatoires pour jouer.
+- Donner un accès distinct au réglage esthétique et aux paramètres de conduite.
+
+### 4.2 Environnements
+
+**Ville nocturne :** chaussée urbaine, blocs d'immeubles, vitrines, feux et lampadaires, signalisation lisible, reflets localisés et éclairage coloré. Les néons servent à guider le regard, pas à couvrir chaque façade. Prévoir des virages de rayon varié, des intersections lisibles et des espaces de drift.
+
+**Route de montagne :** enchaînements d'épingles, dénivelé, bordures et glissières, murs rocheux, forêt, balises réfléchissantes et visibilité réduite par la nuit. La géométrie doit favoriser les transferts de drift et les transitions, sans virages artificiellement impossibles.
+
+**Autoroute urbaine nocturne :** longues courbes, bretelles, trafic distant et lumières de skyline. Cette scène est une interprétation du thème d'autoroutes nocturnes cité par les distributeurs, pas une carte exacte confirmée.
+
+### 4.3 Voitures et garage
+
+- Collection de coupés, sportives compactes, berlines et véhicules plus lourds, en restant sur des modèles génériques libres.
+- Chaque châssis doit modifier réellement la masse, l'empattement, la largeur de voie, la puissance, le couple, la transmission et l'adhérence.
+- Personnalisation visible et fonctionnelle : peinture, jantes, hauteur de caisse, carrossage, déport, aileron, diffuseur et échappement.
+- Améliorations de performance graduelles : moteur, différentiel, suspension, pneus et freins ; afficher l'effet chiffré sans promettre des données constructeur irréelles.
+- Aperçu 3D de la voiture avec éclairage de studio, rotation à la souris / au toucher et vues avant, arrière et latérales.
+
+### 4.4 Conduite et sensations
+
+- Simulation à pas fixe, forces séparées par roue, transfert de charge, adhérence dépendant de l'état de surface, angle de dérive, freinage et frein à main.
+- La direction doit être progressive à haute vitesse et réactive à basse vitesse ; la contre-braquage doit permettre de stabiliser la voiture sans annuler instantanément le drift.
+- Le frein à main déclenche une rupture d'adhérence arrière temporaire, mais ne doit pas immobiliser la voiture par défaut.
+- La caméra suit avec amortissement, recule légèrement avec la vitesse et ajoute une faible anticipation latérale pendant une dérive. Éviter les vibrations qui rendent la trajectoire illisible.
+- Effets : fumée de pneus proportionnelle au glissement, poussière ou spray selon surface, traces de pneus, étincelles discrètes en collision et déformation visuelle limitée aux impacts.
+- Audio : moteur réactif au régime et à la charge, crissement selon le glissement, vent lié à la vitesse, impact bref ; laisser les effets de pneus distincts du volume moteur.
+
+Ces comportements sont des objectifs de gameplay, pas des mesures de la simulation propriétaire.
+
+### 4.5 Interface proposée
+
+La référence publique confirme des voitures personnalisables, des points/combo, des circuits et des commandes, mais ne documente pas la disposition des écrans. La proposition indépendante est donc :
+- un menu principal nocturne concentré sur « Jouer », « Voitures » et « Réglages » ;
+- une prévisualisation 3D dominante de la voiture sélectionnée ;
+- une sélection de parcours avec trois familles clairement illustrées : ville, montagne, voie rapide ;
+- un garage séparant « Apparence » et « Performance » ;
+- en course, un HUD léger : vitesse, score, multiplicateur de combo, état de drift, chrono et rappel de commandes ;
+- une pause claire avec reprendre, recommencer et retourner au garage ;
+- sur mobile, commandes tactiles transparentes, espacées et non superposées au HUD.
+
+### 4.6 Priorités de fidélité
+
+1. **Indispensable :** conduite de drift plaisante, ville nocturne lisible, route de montagne, choix voiture/parcours, score et combo.
+2. **Très important :** garage visuel, réglage jantes/aéro/couleur, silhouettes de véhicules différenciées et dommages de collision.
+3. **Complément :** météo, circulation, épreuves chronométrées, campagne et environnements additionnels.
+4. N'ajouter les systèmes secondaires qu'après validation de la boucle de drift et de la fluidité WebGL.
+
+## 5. Ressources libres adaptées — ne pas aspirer les assets du jeu
+
+Le dépôt conserve déjà un catalogue d'assets génériques CC0 référencé dans `ASSETS.md` et `assets.json`. Les sources suivantes peuvent compléter le projet :
+
+- Poly Haven, **Asphalt 01** — albédo, normale, rugosité, jusqu'à 8K ; CC0 : https://polyhaven.com/a/asphalt_01
+- Poly Haven, **Asphalt 03** — asphalte urbain usé, cartes PBR ; CC0 : https://polyhaven.com/a/asphalt_03
+- Poly Haven, **Urban Street 01** — HDRI de rue urbaine ; CC0 : https://polyhaven.com/a/urban_street_01
+- Poly Haven, **Urban Street 02** — rue urbaine couverte ; CC0 : https://polyhaven.com/a/urban_street_02
+- Poly Haven, **Cobblestone Street Night** — référence nocturne / backplate ; CC0 : https://polyhaven.com/a/cobblestone_street_night
+- Poly Haven, **Skidpan** — HDRI de surface d'essai automobile ; CC0 : https://polyhaven.com/a/skidpan
+- Poly Haven, **Rural Asphalt Road** — référence environnement routier ; CC0 : https://polyhaven.com/a/rural_asphalt_road
+
+Les conditions CC0 doivent être relues sur la page source à chaque nouvel asset. Garder attribution / URL / licence en métadonnées même lorsque l'asset est libre. Les références d'environnement ci-dessus ne constituent pas des captures de Night for drift.
+
+## 6. Contrôles qualité à exécuter
+
+### Fonctionnel
+- Les flèches Haut/Gauche/Droite/Bas et Espace conduisent et freinent de manière cohérente.
+- Les contrôles tactiles fonctionnent sans défilement de page accidentel.
+- Une session peut être démarrée, mise en pause, reprise et quittée.
+- Les transitions de drift, score et multiplicateur fonctionnent et se rompent correctement en cas de collision.
+- Les choix de voiture, peinture, roues et aérodynamique persistent après rechargement.
+- Les améliorations changent effectivement les paramètres de conduite et leur coût est visible.
+
+### Visuel
+- Menu utilisable en 16:9 desktop, fenêtres étroites, tablettes et mobiles portrait/paysage.
+- Aucun bouton masqué par un bandeau, aucun clic intercepté, aucune carte qui déborde.
+- Nuit lisible : phares, feux, route et limites de circuit restent visibles sans surexposer la carrosserie.
+- La fumée ne masque pas complètement la voiture ; les reflets ne transforment pas l'asphalte en métal.
+- Le garage conserve une silhouette lisible et un framerate acceptable.
+
+### Performance et stabilité
+- Construire le projet et exécuter l'ensemble des tests Node.
+- Smoke test Chromium réel : démarrage, sélection d'un mode, entrée en conduite, commandes, capture d'écran et absence d'erreur console critique.
+- Tester avec WebGL 2 sur GPU intégré et GPU dédié ; mesurer les FPS et mémoire.
+- Vérifier les chargements GLB/HDR, l'absence de requêtes distantes pour des ressources absentes et les fallbacks procéduraux.
+- Tester la libération des géométries, matériaux, textures, sons et listeners après retour au menu.
+
+## 7. État de la branche de reconstruction au moment du dossier
+
+La branche `night-for-drift-rebuild` possède déjà un moteur Three.js, une physique à quatre roues, effets de pneus, garage 3D, 12 modèles de voitures génériques, différents tracés, dommages, score et combos. Il s'agit d'une base riche à affiner plutôt que d'un projet vierge.
+
+Le dernier workflow connu comportait **un test unitaire en échec sur 202** parce qu'une assertion réclamait encore `playwright install --with-deps chromium`, alors que le workflow avait été simplifié vers `playwright install chromium`. La correction de cette assertion est suivie dans le commit suivant. Ne considérer le smoke test Chromium comme réussi qu'après une exécution verte réelle.
+
+La branche de refonte et sa pull request restent séparées de `main`. La publication de la branche de travail est désactivée dans le workflow.

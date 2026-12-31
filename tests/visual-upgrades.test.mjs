@@ -428,3 +428,12 @@ test('la version mobile conserve le sélecteur de voiture, les catégories et le
     assert.ok(css.includes(token), token);
   }
 });
+
+
+test('un GLB chargé mais invalide ne doit pas faire rejeter la promesse de la voiture', async () => {
+  const car = await read('src/vehicle/CarModel.js');
+  assert.ok(car.includes('const installed=this.installImportedModel(gltf.scene,gltf.animations)'));
+  assert.ok(car.includes('error?.stack||error?.message||String(error)'));
+  assert.ok(car.includes('// Keep the car\'s already installed fallback and try another source.'));
+  assert.ok(car.includes('if(this.disposed)return this;'));
+});

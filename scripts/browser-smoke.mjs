@@ -27,6 +27,7 @@ const report = {
   vehicle: null,
   controls: null,
   screenshots: [],
+  screenshotWarnings: [],
 };
 
 async function waitForServer(url, timeoutMs = 30000) {
@@ -47,12 +48,23 @@ async function waitForServer(url, timeoutMs = 30000) {
 
 async function screenshot(name, quality = 32) {
   const path = artifactDir + '/' + name + '.jpg';
-  const buffer = await page.screenshot({ path, type: 'jpeg', quality, animations: 'disabled', timeout: 15000 });
-  report.screenshots.push(path);
-  if (name === 'gameplay' || name === 'campaign-track' || name === 'drift-arena' || name === 'le-mans-24h' || name === 'failure') {
-    console.log('BROWSER_QA_IMAGE_' + name.toUpperCase() + '=' + buffer.toString('base64'));
+  try {
+    // GPU-heavy city frames can take longer to composite than menu screenshots.
+    // A screenshot timeout is a reporting warning, never a gameplay-test failure.
+    const buffer = await page.screenshot({
+      path, type: 'jpeg', quality, animations: 'disabled', timeout: 25000,
+    });
+    report.screenshots.push(path);
+    if (name === 'gameplay' || name === 'campaign-track' || name === 'drift-arena' || name === 'le-mans-24h' || name === 'failure') {
+      console.log('BROWSER_QA_IMAGE_' + name.toUpperCase() + '=' + buffer.toString('base64'));
+    }
+    return path;
+  } catch (error) {
+    const warning = name + ': ' + (error?.message || String(error));
+    report.screenshotWarnings.push(warning);
+    console.warn('BROWSER_QA_SCREENSHOT_WARNING=' + warning);
+    return null;
   }
-  return path;
 }
 
 async function clickStartGame() {

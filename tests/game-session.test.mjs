@@ -158,7 +158,10 @@ test('Shinjuku conserve sa rue provisoire jusqu’à un spawn PLATEAU raycastabl
   assert.ok(game.includes('distanceFromFallback > 22 || speed > 1.8'));
   assert.ok(game.includes('this.state.x = spawnX'));
   assert.ok(game.includes('this.car.group.position.set(spawnX, spawnY, spawnZ)'));
+  assert.ok(game.includes('this.car.worldHeight = spawnY'));
   assert.ok(game.includes('this.cameraTarget.set(spawnX, spawnY + 3.6, spawnZ)'));
+  const car = await read('src/vehicle/CarModel.js');
+  assert.ok(car.includes('this.group.position.set(state.x,this.worldHeight+(state.heave??0),state.z)'));
   assert.ok(game.includes('this.keys, touchControls, input, throttle'));
   assert.ok(!game.slice(game.indexOf('handleLateShinjukuSpawn('),game.indexOf('\n  updateCamera(',game.indexOf('handleLateShinjukuSpawn('))).includes('this.resetCar()'));
   assert.ok(shinjuku.includes('this.raycaster.firstHitOnly = false'));

@@ -636,11 +636,36 @@ try {
       return result;
     };
   });
-  const clickDispatch=await page.locator('#pause #restart-session').evaluate((button)=>{
-    return button.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));
+  const restartButtonState=await page.evaluate(()=>{
+    const button=document.querySelector('#pause #restart-session');
+    const style=button?getComputedStyle(button):null;
+    const rect=button?.getBoundingClientRect();
+    window.__slideDistrictRestartClickCaptured=false;
+    window.__slideDistrictRestartDocumentClick=false;
+    document.addEventListener('click',(event)=>{
+      if(event.target===button||event.target?.closest?.('#pause #restart-session')===button){
+        window.__slideDistrictRestartDocumentClick=true;
+      }
+    },{capture:true,once:true});
+    return {
+      exists:Boolean(button),disabled:Boolean(button?.disabled),
+      ariaDisabled:button?.getAttribute('aria-disabled')??null,
+      hidden:!button||Boolean(button.closest('#pause')?.classList.contains('hidden')),
+      display:style?.display??null,visibility:style?.visibility??null,
+      width:rect?.width??0,height:rect?.height??0,
+      text:button?.textContent?.trim()??null,
+    };
   });
-  if(!clickDispatch)throw new Error('L’événement click du redémarrage a été annulé avant les handlers.');
-  await page.waitForFunction(()=>window.__slideDistrictRestartClickCaptured===true,null,{timeout:3000});
+  report.pauseRestartButtonState=safeJSON(restartButtonState);
+  const clickDispatch=await page.evaluate(()=>{
+    const button=document.querySelector('#pause #restart-session');
+    if(!button||button.disabled)return false;
+    button.click();
+    return true;
+  });
+  if(!clickDispatch)throw new Error('Le bouton RECOMMENCER est absent ou désactivé : '+JSON.stringify(restartButtonState));
+  await page.waitForFunction(()=>window.__slideDistrictRestartDocumentClick===true,null,{timeout:3000});
+  report.pauseRestartClickCaptured=true;
   await page.waitForFunction(()=>window.__slideDistrictRestartTrace!==null,null,{timeout:3000});
   const restartInvocation=await page.evaluate(()=>window.__slideDistrictRestartTrace);
   report.pauseRestartInvocation=safeJSON(restartInvocation);

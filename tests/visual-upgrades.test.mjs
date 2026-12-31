@@ -455,15 +455,13 @@ test('un GLB chargé mais invalide ne doit pas faire rejeter la promesse de la v
 });
 
 
-test('la mesure du nouvel accueil contrôle la voiture 3D et les dimensions de la mosaïque dans Chromium', async () => {
+test('la QA mesure la planche de référence, ses deux images et ses zones interactives', async () => {
   const browser = await read('scripts/browser-smoke.mjs');
-  assert.ok(browser.includes("slot?.contains(canvas)"));
-  assert.ok(browser.includes("rect?.width>=180 && rect?.height>=65"));
-  assert.ok(browser.includes('homeDashboard.hero.width<700'));
-  assert.ok(browser.includes('homeDashboard.carPreview.width<180'));
-  assert.ok(browser.includes('homeDashboard.carPreview.height<65'));
-  assert.ok(browser.includes('homeDashboard.featureRows.some(row=>!row||row.width<600||row.height<45)'));
-  assert.ok(browser.includes('homeDashboard.featureCards<9'));
+  assert.ok(browser.includes('homeReference.board.width<700'));
+  assert.ok(browser.includes('homeReference.board.height<380'));
+  assert.ok(browser.includes('homeReference.loadedImages!==2'));
+  assert.ok(browser.includes('homeReference.hotspotCount<18'));
+  assert.ok(browser.includes("screenshot('menu-home',44)"));
 });
 
 
@@ -818,8 +816,8 @@ test('l’accueil desktop affiche la planche graphique fournie avec des hotspots
     'id="nfd-home-mode-challenges"',
   ]) assert.ok(html.includes(token), token);
   for (const token of [
-    '#nfd-home-artboard','.nfd-home-artboard-image',
-    '.nfd-home-artboard-hotspot:hover','#nfd-home-hotspot-play',
+    '#main-menu .nfd-home-artboard','.nfd-home-artboard-image',
+    '#main-menu .nfd-home-artboard-hotspot:hover','#nfd-home-hotspot-play',
     '#nfd-home-hotspot-garage','#nfd-home-mode-freestyle',
     '@media(max-width:820px)',
   ]) assert.ok(css.includes(token), token);

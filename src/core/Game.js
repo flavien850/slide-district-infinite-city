@@ -204,7 +204,15 @@ export class Game {
     on('start-game','click',()=>this.startFromMenu().catch((error)=>{this.diagnostics.error('start-game','Démarrage de partie',error?.stack||error?.message||String(error));this.diagnostics.setLoadingVisible(false);this.diagnostics.showPanel(true);}));
     on('menu-nav-prev','click',()=>this.cycleMenuTab(-1));
     on('menu-nav-next','click',()=>this.cycleMenuTab(1));
-    on('fast-race-start','click',()=>{if($('mode-select'))$('mode-select').value='race';if($('track-select'))$('track-select').value=$('quick-track')?.value??'tokyo-expressway';$('start-game')?.click();});
+    on('fast-race-start','click',()=>{
+      const quickTrack=$('quick-track')?.value??'tokyo-expressway';
+      if($('mode-select'))$('mode-select').value='race';
+      if($('track-select'))$('track-select').value=quickTrack;
+      const spec=TRACKS[quickTrack];
+      const recommendedTime=spec?.recommendedTime??(['lemans','alps','forest','desert'].includes(spec?.city)?'day':'night');
+      if($('time-select'))$('time-select').value=recommendedTime;
+      $('start-game')?.click();
+    });
     on('audio-volume','input',(event)=>{this.audio.setVolume(Number(event.target.value)/100);const output=$('audio-volume-value');if(output)output.textContent=event.target.value+'%';});
     on('audio-toggle-menu','click',()=>this.toggleAudio());
     on('audio-toggle','click',()=>this.toggleAudio());

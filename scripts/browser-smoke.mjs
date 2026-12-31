@@ -136,9 +136,12 @@ async function returnToRaceMenu() {
   await page.waitForTimeout(420);
   await backMenu.click({timeout:15000,force:true});
   await page.waitForFunction(() => !document.querySelector('#main-menu')?.classList.contains('hidden')
-    && !document.querySelector('#menu-session-panel')?.classList.contains('hidden'), null, { timeout: 5000 });
+    && document.querySelector('#main-menu')?.classList.contains('is-home')
+    && !document.querySelector('#menu-home-panel')?.classList.contains('hidden'), null, { timeout: 5000 });
+  await page.locator('[data-menu-tab="race"]').click();
+  await page.waitForFunction(()=>!document.querySelector('#menu-session-panel')?.classList.contains('hidden'),null,{timeout:5000});
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
-  report.journeys.push({ name: 'Retour au menu et panneau Race', status: 'passed', observed: 'La session est arrêtée, le HUD est masqué et le panneau Race redevient accessible.' });
+  report.journeys.push({ name: 'Retour au menu et panneau Race', status: 'passed', observed: 'La session est arrêtée, le HUD est masqué ; l’accueil puis le panneau Race redeviennent accessibles.' });
 }
 
 function safeJSON(value) {
@@ -194,25 +197,52 @@ try {
   await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.slideDistrict?.world && window.slideDistrict?.renderer), null, { timeout: 30000 });
   await page.waitForSelector('#menu-car-preview-canvas', { state: 'visible', timeout: 15000 });
-  await page.waitForTimeout(900);
-
-  await page.waitForTimeout(900);
-
-  const fullScreenShowroom=await page.evaluate(()=>{
+  await page.waitForFunction(() => {
+    const menu=document.querySelector('#main-menu');
+    const home=document.querySelector('#menu-home-panel');
+    const hero=document.querySelector('#menu-home-panel .nfd-home-hero');
     const canvas=document.querySelector('#menu-car-preview-canvas');
-    const nav=document.querySelector('#main-menu .menu-nav');
-    const c=canvas?.getBoundingClientRect(),n=nav?.getBoundingClientRect();
-    return {canvasWidth:c?.width??0,canvasHeight:c?.height??0,navTop:n?.top??0,
-      viewportWidth:innerWidth,viewportHeight:innerHeight};
+    const slot=document.querySelector('#home-car-slot');
+    const rect=canvas?.getBoundingClientRect();
+    return menu?.classList.contains('is-home')
+      && home && !home.classList.contains('hidden')
+      && hero && getComputedStyle(hero).display!=='none'
+      && slot?.contains(canvas) && rect?.width>=180 && rect?.height>=65;
+  },null,{timeout:10000});
+  await page.waitForTimeout(450);
+  const homeDashboard=await page.evaluate(()=>{
+    const rect=(selector)=>document.querySelector(selector)?.getBoundingClientRect();
+    const hero=rect('#menu-home-panel .nfd-home-hero');
+    const canvas=rect('#menu-car-preview-canvas');
+    const about=rect('#menu-home-panel .nfd-home-about');
+    const rowThree=rect('#menu-home-panel .nfd-home-feature-row-three');
+    const rowFour=rect('#menu-home-panel .nfd-home-feature-row-four');
+    const bottom=rect('#menu-home-panel .nfd-home-bottom-row');
+    return {
+      homeActive:document.querySelector('#main-menu')?.classList.contains('is-home')??false,
+      hero:hero?{width:hero.width,height:hero.height}:null,
+      carPreview:canvas?{width:canvas.width,height:canvas.height}:null,
+      about:about?{width:about.width,height:about.height}:null,
+      featureRows:[rowThree,rowFour,bottom].map(item=>item?{width:item.width,height:item.height}:null),
+      featureCards:document.querySelectorAll('#menu-home-panel .nfd-home-feature-card').length,
+      shortcutsVisible:getComputedStyle(document.querySelector('#menu-home-panel .nfd-home-mobile-shortcuts')).display!=='none',
+      modeButtons:document.querySelectorAll('#menu-home-panel [data-mode-pick]').length,
+    };
   });
-  report.fullScreenShowroom=fullScreenShowroom;
-  if(fullScreenShowroom.canvasWidth<fullScreenShowroom.viewportWidth*.94||fullScreenShowroom.canvasHeight<fullScreenShowroom.viewportHeight*.86
-    ||fullScreenShowroom.navTop<fullScreenShowroom.viewportHeight*.76){
-    throw new Error('Le menu ne présente pas le showroom 3D plein écran et la navigation basse : '+JSON.stringify(fullScreenShowroom));
+  report.homeDashboard=homeDashboard;
+  if(!homeDashboard.homeActive||!homeDashboard.hero||homeDashboard.hero.width<700
+    ||!homeDashboard.carPreview||homeDashboard.carPreview.width<180||homeDashboard.carPreview.height<65
+    ||!homeDashboard.about||homeDashboard.about.width<120
+    ||homeDashboard.featureRows.some(row=>!row||row.width<600||row.height<45)
+    ||homeDashboard.featureCards<9||homeDashboard.modeButtons<5){
+    throw new Error('Le nouvel accueil NIGHT FOR DRIFT ne respecte pas la disposition attendue : '+JSON.stringify(homeDashboard));
   }
-  report.journeys.push({name:'Showroom 3D immersif · vue menu desktop',status:'passed',
-    observed:'Canvas '+Math.round(fullScreenShowroom.canvasWidth)+'×'+Math.round(fullScreenShowroom.canvasHeight)+' ; navigation basse.'});
+  await screenshot('menu-home',44);
+  report.journeys.push({name:'Accueil NIGHT FOR DRIFT · mosaïque et voiture 3D',status:'passed',
+    observed:homeDashboard.featureCards+' cartes interactives · '+homeDashboard.modeButtons+' raccourcis de mode · aperçu 3D '+Math.round(homeDashboard.carPreview.width)+'×'+Math.round(homeDashboard.carPreview.height)+'.'});
 
+  await page.locator('[data-menu-tab="race"]').click();
+  await page.waitForFunction(()=>!document.querySelector('#menu-session-panel')?.classList.contains('hidden'),null,{timeout:5000});
   const menuCategories=['race','cars','tuning','paint','fast-race'];
   for(const category of menuCategories){
     await page.locator('[data-menu-tab="'+category+'"]').click();
@@ -268,6 +298,25 @@ try {
     throw new Error('La navigation mobile ne tient pas sur une ligne : '+JSON.stringify(mobileCarousel));
   }
   report.journeys.push({name:'Navigation mobile · cinq onglets visibles',status:'passed',observed:'5 onglets visibles sans débordement à 375 px.'});
+  await page.locator('[data-menu-tab="home"]').click();
+  const mobileHome=await page.evaluate(()=>{
+    const shortcuts=document.querySelector('#menu-home-panel .nfd-home-mobile-shortcuts');
+    const rect=shortcuts?.getBoundingClientRect();
+    const buttons=[...(shortcuts?.querySelectorAll('button')??[])];
+    return {active:document.querySelector('#main-menu')?.classList.contains('is-home')??false,
+      shortcutDisplay:shortcuts?getComputedStyle(shortcuts).display:'missing',
+      shortcutCount:buttons.length,
+      buttonsInside:buttons.every(button=>{const box=button.getBoundingClientRect();return box.width>0&&box.left>=0&&box.right<=innerWidth;}),
+      homeHeight:document.querySelector('#menu-home-panel')?.getBoundingClientRect().height??0};
+  });
+  report.mobileHome=mobileHome;
+  if(!mobileHome.active||mobileHome.shortcutDisplay==='none'||mobileHome.shortcutCount!==7
+    ||!mobileHome.buttonsInside||mobileHome.homeHeight<500){
+    throw new Error('L’accueil mobile ne présente pas ses raccourcis lisibles : '+JSON.stringify(mobileHome));
+  }
+  report.journeys.push({name:'Accueil mobile · raccourcis lisibles et empilés',status:'passed',
+    observed:mobileHome.shortcutCount+' raccourcis visibles à 375 px, sans débordement horizontal.'});
+  await page.locator('[data-menu-tab="race"]').click();
   await page.setViewportSize({width:960,height:540});
   await page.waitForTimeout(120);
   await page.locator('[data-menu-tab="cars"]').click();

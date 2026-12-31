@@ -5,16 +5,18 @@ import { mapSteeringInput, resolveBrakeAndReverse } from '../src/vehicle/Vehicle
 
 const read = (file) => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
 
-test('la correction par défaut inverse les directions signalées comme inversées', () => {
-  assert.equal(mapSteeringInput({ left: true }), 1);
-  assert.equal(mapSteeringInput({ right: true }), -1);
+test('les commandes de direction suivent la convention gauche négatif / droite positif', () => {
+  assert.equal(mapSteeringInput({ left: true }), -1);
+  assert.equal(mapSteeringInput({ right: true }), 1);
   assert.equal(mapSteeringInput({ left: true, right: true }), 0);
+  assert.equal(mapSteeringInput({ axis: -0.75 }), -0.75);
+  assert.equal(mapSteeringInput({ axis: 0.75 }), 0.75);
 });
 
-test('le réglage sens normal restaure gauche négatif et droite positive', () => {
-  assert.equal(mapSteeringInput({ left: true, inverted: false }), -1);
-  assert.equal(mapSteeringInput({ right: true, inverted: false }), 1);
-  assert.equal(mapSteeringInput({ axis: 0.75, inverted: false }), 0.75);
+test('l’inversion de direction reste disponible en option explicite', () => {
+  assert.equal(mapSteeringInput({ left: true, inverted: true }), 1);
+  assert.equal(mapSteeringInput({ right: true, inverted: true }), -1);
+  assert.equal(mapSteeringInput({ axis: 0.75, inverted: true }), -0.75);
 });
 
 test('le réglage de direction est appliqué au clavier, tactile et aux manettes', async () => {
@@ -24,6 +26,7 @@ test('le réglage de direction est appliqué au clavier, tactile et aux manettes
   assert.ok(game.includes('mapSteeringInput({left,right,inverted:this.invertSteering})'));
   assert.ok(game.includes('mapSteeringInput({left,right,axis,inverted:this.invertSteering})'));
   assert.ok(html.includes('id="steering-invert"'));
+  assert.match(html, /id="steering-invert"[^>]*><option value="no" selected>Standard<\/option>/);
 });
 
 test('le menu expose des modes et des circuits réellement reliés au moteur', async () => {

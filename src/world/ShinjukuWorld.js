@@ -51,6 +51,8 @@ export class ShinjukuWorld {
     this.diagnostics = diagnostics;
     this.onRealWorldReady = typeof onRealWorldReady === 'function' ? onRealWorldReady : null;
     this.lastRoadSearchAt = -Infinity;
+    this.tileUpdateAccumulator = 0;
+    this.streetLifeAccumulator = 0;
     this.disposed = false;
     this.ready = false;
     this.realDataReady = false;
@@ -744,6 +746,12 @@ export class ShinjukuWorld {
       for (const material of materials) {
         if (!material || !('roughness' in material)) continue;
         let changed = false;
+        // PLATEAU road meshes can arrive with a plain white, perfectly smooth
+        // material. Give untextured carriageway surfaces a real asphalt base map.
+        if (!material.map) {
+          material.map = this.roadPBRTextures.map;
+          changed = true;
+        }
         if (!material.normalMap) {
           material.normalMap = this.roadPBRTextures.normalMap;
           material.normalScale?.set(0.14, 0.14);
@@ -751,6 +759,10 @@ export class ShinjukuWorld {
         }
         if (!material.roughnessMap) {
           material.roughnessMap = this.roadPBRTextures.roughnessMap;
+          changed = true;
+        }
+        if ((material.roughness ?? 0) < 0.55) {
+          material.roughness = 0.9;
           changed = true;
         }
         if (changed) {
@@ -1110,9 +1122,21 @@ export class ShinjukuWorld {
     else if(!this.proceduralFurnitureGroup)this.createProceduralStreetFurniture();
   }
 
-  update(_dt, _state, _time, _weather) {
-    this.updateTiles();
-    this.updateSupplementalStreetLife();
+  update(dt = 0, _state, _time, _weather) {
+    const delta = Math.min(0.25, Math.max(0, Number(dt) || 0));
+    // Tile selection and texture streaming are expensive and do not need to run
+    // at the simulation's full frame rate. Keep physics/rendering smooth while
+    // the city streamer refreshes at ~8 Hz.
+    this.tileUpdateAccumulator += delta;
+    if (this.tileUpdateAccumulator >= 0.12) {
+      this.tileUpdateAccumulator %= 0.12;
+      this.updateTiles();
+    }
+    this.streetLifeAccumulator += delta;
+    if (this.streetLifeAccumulator >= 0.5) {
+      this.streetLifeAccumulator %= 0.5;
+      this.updateSupplementalStreetLife();
+    }
   }
 
   createCollision(state, nx, nz, impactSpeed, type, x = state.x, z = state.z, y = 0.67) {

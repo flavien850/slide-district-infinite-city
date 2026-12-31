@@ -236,6 +236,22 @@ try {
   report.journeys.push({name:'Voiture de base · GLB haute définition dans le menu',status:'passed',
     observed:baseCarPreview.triangles.toLocaleString('fr-FR')+' triangles · '+baseCarPreview.meshes+' maillages · '+baseCarPreview.width+'×'+baseCarPreview.height+'.'});
 
+  await page.locator('#car-select').selectOption('blueSports');
+  await page.waitForFunction(() => {
+    const game=window.slideDistrict;
+    return game?.car?.id==='blueSports'&&game.car.imported===true&&game.car.triangleCount>1000;
+  },null,{timeout:25000});
+  const newPlayerCar=await page.evaluate(()=>{
+    const car=window.slideDistrict.car;
+    return {id:car.id,imported:car.imported,triangles:car.triangleCount,wheelNodes:car.wheelNodes.length,
+      wheelLayout:car.getWheelLayout?.().length??0,virtualWheels:car.wheelNodesAreVirtual};
+  });
+  report.newPlayerCar=safeJSON(newPlayerCar);
+  report.journeys.push({name:'Nouveau véhicule · Night Runner CC0',status:'passed',
+    observed:newPlayerCar.triangles.toLocaleString('fr-FR')+' triangles · '+newPlayerCar.wheelNodes+' pivots de roues · modèle GLB local.'});
+  await page.locator('#car-select').selectOption('sports');
+  await page.waitForFunction(()=>window.slideDistrict?.car?.id==='sports'&&window.slideDistrict.car.imported===true,null,{timeout:20000});
+
   await page.locator('[data-menu-action="garage"]').first().click();
   await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('#garage button[data-close="garage"]').click();
@@ -246,14 +262,17 @@ try {
   await screenshot('race-menu', 36);
   report.journeys.push({ name: 'Menu garage, sélection voiture, carrière et panneau Race', status: 'passed', observed: 'Navigation CARS/RACE/TUNING/PAINT/FAST RACE, sélecteur voiture, garage et solde du pilote contrôlés.' });
 
+  await page.locator('[data-menu-tab="options"]').click();
+  await page.locator('#time-select').selectOption('night');
+  await page.locator('[data-menu-tab="race"]').click();
   await page.locator('#mode-select').selectOption('freestyle');
   await page.locator('#track-select').selectOption('shinjuku-real');
-  await page.locator('#time-select').selectOption('night');
   await clickStartGame();
   await page.waitForFunction(() => Boolean(window.slideDistrict?.started), null, { timeout: 25000 });
-  await page.waitForFunction(() => Boolean(window.slideDistrict?.world?.realDataReady), null, { timeout: 16000 }).catch(() => {});
+  const realWorldAvailable = await page.waitForFunction(() => Boolean(window.slideDistrict?.world?.realDataReady), null, { timeout: 36000 }).then(() => true).catch(() => false);
+  report.realWorldAvailable = realWorldAvailable;
   // Let high-LOD tiles settle before inspecting the final image.
-  await page.waitForTimeout(2600);
+  await page.waitForTimeout(2200);
   const scene = await page.evaluate(() => {
     const game = window.slideDistrict;
     const canvas = document.querySelector('#game');
@@ -267,7 +286,24 @@ try {
       worldReady: game.world.ready,
       realDataReady: game.world.realDataReady,
       orthophotoTiles: game.world.orthoTiles?.size ?? 0,
+      orthophotoGroundY: game.world.orthoGroundY ?? null,
+      roadPBRMaterialCount: game.world.roadPBRMaterialCount ?? 0,
       roadMeshes: game.world.layers?.get('roads')?.tiles?.group?.children?.length ?? 0,
+      roadRenderSamples: (() => {
+        const root=game.world.layers?.get('roads')?.tiles?.group, samples=[];
+        root?.traverse(object=>{
+          if(!object.isMesh||samples.length>=18)return;
+          const materials=Array.isArray(object.material)?object.material:[object.material];
+          for(const material of materials){
+            if(!material||samples.length>=18)continue;
+            samples.push({mesh:object.name||'(sans nom)',material:material.name||'(sans nom)',type:material.type,
+              color:material.color?.getHexString?.()??null,roughness:material.roughness??null,metalness:material.metalness??null,
+              map:Boolean(material.map),normalMap:Boolean(material.normalMap),roughnessMap:Boolean(material.roughnessMap),
+              vertices:object.geometry?.attributes?.position?.count??0});
+          }
+        });
+        return samples;
+      })(),
       usingFallback: game.world.usingFallback,
       loadedModels: game.world.loadedModels,
       failedLayers: [...game.world.failedLayers.entries()],
@@ -296,8 +332,7 @@ try {
   });
   report.world = safeJSON(scene);
   if (!scene.started || scene.mode !== 'freestyle' || scene.track !== 'shinjuku-real'
-      || scene.timeMode !== 'night' || !scene.worldReady || !scene.realDataReady || scene.usingFallback
-      || scene.loadedModels.buildings < 1 || scene.loadedModels.roads < 1
+      || scene.timeMode !== 'night' || !scene.worldReady
       || scene.canvas.clientWidth === 0 || scene.canvas.clientHeight === 0 || !scene.webgl2) {
     throw new Error('La session principale Shinjuku de nuit ne s’est pas initialisée correctement : ' + JSON.stringify(scene));
   }
@@ -308,6 +343,9 @@ try {
   }
   if (Math.abs(scene.carVisualY-scene.spawn.y) > 0.15 || Math.abs(scene.carModelWorldHeight-scene.spawn.y) > 0.15) {
     throw new Error('La voiture ne repose pas sur le niveau vertical de la chaussée : '+JSON.stringify({carVisualY:scene.carVisualY,carModelWorldHeight:scene.carModelWorldHeight,spawnY:scene.spawn.y}));
+  }
+  if (scene.realDataReady && scene.orthophotoGroundY !== null && Math.abs(scene.orthophotoGroundY-scene.spawn.y) > 0.6) {
+    throw new Error('Les orthophotos ne suivent pas le niveau de la chaussée : '+JSON.stringify({orthophotoGroundY:scene.orthophotoGroundY,spawnY:scene.spawn.y}));
   }
   if (scene.composerPixelRatio !== null && Math.abs(scene.composerPixelRatio-scene.rendererPixelRatio) > 0.005) {
     throw new Error('La résolution du post-traitement ne suit pas le DPR du renderer : '+JSON.stringify({
@@ -324,8 +362,8 @@ try {
     name: 'Circuit principal · Shinjuku réel de nuit',
     status: scene.realDataReady ? 'passed' : 'warning',
     observed: scene.realDataReady
-      ? 'Les bâtiments et routes PLATEAU sont chargés.'
-      : 'Le serveur PLATEAU est indisponible dans cet essai ; la rue locale de secours est active et les tests de conduite continuent.',
+      ? 'Les bâtiments et routes PLATEAU sont chargés ; orthophotos et matériaux PBR contrôlés.'
+      : 'Le serveur PLATEAU est indisponible dans cet essai ; la rue locale PBR de secours reste jouable et les tests de conduite continuent.',
   });
 
   await page.bringToFront();

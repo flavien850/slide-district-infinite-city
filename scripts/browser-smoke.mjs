@@ -425,7 +425,7 @@ try {
   if(leMans.timeMode!=='day')missingLeMans.push('pré-réglage jour absent');
   if(!leMans.trackGroup||!leMans.pit||leMans.garageBays<20||leMans.pitGlazing<20)missingLeMans.push('façade de stands ouverte absente');
   if(!leMans.grandstand)missingLeMans.push('tribune absente');
-  if(leMans.trees<20||leMans.canopyTrees<40)missingLeMans.push('alignement d’arbres du paysage de la Sarthe absent');
+  if(leMans.trees<700||leMans.canopyTrees<1400)missingLeMans.push('forêt à plusieurs rangées du paysage de la Sarthe absente');
   if(leMans.grassVerge!==2)missingLeMans.push('accotements continus absents');
   if(leMans.whiteKerbs<20||leMans.redKerbs<20)missingLeMans.push('vibreurs détaillés absents');
   if(leMans.sparseGenericKerbs!==0)missingLeMans.push('anciens blocs de vibreurs espacés encore présents');

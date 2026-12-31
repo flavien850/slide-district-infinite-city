@@ -3496,14 +3496,19 @@ export class WorldStreamer {
     }
     tires.count=tireIndex;tires.instanceMatrix.needsUpdate=true;group.add(tires);
 
-    // Low-density pine and mixed woodland along the Sarthe. Trees are outside
-    // the safety fence, varied in scale and colour, and have real trunk bounds.
+    // Layered Sarthe woodland beyond the safety fence. Three staggered rows
+    // replace the sparse single tree line, while all trunks remain collision-aware.
     const scenicTrees=[];
-    for(let sample=0,t=.085;t<.96;t+=.026,sample++){
+    for(let sample=0,t=.085;t<.96;t+=.0055,sample++){
       if((t>.285&&t<.305)||(t>.425&&t<.445)||(t>.69&&t<.735))continue;
-      for(const side of [-1,1]){
-        const at=positionAtProfile(t,side,34+(sample%3)*6);
-        scenicTrees.push({x:at.x,z:at.z,scale:.82+(sample%4)*.105,side,sample});
+      for(const side of [-1,1])for(let row=0;row<3;row++){
+        const clearance=22+row*16+(sample%3)*2.5;
+        const along=((sample*3+row*5)%7-3)*2.1;
+        const at=positionAtProfile(t,side,clearance,along);
+        const variation=(sample*5+row*3)%8;
+        scenicTrees.push({
+          x:at.x,z:at.z,scale:.76+variation*.09,side,sample,row
+        });
       }
     }
     const treeTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.31,5.2,8),this.materials.trunk,scenicTrees.length);
@@ -3512,21 +3517,21 @@ export class WorldStreamer {
     treeCrowns.name='le-mans-sarthe-pine-tree-canopies';
     let crownIndex=0;
     scenicTrees.forEach((tree,index)=>{
-      const yaw=(tree.sample%5)*.37;
+      const yaw=((tree.sample+tree.row*2)%7)*.29;
       dummy.position.set(tree.x,2.6,tree.z);dummy.rotation.set(0,yaw,0);
       dummy.scale.set(tree.scale,tree.scale,tree.scale);dummy.updateMatrix();treeTrunks.setMatrixAt(index,dummy.matrix);
       dummy.position.set(tree.x,4.7*tree.scale,tree.z);dummy.scale.set(tree.scale,tree.scale,tree.scale);
       dummy.updateMatrix();treeCrowns.setMatrixAt(crownIndex,dummy.matrix);
-      treeCrowns.setColorAt(crownIndex,new THREE.Color([0x294734,0x365b3c,0x496a43,0x2d5237][tree.sample%4]));crownIndex++;
+      treeCrowns.setColorAt(crownIndex,new THREE.Color([0x294734,0x365b3c,0x496a43,0x2d5237][(tree.sample+tree.row)%4]));crownIndex++;
       dummy.position.set(tree.x,6.1*tree.scale,tree.z);dummy.scale.set(tree.scale*.72,tree.scale*.72,tree.scale*.72);
       dummy.updateMatrix();treeCrowns.setMatrixAt(crownIndex,dummy.matrix);
-      treeCrowns.setColorAt(crownIndex,new THREE.Color([0x31543a,0x3e6444,0x58734a,0x345c3c][tree.sample%4]));crownIndex++;
-      const extent=.38*tree.scale;
+      treeCrowns.setColorAt(crownIndex,new THREE.Color([0x31543a,0x3e6444,0x58734a,0x345c3c][(tree.sample+tree.row*2)%4]));crownIndex++;
+      const extent=.7*tree.scale;
       this.trackColliders.push({minX:tree.x-extent,maxX:tree.x+extent,minZ:tree.z-extent,maxZ:tree.z+extent,type:'le-mans-sarthe-tree'});
     });
     treeCrowns.count=crownIndex;treeTrunks.instanceMatrix.needsUpdate=true;treeCrowns.instanceMatrix.needsUpdate=true;
     if(treeCrowns.instanceColor)treeCrowns.instanceColor.needsUpdate=true;
-    treeTrunks.castShadow=true;treeCrowns.castShadow=true;treeCrowns.receiveShadow=true;
+    treeTrunks.castShadow=true;treeCrowns.castShadow=false;treeCrowns.receiveShadow=true;
     group.add(treeTrunks,treeCrowns);
 
     for(const t of [.012,.062,.105]){

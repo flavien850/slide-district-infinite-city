@@ -235,7 +235,10 @@ test('la ville réelle ajoute une végétation et un mobilier locaux si les couc
   assert.ok(shinjuku.includes('shinjuku-sidewalk-bench'));
   assert.ok(shinjuku.includes('shinjuku-local-parked-car'));
   assert.ok(shinjuku.includes("createPBRTextures('asphalt', [8, 8], 256)"));
-  assert.ok(shinjuku.includes('applyRoadSurfacePBR(tiles.group)'));
+  assert.ok(shinjuku.includes('this.roadPBRDirty = true'));
+  assert.ok(shinjuku.includes("if (layer.id === 'roads' && this.roadPBRDirty)"));
+  assert.ok(shinjuku.includes('layer.tiles.update();'));
+  assert.ok(shinjuku.includes('this.applyRoadSurfacePBR(layer.tiles.group)'));
   assert.ok(shinjuku.includes('this.orthoGroundY = (Number.isFinite(realSpawn.y) ? realSpawn.y : 0) - 0.32'));
   assert.ok(shinjuku.includes('mesh.position.set(localX, this.orthoGroundY, localZ)'));
 });

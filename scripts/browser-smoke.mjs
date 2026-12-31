@@ -352,7 +352,7 @@ try {
     observed:routePreview.name+' · '+routePreview.length+' · '+routePreview.cards+' circuit(s) dans le filtre endurance.'});
 
   await page.locator('#main-menu .menu-nav-btn[data-menu-tab="race"]').click();
-  await page.locator('[data-mode-pick="openworld"]').click();
+  await page.locator('#menu-session-panel .game-mode-grid [data-mode-pick="openworld"]').click();
   await page.waitForFunction(()=>!document.querySelector('#city-browser')?.classList.contains('hidden'),null,{timeout:5000});
   await page.locator('[data-city-pick="seoul"]').click();
   await page.waitForFunction(()=>document.querySelector('#city-select')?.value==='seoul',null,{timeout:5000});
@@ -364,7 +364,7 @@ try {
   report.cityBrowser=cityPreview;
   if(cityPreview.selected!=='seoul'||!cityPreview.name.includes('SEOUL')||cityPreview.cards!==12||cityPreview.width<100||cityPreview.height<50)throw new Error('La sélection visuelle des villes ne fonctionne pas : '+JSON.stringify(cityPreview));
   report.journeys.push({name:'Free Roam · sélection des villes avec aperçu skyline',status:'passed',observed:cityPreview.name+' · '+cityPreview.cards+' destinations · aperçu '+Math.round(cityPreview.width)+'×'+Math.round(cityPreview.height)+'.'});
-  await page.locator('[data-mode-pick="freestyle"]').click();
+  await page.locator('#menu-session-panel .game-mode-grid [data-mode-pick="freestyle"]').click();
   await page.waitForFunction(()=>document.querySelector('#city-browser')?.classList.contains('hidden'),null,{timeout:5000});
 
   await page.locator('#main-menu .menu-nav-btn[data-menu-tab="tuning"]').click();

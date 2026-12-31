@@ -580,3 +580,22 @@ test('le rapport de voiture conserve les dimensions et ratios exacts d’un GLB 
   assert.ok(car.includes('normalisées'));
   assert.ok(car.includes('this.lastImportFailure||'));
 });
+
+
+test('Tuning affiche les vraies statistiques du châssis et l’état du kit de performance', async () => {
+  const html=await read('index.html');
+  const game=await read('src/core/Game.js');
+  const css=await read('src/ui/night-for-drift.css');
+  for(const token of ['id="tuning-car-name"','id="tuning-car-power"','id="tuning-car-torque"','id="tuning-car-mass"','id="tuning-car-tier-state"'])assert.ok(html.includes(token),token);
+  for(const token of ['renderTuningSummary()','PERFORMANCE_TIERS[this.performanceTier]','tuning-power-fill','tuning-aero-label'])assert.ok(game.includes(token),token);
+  for(const token of ['.tuning-vehicle-card','.tuning-power-stat','.tuning-setup-grid'])assert.ok(css.includes(token),token);
+});
+
+test('Paint affiche la couleur réellement appliquée et Career liste les véhicules possédés', async () => {
+  const html=await read('index.html');
+  const game=await read('src/core/Game.js');
+  const css=await read('src/ui/night-for-drift.css');
+  for(const token of ['id="paint-live-chip"','id="paint-live-name"','id="paint-live-hex"','id="career-owned-cars"','id="career-owned-count"'])assert.ok(html.includes(token),token);
+  for(const token of ['renderPaintSummary()','renderOwnedCarSummary()','paint.toUpperCase()'])assert.ok(game.includes(token),token);
+  for(const token of ['.paint-live-preview','.career-owned-cars','.career-owned-car.is-current'])assert.ok(css.includes(token),token);
+});

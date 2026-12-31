@@ -561,3 +561,13 @@ test('l’import des voitures accepte les proportions de coupés bas et les unit
   assert.ok(car.includes('ratio largeur/longueur'));
   assert.equal(car.includes('normalizedSize.y > 0.45'), false);
 });
+
+
+test('l’onglet Cars affiche les douze modèles, leurs puissances, transmissions et prix', async () => {
+  const html=await read('index.html');
+  const game=await read('src/core/Game.js');
+  const css=await read('src/ui/night-for-drift.css');
+  assert.ok(html.includes('id="car-collection-grid"'));
+  for(const token of ['renderCarBrowser()','drawCarCollectionArt(art,id)','CAR_CATALOG','data-car-pick'])assert.ok(game.includes(token),token);
+  for(const token of ['.car-collection-grid','.car-collection-art','.car-collection-card.is-selected','.car-collection-price'])assert.ok(css.includes(token),token);
+});

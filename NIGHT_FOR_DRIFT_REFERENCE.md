@@ -40,7 +40,7 @@ https://app-408791.games.s3.yandex.net/408791/pvk800y1n6u9o39n9h44y4gjfobfdlb5/i
 | HUD, menus et caméra | Aucun inventaire fiable de captures d'écran n'a pu être confirmé | Inconnu |
 | Physique exacte | Pas de valeurs de pneus, masse, moteur, angles, différentiel ni coefficients vérifiés | Inconnu |
 
-La fiche Yandex expose une URL de lecteur de jeu et un logo. L'extraction HTML publique de l'instance ne donne pas les scènes rendues, les écrans de jeu ou les ressources internes. Les recherches d'images et de vidéos ont surtout renvoyé des homonymes et des pages de distribution. Aucune vidéo consultée n'a été validée comme capture de gameplay de la build Two Cups Games 408791. **Ne pas présenter une image illustrative, une vidéo de l'application CrGame ou un autre jeu de drift comme une capture de cette cible.**
+La fiche Yandex expose une URL de lecteur de jeu et un logo. Une fiche miroir FreeJoy porte explicitement la métadonnée `game-id=408791` et expose une série d'images hébergées par Playhop ainsi que des rubriques « Video » et « Screenshots ». La page est donc un meilleur point d'entrée de galerie que les résultats d'images génériques ; toutefois l'extraction actuelle ne fournit ni légende descriptive ni vidéo embarquée, et les images n'ont pas pu être inspectées visuellement ici. Traiter ces liens comme **médias associés à la fiche 408791, à vérifier manuellement avant toute analyse pixel-par-pixel**, pas comme une preuve du contenu exact de chaque image. Aucune vidéo consultée n'a été validée comme capture de gameplay de la build Two Cups Games 408791. **Ne pas présenter une vidéo de l'application CrGame ou un autre jeu de drift comme une capture de cette cible.**
 
 ## 3. Références externes à consulter
 
@@ -157,3 +157,19 @@ La branche `night-for-drift-rebuild` possède déjà un moteur Three.js, une phy
 Le dernier workflow connu comportait **un test unitaire en échec sur 202** parce qu'une assertion réclamait encore `playwright install --with-deps chromium`, alors que le workflow avait été simplifié vers `playwright install chromium`. La correction de cette assertion est suivie dans le commit suivant. Ne considérer le smoke test Chromium comme réussi qu'après une exécution verte réelle.
 
 La branche de refonte et sa pull request restent séparées de `main`. La publication de la branche de travail est désactivée dans le workflow.
+
+
+### Galerie de médias associée à l'identifiant 408791 (inspection à confirmer)
+
+La page https://freejoy.games/en/games/night-for-drift-408791.html expose `game-id=408791` dans ses métadonnées et une section « Screenshots ». L'extraction a relevé ces fichiers de la galerie Playhop. Leurs contenus visuels n'ont pas été décodés dans la présente inspection ; les liens sont conservés comme pistes et ne doivent pas être recadrés ou intégrés dans le jeu sans vérifier droits et provenance :
+
+- Couverture : https://static.playhop.com/images/8852d_1881371_61987/825fecf06/2a000001956b04e6_fc87866/35511df724f1db712549_c7c182/cover1
+- Image de galerie A : https://static.playhop.com/images/ef1d1_1881957_a3507/70cb2b8ee/2a00000194d744e3_6293058/468578e3d00370cf7178_63dc0f/orig
+- Image de galerie B : https://static.playhop.com/images/01c1c_1892995_f74d9/722638a32/2a00000194d744fa_79177d7/03011e86eb0252eb6d52_03386b/orig
+- Image de galerie C : https://static.playhop.com/images/102bf_1881957_61bf6/28bab6bf1/2a00000194d74523_43794db/d1f45bc44d01d0585dd8_32ed8d/orig
+- Image de galerie D : https://static.playhop.com/images/101bf_1881957_843fb/94ccea216/2a00000194d74483_1c77d30/d05601359fffe6665df5_c99307/orig
+- Image de galerie E : https://static.playhop.com/images/8268e_1881957_c1b1f/2fd01beeb/2a00000194d744a1_73948f5/3ece6f66eefdbf928a25_866f2d/orig
+- Image de galerie F : https://static.playhop.com/images/53411_1881364_25145/56cb8111d/2a00000194d744b7_a26e204/b5229afe83688e08085e_79a1cc/orig
+
+La page FreeJoy contient un titre « Video », mais l'extraction ne retourne pas de lien vidéo ni d'iframe pour cette rubrique. Le lien du lecteur Yandex direct reste la référence la plus fiable pour vérifier une scène en direct :
+https://app-408791.games.s3.yandex.net/408791/pvk800y1n6u9o39n9h44y4gjfobfdlb5/index.html?info=true&sdk=%2Fsdk%2F_%2Fv2.46a7a699416ad6db4c92.js#origin=https%3A%2F%2Fyandex.ru&app-id=408791&device-type=desktop

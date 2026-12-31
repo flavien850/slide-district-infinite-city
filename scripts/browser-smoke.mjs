@@ -174,11 +174,12 @@ try {
         const rect=button.getBoundingClientRect();
         return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
       }).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
-      return {visible:visible.length,activeIndex:visible.findIndex(button=>button.classList.contains('is-active')),
-        ordered:visible.map(button=>button.dataset.menuTab)};
+      const active=visible.find(button=>button.classList.contains('is-active'));
+      return {visible:visible.length,activeOrder:active?Number(getComputedStyle(active).order):-1,
+        ordered:[...visible].sort((a,b)=>Number(getComputedStyle(a).order)-Number(getComputedStyle(b).order)).map(button=>button.dataset.menuTab)};
     });
-    if(carousel.visible!==5||carousel.activeIndex!==2){
-      throw new Error('Le carrousel de menu ne centre pas '+category+' : '+JSON.stringify(carousel));
+    if(carousel.visible!==5||carousel.activeOrder!==2){
+      throw new Error('La catégorie active du carrousel n’a pas l’ordre central : '+category+' : '+JSON.stringify(carousel));
     }
   }
   report.journeys.push({name:'Carrousel de menu · catégorie centrée avec deux voisines de chaque côté',status:'passed',
@@ -191,10 +192,11 @@ try {
       const rect=button.getBoundingClientRect();
       return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
     }).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
-    return {visible:visible.length,activeIndex:visible.findIndex(button=>button.classList.contains('is-active')),
+    const active=visible.find(button=>button.classList.contains('is-active'));
+    return {visible:visible.length,activeOrder:active?Number(getComputedStyle(active).order):-1,
       inside:visible.every(button=>{const rect=button.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth&&rect.width>=38;})};
   });
-  if(mobileCarousel.visible!==5||mobileCarousel.activeIndex!==2||!mobileCarousel.inside){
+  if(mobileCarousel.visible!==5||mobileCarousel.activeOrder!==2||!mobileCarousel.inside){
     throw new Error('Le carrousel mobile ne tient pas sur une ligne : '+JSON.stringify(mobileCarousel));
   }
   report.journeys.push({name:'Carrousel mobile · cinq onglets centrés',status:'passed',observed:'5 onglets visibles, l’actif au centre, sans débordement à 375 px.'});

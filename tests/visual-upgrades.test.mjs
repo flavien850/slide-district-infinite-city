@@ -366,3 +366,19 @@ test('Le Mans assemble une piste PBR, un environnement rural et des infrastructu
   assert.ok(world.includes('le-mans-safety-fence-posts'));
   assert.ok(world.includes('le-mans-stacked-tyre-barriers'));
 });
+
+test('la voiture de base est prioritaire et son modèle vedette reçoit le traitement PBR haute définition', async () => {
+  const car = await read('src/vehicle/CarModel.js');
+  const profile = await read('src/career/CareerProfile.js');
+  const manifest = await read('scripts/download-assets.mjs');
+  const showroom = await read('src/ui/GarageCarPreview.js');
+  assert.ok(profile.includes("selectedCar:'sports'"));
+  assert.ok(car.includes("sports: { label: 'Coupé sportif · Spectral GT RS'"));
+  assert.ok(car.includes("Modèle vedette haute définition"));
+  assert.ok(car.includes("role === 'paint' ? ' · HD clearcoat' : ' · HD glass'"));
+  assert.ok(car.includes("material.clearcoat = Math.max(material.clearcoat ?? 0, .96)"));
+  assert.ok(car.includes("material.envMapIntensity = Math.max(material.envMapIntensity ?? 1, 1.55)"));
+  assert.ok(manifest.indexOf("id: 'sports-car'") < manifest.indexOf("id: 'engine-loop-0'"));
+  assert.ok(showroom.includes('PerspectiveCamera(36,1,.1,160)'));
+  assert.ok(showroom.includes('this.performanceMode?.66:.90'));
+});

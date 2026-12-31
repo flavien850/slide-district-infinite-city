@@ -16,3 +16,10 @@ Les huit modèles joueurs listés ci-dessous sont publiés par Tevy sous licence
 | Muscle car V8 | `models/v8-muscle-coupe.glb` | 2,16 × 1,31 × 4,90 m | 54 908 | https://tevy.dev/models/muscle-car |
 
 Les modèles détaillent notamment les ensembles de roues nommés `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR`, les pivots de direction et, selon le véhicule, les portes, le capot, le coffre et l'aileron. Les ressources trafic et mobilier utilisent également des modèles Tevy CC0. Licence : https://creativecommons.org/publicdomain/zero/1.0/
+
+
+## Géométrie du Circuit des 24 Heures du Mans
+
+La ligne centrale du circuit provient du jeu de données public [track-atlas](https://github.com/tobi/track-atlas), couche `tracks/circuit-de-la-sarthe/raw/layers/24h.geojson`. Le jeu utilise une projection locale en mètres et une simplification géométrique de 0,6 m pour construire sa spline de conduite.
+
+La géométrie dérivée d'OpenStreetMap est soumise à l'[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) et doit porter l'attribution « © OpenStreetMap contributors ». Les données de surface documentées par track-atlas s'appuient également sur l'IGN BD ORTHO 2022, sous [Licence Ouverte / Open Licence Etalab 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) — attribution « © IGN ».

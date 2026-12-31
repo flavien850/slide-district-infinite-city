@@ -419,6 +419,9 @@ try {
       input:game.readInput(),
       active:document.activeElement?.id ?? document.activeElement?.tagName ?? null,
       trace:(window.__slideDistrictQaKeyTrace ?? []).slice(-8),
+      frameHealth:{visibilityState:document.visibilityState,hasFocus:document.hasFocus(),
+        lastFrame:game.lastFrame,loopFrameCount:game.loopFrameCount??null,
+        loopRecoveryCount:game.loopRecoveryCount??null,ageMs:performance.now()-(game.lastFrame??0)},
       paused:game.paused,
       started:game.started,
     };
@@ -453,6 +456,9 @@ try {
       keys: [...game.keys],
       position: { x: game.state.x, z: game.state.z },
       lastCollision: game.state.lastCollision?.type ?? null,
+      frameHealth:{visibilityState:document.visibilityState,hasFocus:document.hasFocus(),
+        lastFrame:game.lastFrame,loopFrameCount:game.loopFrameCount??null,
+        loopRecoveryCount:game.loopRecoveryCount??null,ageMs:performance.now()-(game.lastFrame??0)},
     };
   });
   report.controls = { ...(report.controls || {}), throttle: safeJSON(afterThrottle) };

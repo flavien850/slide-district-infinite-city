@@ -50,6 +50,7 @@ const requiredChecks = [
   [traffic.includes('city-blue-sports.glb') && traffic.includes('city-modern-sedan.glb') && traffic.includes('city-navy-sedan.glb') && traffic.includes('city-blue-sedan.glb') && traffic.includes("kind:'bus'") && traffic.includes("kind:'taxi'") && traffic.includes("kind:'motorcycle'"), 'trafic CC0 et variantes bus/taxi/moto de secours'],
   [traffic.includes('mint.gg/free-3d-models/download/blue-sports-car.glb') && installer.includes('mint.gg/free-3d-models/download/blue-sports-car.glb') && installer.includes("license: 'CC0-1.0'"), 'sources CC0 trafic déclarées dans le manifeste'],
   [traffic.includes('mint.gg/free-3d-models/download/') && installer.includes('mint.gg/free-3d-models/download/') && !world.includes('mint.gg'), 'sources de véhicules synchronisées avec le manifeste vérifié'],
+  [traffic.includes('validModels.forEach((item) => disposeAssetRoot(item.scene))') && !traffic.includes('validModels.forEach(disposeAssetRoot)'), 'nettoyage des modèles de trafic sur la scène GLTF plutôt que sur l’enveloppe de métadonnées'],
   [assets.cars?.length >= 7 && assets.buildings?.length >= 1 && assets.street_props?.length >= 2, 'catalogue 3D organisé'],
   [assets.environment?.some((item) => item.id === 'asphalt030-photogrammetry' && item.license === 'CC0-1.0'), 'catalogue PBR photogrammétrique CC0'],
   [assets.street_props?.length >= 2, 'catalogue accessoires urbains'],

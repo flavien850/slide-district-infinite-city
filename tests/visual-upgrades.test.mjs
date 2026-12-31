@@ -719,5 +719,6 @@ test('le smoke test inspecte et déclenche Pause depuis le DOM sans attendre la 
   assert.ok(smoke.includes("button.click();"));
   assert.ok(smoke.includes("async function assertPauseDialogVisible(context)"));
   assert.equal(smoke.includes("page.locator('#pause-open').evaluate"), false);
-  assert.equal(/waitForFunction\\s*\\(\\s*\\(\\)\\s*=>\\s*!\\s*document\\.querySelector\\('#pause'\\)/.test(smoke), false);
+  assert.equal(smoke.includes("waitForFunction(() => !document.querySelector('#pause')"), false);
+  assert.equal(smoke.includes("waitForFunction(()=>!document.querySelector('#pause')"), false);
 });

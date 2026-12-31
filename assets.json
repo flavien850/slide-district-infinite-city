@@ -374,15 +374,30 @@
       ],
       "local_file": "/assets/models/recycling-station.glb",
       "role": "street furniture and urban detail"
+    },
+    {
+      "id": "drink-vending-machine",
+      "name": "Distributeur japonais de boissons",
+      "url": "https://cdn.3dassets.dev/assets/30080/v1/model.glb",
+      "source": "https://3dassets.dev/packs/japanese-school-and-city-street",
+      "license": "CC0-1.0",
+      "triangles": 1732,
+      "dimensions_m": [
+        1.05,
+        2.83,
+        0.824
+      ],
+      "local_file": "/assets/models/drink-vending-machine.glb",
+      "role": "mobilier urbain japonais avec façade vitrée et animation des portes"
     }
   ],
   "metadata": {
     "asset_note": "Les ressources binaires GLB/HDR/JPG sont téléchargées localement avec npm run assets:download. Le jeu garde des modèles procéduraux de secours si une ressource manque.",
     "render_budget": "Chargement par lots, secteurs LOD, instanciation des objets répétés et profils Auto/Économie/Équilibré/Élevé/Ultra. Les modèles détaillés sont instanciés seulement sur une sélection de secteurs.",
-    "traffic_note": "Le trafic utilise des modèles CC0 séparés (voitures, bus, taxi, fourgon et moto). Les matériaux et géométries partagés limitent la duplication mémoire.",
+    "traffic_note": "Le trafic utilise des modèles CC0 séparés (berlines, coupés, SUV, taxi et fourgon). Les GLB sont chargés localement pour éviter les refus CORS et les géométries partagées limitent la duplication mémoire.",
     "pbr_note": "Cartes PBR procédurales de secours, puis chargement optionnel local de six séries CC0 photogrammétriques 1K : Asphalt030, Asphalt033, Concrete047A, Bricks105, Ground107 et AsphaltDamage001. Elles remplacent progressivement les matériaux sans bloquer la scène.",
     "license_note": "Les sources nouvellement ajoutées ont été vérifiées sur les pages fournisseurs. La liste reviewed_not_integrated n'est pas considérée comme ressource libre tant que sa licence n'a pas été confirmée.",
-    "urban_landmarks": "Tokyo peut afficher ponctuellement deux scènes CC0 réalistes et modulaires : Japanese School and City Street (56k tris / 2.2 MB) et Izakaya Alley and Ramen Shop (71k tris / 1.6 MB). Elles sont chargées à la demande et désactivées en qualité Économie. De nouveaux accessoires CC0 ajoutent des bancs, un abribus vitré, une station de recyclage et un autobus à impériale."
+    "urban_landmarks": "Tokyo affiche des scènes CC0 détaillées et modulaires : Japanese School and City Street (56k tris / 2.2 MB) et Izakaya Alley and Ramen Shop (71k tris / 1.6 MB), complétées par des arbres sakura détaillés, des distributeurs japonais, des lampadaires et des véhicules stationnés. Les scènes sont fusionnées par matériau pour réduire les appels de rendu."
   },
   "parked_vehicles": [
     {
@@ -575,6 +590,23 @@
         "/assets/pbr/asphalt-damage/AsphaltDamage001_1K_Roughness.jpg"
       ],
       "role": "patchs d'asphalte cassé, fissuré et réparé"
+    }
+  ],
+  "vegetation": [
+    {
+      "id": "japanese-cherry-tree",
+      "name": "Sakura japonais détaillé",
+      "url": "https://cdn.3dassets.dev/assets/30082/v1/model.glb",
+      "source": "https://3dassets.dev/assets/city-park-and-playground-cherry-tree",
+      "license": "CC0-1.0",
+      "triangles": 2294,
+      "dimensions_m": [
+        4.091,
+        4.56,
+        4.088
+      ],
+      "local_file": "/assets/models/cherry-tree.glb",
+      "role": "arbres de rue et plantations du quartier de Shinjuku"
     }
   ]
 }

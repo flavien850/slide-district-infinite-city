@@ -32,8 +32,8 @@ function disposeGLTFScene(root) {
 }
 
 export class PedestrianSystem {
-  constructor(scene, max = 16) {
-    this.scene=scene;this.max=max;this.people=[];this.loader=new GLTFLoader();this.models=[];this.highDetailModels=[];this.loaded=false;this.disposed=false;this.lodClock=0;
+  constructor(scene, max = 16, { groundY = 0 } = {}) {
+    this.scene=scene;this.max=max;this.groundY=Number.isFinite(groundY)?groundY:0;this.people=[];this.loader=new GLTFLoader();this.models=[];this.highDetailModels=[];this.loaded=false;this.disposed=false;this.lodClock=0;
     for(let i=0;i<max;i++)this.people.push({x:0,z:0,axis:i%2?'x':'z',dir:i%3===0?-1:1,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,side:(i%4<2?-1:1)*(15.8+Math.random()*1.8),model:null,mixer:null,actions:{},idleClock:Math.random()*14});
     this.createFallback();this.loadModels();
   }
@@ -151,7 +151,7 @@ export class PedestrianSystem {
       else{p.z+=p.dir*p.speed*dt;if(Math.abs(p.z-pz)>80)p.dir*=-1;p.x=Math.round(px/120)*120+p.side;}
       const yaw=p.axis==='x'?(p.dir>0?Math.PI/2:-Math.PI/2):(p.dir>0?0:Math.PI);
       if(p.root){
-        p.root.position.set(p.x,0,p.z);p.root.rotation.y=yaw;
+        p.root.position.set(p.x,this.groundY,p.z);p.root.rotation.y=yaw;
         p.mixer?.update(dt);
         p.idleClock-=dt;
         if(p.idleClock<0&&p.actions.idle&&p.actions.walk){
@@ -163,12 +163,12 @@ export class PedestrianSystem {
       } else {
         p.phase+=dt*p.speed*6;const swing=Math.sin(p.phase)*.42;
         const set=(mesh,pos,rot,scale)=>{this.dummy.position.set(...pos);this.dummy.rotation.set(...rot);this.dummy.scale.set(...scale);this.dummy.updateMatrix();mesh.setMatrixAt(i,this.dummy.matrix);};
-        set(this.torso,[p.x,.98+Math.abs(Math.sin(p.phase*2))*.025,p.z],[0,yaw,0],[1,1,1]);
-        set(this.head,[p.x,1.69+Math.abs(Math.sin(p.phase*2))*.025,p.z],[0,yaw,0],[1,1,1]);
-        set(this.legL,[p.x+Math.cos(yaw)*-.13,.45,p.z+Math.sin(yaw)*-.13],[swing,yaw,.03],[1,1,1]);
-        set(this.legR,[p.x+Math.cos(yaw)*.13,.45,p.z+Math.sin(yaw)*.13],[-swing,yaw,-.03],[1,1,1]);
-        set(this.armL,[p.x+Math.cos(yaw)*-.27,1.02,p.z+Math.sin(yaw)*-.27],[-swing*.65,yaw,-.08],[1,1,1]);
-        set(this.armR,[p.x+Math.cos(yaw)*.27,1.02,p.z+Math.sin(yaw)*.27],[swing*.65,yaw,.08],[1,1,1]);
+        set(this.torso,[p.x,this.groundY+.98+Math.abs(Math.sin(p.phase*2))*.025,p.z],[0,yaw,0],[1,1,1]);
+        set(this.head,[p.x,this.groundY+1.69+Math.abs(Math.sin(p.phase*2))*.025,p.z],[0,yaw,0],[1,1,1]);
+        set(this.legL,[p.x+Math.cos(yaw)*-.13,this.groundY+.45,p.z+Math.sin(yaw)*-.13],[swing,yaw,.03],[1,1,1]);
+        set(this.legR,[p.x+Math.cos(yaw)*.13,this.groundY+.45,p.z+Math.sin(yaw)*.13],[-swing,yaw,-.03],[1,1,1]);
+        set(this.armL,[p.x+Math.cos(yaw)*-.27,this.groundY+1.02,p.z+Math.sin(yaw)*-.27],[-swing*.65,yaw,-.08],[1,1,1]);
+        set(this.armR,[p.x+Math.cos(yaw)*.27,this.groundY+1.02,p.z+Math.sin(yaw)*.27],[swing*.65,yaw,.08],[1,1,1]);
       }
     });
     if(!this.loaded)[this.torso,this.head,this.legL,this.legR,this.armL,this.armR].forEach(m=>m.instanceMatrix.needsUpdate=true);

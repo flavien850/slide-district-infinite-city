@@ -96,3 +96,14 @@ Le serveur local de production utilise `http://127.0.0.1:4173`.
 ## Séparation des branches
 
 La refonte reste sur `night-for-drift-rebuild` et dans la pull request brouillon #1. Le workflow saute la publication pour cette branche. `main` et le site public n'ont pas été remplacés.
+
+
+## Passe réalisme Shinjuku — branche `shinjuku-realism-overhaul`
+
+- Ajout d'une population de 14 à 22 piétons animés dans la scène Shinjuku réelle, avec leur origine verticale alignée sur l'altitude de la chaussée PLATEAU.
+- Ajout de 7 véhicules IA maximum qui circulent dans les deux sens le long de l'axe de la route locale, avec vitesse relative du joueur et collisions actives.
+- Remplacement des liens de voitures Mint.gg bloqués par des modèles CC0 3DAssets.dev servis par CDN et téléchargés localement.
+- Ajout d'un chargeur de vie urbaine : sakuras instanciés, distributeurs, lampadaires, bancs, abribus, recyclage, voitures garées et scènes japonaises Izakaya / école.
+- Les grands GLB statiques sont fusionnés par matériau ; les objets répétés passent par `InstancedMesh`.
+- Marquages de chaussée, passage piéton, grilles d'évacuation et plaques d'égout ajoutés autour du départ.
+- Validation visuelle et Chromium à lancer sur le commit de cette branche. Les chiffres de performance et la fidélité visuelle restent à mesurer après chargement des nouveaux modèles ; aucun résultat n'est présumé avant le workflow.

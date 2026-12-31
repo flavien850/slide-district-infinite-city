@@ -82,3 +82,14 @@ La surface photogrammétrique annonce une couverture d'environ 2,2 × 2,2 m. Le 
 - **Station de recyclage** — [Neon Dispatch: Street recycling station](https://3dassets.dev/assets/neon-dispatch-street-recycling-station), licence CC0 : `public/assets/models/recycling-station.glb`.
 
 Ces accessoires sont chargés en arrière-plan et remplacent des objets procéduraux aux dimensions proches. Les versions simples restent visibles si le téléchargement échoue.
+
+
+## Modèles japonais haute définition et vie de rue
+
+Le quartier Shinjuku utilise maintenant des GLB CC0 chargés depuis le manifeste local :
+- **Izakaya Alley and Ramen Shop** et **Japanese School and City Street** pour donner de vraies silhouettes commerciales et des détails de façade au district.
+- **Sakura japonais** (2 294 triangles), distributeurs japonais, lampadaires LED, bancs, abribus, recyclage et berlines stationnées.
+- Les scènes statiques sont regroupées par matériau et les répétitions (arbres, lampes, mobilier, voitures garées) sont instanciées afin de contenir les appels de rendu.
+- Les véhicules de circulation et du garage utilisent les modèles 3DAssets.dev CC0 en CDN CORS-compatible, puis leurs copies locales dans `public/assets/models`. Les URLs Mint.gg qui échouaient en CORS ont été retirées.
+
+Les pages des ressources 3DAssets.dev indiquent une licence CC0 1.0 ; les assets téléchargés restent référencés dans `assets.json` et dans le manifeste du téléchargeur.

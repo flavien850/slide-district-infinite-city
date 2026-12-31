@@ -13,10 +13,13 @@ const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x1d3443, metalness: .5
 const ROAD_GRID = 120;
 let trafficSystemSequence = 0;
 const MODEL_URLS = [
-  { kind: 'car', length: 4.35, local: `${import.meta.env.BASE_URL}assets/models/city-blue-sports.glb`, remote: 'https://mint.gg/free-3d-models/download/blue-sports-car.glb' },
-  { kind: 'car', length: 4.45, local: `${import.meta.env.BASE_URL}assets/models/city-modern-sedan.glb`, remote: 'https://mint.gg/free-3d-models/download/realistic-modern-car.glb' },
-  { kind: 'car', length: 4.5, local: `${import.meta.env.BASE_URL}assets/models/city-navy-sedan.glb`, remote: 'https://mint.gg/free-3d-models/download/navy-blue-sedan-car.glb' },
-  { kind: 'car', length: 4.45, local: `${import.meta.env.BASE_URL}assets/models/city-blue-sedan.glb`, remote: 'https://mint.gg/free-3d-models/download/blue-sedan-car.glb' },
+  { kind: 'car', length: 4.62, local: import.meta.env.BASE_URL + 'assets/models/premium-sedan.glb', remote: 'https://cdn.3dassets.dev/assets/32492/v1/model.glb' },
+  { kind: 'car', length: 4.48, local: import.meta.env.BASE_URL + 'assets/models/sport-sedan.glb', remote: 'https://cdn.3dassets.dev/assets/32514/v1/model.glb' },
+  { kind: 'car', length: 4.42, local: import.meta.env.BASE_URL + 'assets/models/gt-coupe.glb', remote: 'https://cdn.3dassets.dev/assets/32488/v1/model.glb' },
+  { kind: 'car', length: 4.38, local: import.meta.env.BASE_URL + 'assets/models/coupe-suv.glb', remote: 'https://cdn.3dassets.dev/assets/32518/v1/model.glb' },
+  { kind: 'taxi', length: 4.82, local: import.meta.env.BASE_URL + 'assets/models/yellow-taxi-cab.glb', remote: 'https://cdn.3dassets.dev/assets/32522/v1/model.glb' },
+  { kind: 'van', length: 5.35, local: import.meta.env.BASE_URL + 'assets/models/electric-delivery-van.glb', remote: 'https://cdn.3dassets.dev/assets/32525/v1/model.glb' },
+  { kind: 'bus', length: 7.65, local: import.meta.env.BASE_URL + 'assets/models/city-transit-bus.glb', remote: 'https://cdn.3dassets.dev/assets/20030/v1/model.glb' },
 ];
 
 function disposeAssetRoot(root) {
@@ -41,20 +44,21 @@ function disposeAssetRoot(root) {
 }
 
 export class TrafficSystem {
-  constructor(scene, quality, diagnostics = loadDiagnostics) {
+  constructor(scene, quality, diagnostics = loadDiagnostics, { corridor = null } = {}) {
     this.scene = scene;
     this.diagnostics = diagnostics;
     this.max = quality.traffic;
     this.qualityName = quality.name;
     this.cars = [];
     this.disposed = false;
+    this.corridor = corridor && Number.isFinite(corridor.yaw)
+      ? { x: corridor.x ?? 0, y: corridor.y ?? 0, z: corridor.z ?? 0, yaw: corridor.yaw }
+      : null;
     this.spawnSeed = ((Date.now() >>> 0) ^ Math.imul(++trafficSystemSequence, 0x9e3779b9)) >>> 0;
     this.loader = new GLTFLoader();
-    // Traffic uses its own templates: never borrow the player's model, which may
-    // be replaced in the garage while traffic objects are still alive.
     this.templates = [];
     this.ownedTemplates = [];
-    this.spawn(0, 0);
+    this.spawn(this.corridor?.x ?? 0, this.corridor?.z ?? 0);
     this.loadTrafficModels();
   }
 
@@ -218,12 +222,23 @@ export class TrafficSystem {
         rear.position.set(side * fallback.halfWidth * .78, fallback.lightY, -fallback.halfLength * .91); root.add(rear);
         ownGeometries.push(frontGeo, rearGeo);
       }
-      const axis = rand() > .5 ? 'x' : 'z';
-      const dir = rand() > .5 ? 1 : -1;
-      const lane = (rand() > .5 ? 1 : -1) * (3.4 + rand() * 3.8);
-      const offset = (rand() - .5) * 188;
-      root.position.set(axis === 'x' ? px + offset : px + lane, 0, axis === 'z' ? pz + offset : pz + lane);
-      root.rotation.y = axis === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (dir > 0 ? 0 : Math.PI);
+      const dir = this.corridor ? (i % 2 === 0 ? 1 : -1) : (rand() > .5 ? 1 : -1);
+      const lane = this.corridor
+        ? (dir > 0 ? -1 : 1) * (3.05 + rand() * .45)
+        : (rand() > .5 ? 1 : -1) * (3.4 + rand() * 3.8);
+      const offset = (rand() - .5) * 250;
+      const axis = this.corridor
+        ? (Math.abs(Math.sin(this.corridor.yaw)) >= Math.abs(Math.cos(this.corridor.yaw)) ? 'x' : 'z')
+        : (rand() > .5 ? 'x' : 'z');
+      if (this.corridor) {
+        const forwardX = Math.sin(this.corridor.yaw), forwardZ = Math.cos(this.corridor.yaw);
+        const rightX = Math.cos(this.corridor.yaw), rightZ = -Math.sin(this.corridor.yaw);
+        root.position.set(px + forwardX * offset + rightX * lane, this.corridor.y, pz + forwardZ * offset + rightZ * lane);
+        root.rotation.y = this.corridor.yaw + (dir > 0 ? 0 : Math.PI);
+      } else {
+        root.position.set(axis === 'x' ? px + offset : px + lane, 0, axis === 'z' ? pz + offset : pz + lane);
+        root.rotation.y = axis === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (dir > 0 ? 0 : Math.PI);
+      }
       this.scene.add(root);
       const speed = 8.5 + rand() * 13.5;
       const vx = axis === 'x' ? dir * speed : 0;
@@ -233,6 +248,7 @@ export class TrafficSystem {
         kind: fallback.kind, axis, dir, lane, speed, vx, vz,
         halfLength: fallback.halfLength, halfWidth: fallback.halfWidth, mass: fallback.mass,
         collisionCooldown: 0, turnTimer: 4 + rand() * 12, turnRandom: rand,
+        corridorDistance: offset, corridorDirection: dir,
         ownMaterials, ownGeometries,
       };
       this.cars.push(car);
@@ -240,7 +256,25 @@ export class TrafficSystem {
     }
   }
 
-  update(dt, px, pz) {
+  update(dt, px, pz, playerState = null) {
+    if (this.corridor) {
+      const yaw = this.corridor.yaw;
+      const forwardX = Math.sin(yaw), forwardZ = Math.cos(yaw);
+      const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
+      const playerSpeed = playerState ? (playerState.vx ?? 0) * forwardX + (playerState.vz ?? 0) * forwardZ : 0;
+      this.cars.forEach((car) => {
+        car.collisionCooldown = Math.max(0, (car.collisionCooldown || 0) - dt);
+        car.corridorDistance += (car.corridorDirection * car.speed - playerSpeed) * dt;
+        if (car.corridorDistance > 158) car.corridorDistance = -158;
+        if (car.corridorDistance < -158) car.corridorDistance = 158;
+        car.root.position.set(px + forwardX * car.corridorDistance + rightX * car.lane, this.corridor.y, pz + forwardZ * car.corridorDistance + rightZ * car.lane);
+        car.root.rotation.y = yaw + (car.corridorDirection > 0 ? 0 : Math.PI);
+        car.vx = forwardX * car.corridorDirection * car.speed;
+        car.vz = forwardZ * car.corridorDirection * car.speed;
+        car.wheels.forEach((wheel) => { wheel.rotation.x -= car.speed * dt / .34; });
+      });
+      return;
+    }
     this.cars.forEach((car) => {
       car.collisionCooldown = Math.max(0, (car.collisionCooldown || 0) - dt);
       car.turnTimer -= dt;

@@ -4,6 +4,8 @@ import { TilesRenderer } from '3d-tiles-renderer/three';
 import { GLTFExtensionsPlugin, ReorientationPlugin } from '3d-tiles-renderer/three/plugins';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
 import { createPBRTextures } from './PBRTextures.js';
+import { PedestrianSystem } from './PedestrianSystem.js';
+import { ShinjukuStreetAssets } from './ShinjukuStreetAssets.js';
 
 // Shinjuku-ku, Tokyo: national 3D city model (Project PLATEAU (MLIT), Shinjuku-ku 2025. Attribution: Project PLATEAU / Ministry of Land, Infrastructure, Transport and Tourism (MLIT).
 // Coordinates are converted to a local, Y-up frame around Nishi-Shinjuku.
@@ -65,6 +67,9 @@ export class ShinjukuWorld {
     this.realDataReadyAt = 0;
     this.proceduralVegetationGroup = null;
     this.proceduralFurnitureGroup = null;
+    this.pedestrians = null;
+    this.streetAssets = null;
+    this.streetLifeStarted = false;
     this.dracoLoader = new DRACOLoader();
     this.dracoLoader.setDecoderPath(import.meta.env.BASE_URL + 'draco/gltf/');
     this.dracoLoader.preload();
@@ -1202,14 +1207,38 @@ export class ShinjukuWorld {
   updateSupplementalStreetLife() {
     if(!this.realDataReady||this.disposed||performance.now()-this.realDataReadyAt<1800)return;
     // A few streamed tiles do not cover the whole visible district. Keep the local street dressing until the official layers have useful coverage.
-    if(this.loadedModels.vegetation>=10){this.disposeSupplementalGroup(this.proceduralVegetationGroup);this.proceduralVegetationGroup=null;}
+    if(this.streetAssets?.hasVegetation || this.loadedModels.vegetation>=10){this.disposeSupplementalGroup(this.proceduralVegetationGroup);this.proceduralVegetationGroup=null;}
     else if(!this.proceduralVegetationGroup)this.createProceduralVegetation();
-    if(this.loadedModels.streetFurniture>=8){this.disposeSupplementalGroup(this.proceduralFurnitureGroup);this.proceduralFurnitureGroup=null;}
+    if(this.streetAssets?.hasStreetFurniture || this.loadedModels.streetFurniture>=8){this.disposeSupplementalGroup(this.proceduralFurnitureGroup);this.proceduralFurnitureGroup=null;}
     else if(!this.proceduralFurnitureGroup)this.createProceduralStreetFurniture();
+  }
+
+  startStreetLife() {
+    if (this.disposed || this.streetLifeStarted) return false;
+    this.streetLifeStarted = true;
+    const anchor = this.spawnPoint ?? { x: 0, y: 0, z: 0, yaw: 0 };
+    const crowdSize = Math.min(22, Math.max(14, this.quality?.pedestrians ?? 16));
+    this.pedestrians = new PedestrianSystem(this.scene, crowdSize, { groundY: anchor.y ?? 0 });
+    this.streetAssets = new ShinjukuStreetAssets(this.scene, anchor, {
+      onReady: ({ vegetation, streetFurniture }) => {
+        if (this.disposed) return;
+        if (vegetation && this.proceduralVegetationGroup) {
+          this.disposeSupplementalGroup(this.proceduralVegetationGroup);
+          this.proceduralVegetationGroup = null;
+        }
+        if (streetFurniture && this.proceduralFurnitureGroup) {
+          this.disposeSupplementalGroup(this.proceduralFurnitureGroup);
+          this.proceduralFurnitureGroup = null;
+        }
+      },
+    });
+    this.diagnostics.done('shinjuku-street-life', 'Vie urbaine · Shinjuku', crowdSize + ' habitants 3D animés et accessoires de rue haute définition en chargement.');
+    return true;
   }
 
   update(dt = 0, _state, _time, _weather) {
     const delta = Math.min(0.25, Math.max(0, Number(dt) || 0));
+    if (_state && this.pedestrians) this.pedestrians.update(delta, _state.x, _state.z);
     // Tile selection and texture streaming are expensive and do not need to run
     // at the simulation's full frame rate. Keep physics/rendering smooth while
     // the city streamer refreshes at ~8 Hz.
@@ -1385,6 +1414,8 @@ export class ShinjukuWorld {
     this.disposeSupplementalGroup(this.proceduralVegetationGroup);
     this.disposeSupplementalGroup(this.proceduralFurnitureGroup);
     this.proceduralVegetationGroup=null;this.proceduralFurnitureGroup=null;
+    this.pedestrians?.dispose();this.pedestrians=null;
+    this.streetAssets?.dispose();this.streetAssets=null;
     for (const layer of this.layers.values()) {
       this.scene.remove(layer.tiles.group);
       layer.tiles.dispose();

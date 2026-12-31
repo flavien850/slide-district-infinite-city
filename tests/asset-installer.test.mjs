@@ -70,10 +70,12 @@ test('un ZIP ne contenant pas toutes les cartes requises est refusé avec les no
 
 test('le manifeste utilise des sources contrôlées et comprend les ressources PBR photogrammétriques', () => {
   assert.equal(MANIFEST.some((asset) => asset.type === 'ambientcg-zip' && asset.id === 'asphalt030-photogrammetry'), true);
-  const mintTraffic=MANIFEST.filter((asset)=>asset.category==='traffic-vehicles'&&asset.url.includes('mint.gg'));
-  assert.ok(mintTraffic.length>=4);
-  assert.ok(mintTraffic.every((asset)=>asset.license==='CC0-1.0'));
-  for (const id of ['city-bus', 'licensed-taxi', 'delivery-van', 'road-motorcycle', 'japanese-bookshop', 'japanese-external-staircase', 'realistic-street-lamp', 'city-blue-sports', 'city-navy-sedan']) {
+  const blockedCarSources=MANIFEST.filter((asset)=>['cars','traffic-vehicles'].includes(asset.category)&&asset.url.includes('mint.gg'));
+  assert.equal(blockedCarSources.length,0,'les voitures doivent venir de sources CDN CORS accessibles');
+  const carAssets=MANIFEST.filter((asset)=>['cars','traffic-vehicles'].includes(asset.category)&&asset.url.includes('3dassets.dev'));
+  assert.ok(carAssets.length>=12);
+  assert.ok(carAssets.every((asset)=>asset.license==='CC0-1.0'));
+  for (const id of ['city-bus', 'licensed-taxi', 'delivery-van', 'road-motorcycle', 'japanese-bookshop', 'japanese-external-staircase', 'realistic-street-lamp', 'city-blue-sports', 'city-navy-sedan', 'japanese-cherry-tree', 'drink-vending-machine']) {
     assert.equal(MANIFEST.some((asset) => asset.id === id), true, `${id} absent du manifeste`);
   }
 });

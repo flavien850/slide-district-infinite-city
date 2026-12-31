@@ -536,6 +536,11 @@ export class Game {
       }
       this.city = 'tokyo';
       this.track = 'shinjuku-real';
+      this.world.startStreetLife?.();
+      this.traffic = new TrafficSystem(this.renderer.scene, {
+        ...this.renderer.profile,
+        traffic: Math.min(this.renderer.profile.traffic ?? 7, 7),
+      }, this.diagnostics, { corridor: this.world.spawnPoint });
       return this.world;
     }
 
@@ -1238,7 +1243,7 @@ export class Game {
       if(live){
         this.updateCamera(dt);
         if(this.world?.update)this.world.update(dt,this.state,this.time,this.weather);else this.world?.updateTiles?.();
-        this.traffic?.update(dt,this.state.x,this.state.z);
+        this.traffic?.update(dt,this.state.x,this.state.z,this.state);
       }
     }
     const angle=Math.abs(this.state?.slipAngle||0);

@@ -455,12 +455,15 @@ test('un GLB chargé mais invalide ne doit pas faire rejeter la promesse de la v
 });
 
 
-test('la mesure du showroom compare les dimensions avec le viewport renvoyé par Chromium', async () => {
+test('la mesure du nouvel accueil contrôle la voiture 3D et les dimensions de la mosaïque dans Chromium', async () => {
   const browser = await read('scripts/browser-smoke.mjs');
-  assert.ok(browser.includes('fullScreenShowroom.canvasWidth<fullScreenShowroom.viewportWidth*.94'));
-  assert.ok(browser.includes('fullScreenShowroom.canvasHeight<fullScreenShowroom.viewportHeight*.86'));
-  assert.ok(browser.includes('fullScreenShowroom.navTop<fullScreenShowroom.viewportHeight*.76'));
-  assert.equal(browser.includes('fullScreenShowroom.canvasWidth<innerWidth'), false);
+  assert.ok(browser.includes("slot?.contains(canvas)"));
+  assert.ok(browser.includes("rect?.width>=180 && rect?.height>=65"));
+  assert.ok(browser.includes('homeDashboard.hero.width<700'));
+  assert.ok(browser.includes('homeDashboard.carPreview.width<180'));
+  assert.ok(browser.includes('homeDashboard.carPreview.height<65'));
+  assert.ok(browser.includes('homeDashboard.featureRows.some(row=>!row||row.width<600||row.height<45)'));
+  assert.ok(browser.includes('homeDashboard.featureCards<9'));
 });
 
 
@@ -732,8 +735,9 @@ test('l’accueil NIGHT FOR DRIFT reprend la composition éditoriale de la réf�
   const browser = await read('scripts/browser-smoke.mjs');
   for (const token of [
     'id="menu-home-panel"', 'class="nfd-home-hero"', 'id="home-car-slot"',
-    'class="nfd-home-about"', 'class="nfd-home-feature-row-three"',
-    'class="nfd-home-feature-row-four"', 'class="nfd-home-bottom-row"',
+    'id="menu-car-preview-canvas"', 'id="car-select"', 'class="menu-car-card"',
+    'class="nfd-home-about"', 'nfd-home-feature-row-three',
+    'nfd-home-feature-row-four', 'nfd-home-bottom-row',
     'class="nfd-home-mobile-shortcuts"', 'data-menu-action="garage"',
     'data-menu-action="openworld"', 'data-menu-tab="career"',
     'id="home-progress-value"', 'id="home-progress-score"', 'id="home-progress-credits"',

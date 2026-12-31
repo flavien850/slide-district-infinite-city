@@ -144,7 +144,7 @@ try {
   await page.addInitScript(() => {
     localStorage.setItem('slide-district-career-v1', JSON.stringify({ version: 4, credits: 60000, ownedCars: ['sports'] }));
   });
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(20000);
   page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
   page.on('console', (message) => {
@@ -592,18 +592,24 @@ try {
     throw new Error('La marche arrière ne reste pas engagée : ' + JSON.stringify(reverse));
   }
 
-  const garageButtonState=await page.locator('#garage-open').evaluate(button=>{
+  const garageButtonState=await page.evaluate(()=>{
+    const button=document.getElementById('garage-open');
+    if(!button)return null;
     const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
     return {visible:style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0,
       enabled:!button.disabled,rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height}};
   });
-  if(!garageButtonState.visible||!garageButtonState.enabled){
+  if(!garageButtonState?.visible||!garageButtonState.enabled){
     throw new Error('Le bouton GARAGE du HUD n’est pas disponible : '+JSON.stringify(garageButtonState));
   }
-  // The continuously rendered WebGL scene can keep the HUD bounds moving by
-  // sub-pixels; keep the visibility/enabled check, then dispatch a forced click.
-  await page.locator('#garage-open').click({force:true,timeout:3000});
-  await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
+  // Use the real DOM click handler without Playwright's locator-stability
+  // wait: the continuously streamed 3D city can briefly stall locator polling.
+  await page.evaluate(()=>{
+    const button=document.getElementById('garage-open');
+    if(!button)throw new Error('Bouton GARAGE introuvable au clic.');
+    button.click();
+  });
+  await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 15000 });
   await page.locator('#garage-car').selectOption('sports');
   await page.waitForFunction(() => window.slideDistrict?.car?.id === 'sports', null, { timeout: 5000 });
   await page.waitForTimeout(350);

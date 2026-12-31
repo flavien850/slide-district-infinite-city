@@ -14,7 +14,7 @@ import { clamp, damp } from '../utils/math.js';
 import { GameAudio } from '../audio/GameAudio.js';
 
 const $ = (id) => document.getElementById(id);
-const KEY = { throttle:['KeyW','KeyZ','ArrowUp'], brake:['KeyS','ArrowDown'], left:['KeyA','KeyQ','ArrowLeft'], right:['KeyD','ArrowRight'], handbrake:['Space'] };
+const KEY = { throttle:['KeyW','KeyZ','ArrowUp'], brake:['KeyS','ArrowDown','Space'], reverse:['KeyS','ArrowDown'], left:['KeyA','KeyQ','ArrowLeft'], right:['KeyD','ArrowRight'], handbrake:['ShiftLeft','ShiftRight'] };
 const FREE_CITIES = new Set(['tokyo','paris','la','port','london','seoul','dubai','neo','newyork','barcelona','rome','sydney']);
 const FREE_CITY_LABELS = { tokyo:'TOKYO · SHINJUKU DISTRICT', paris:'PARIS · RIVE DROITE', la:'LOS ANGELES · DOWNTOWN', port:'YOKOHAMA · HARBOR', london:'LONDON · WEST END', seoul:'SEOUL · GANGNAM', dubai:'DUBAI · MARINA', neo:'NEO TOKYO · FUTURE DISTRICT', newyork:'NEW YORK · MIDTOWN', barcelona:'BARCELONA · EIXAMPLE', rome:'ROME · CENTRO STORICO', sydney:'SYDNEY · HARBOUR' };
 const FREE_CITY_PREVIEWS = {
@@ -951,8 +951,10 @@ export class Game {
   readInput(){
     const has=(list)=>list.some(k=>this.keys.has(k));
     let throttle=has(KEY.throttle)||this.touchControls.has('throttle')?1:0;
+    // Space is the normal service brake, matching the published PC controls.
+    // S / ArrowDown brake while moving forward and select reverse once stopped.
     let brake=has(KEY.brake)||this.touchControls.has('brake')?1:0;
-    // Correct the reversed steering in the original build for keyboard and touch.
+    const reverseRequested=has(KEY.reverse);
     const left=has(KEY.left)||this.touchControls.has('left');
     const right=has(KEY.right)||this.touchControls.has('right');
     let steer=mapSteeringInput({left,right,inverted:this.invertSteering});
@@ -966,16 +968,22 @@ export class Game {
       if(pad.buttons?.[0]?.pressed)handbrake=1;
     }
 
-    // Brake while moving in either direction; engage reverse only once the
-    // vehicle is almost stopped so holding S while reversing slows the car.
-    const brakeMode = resolveBrakeAndReverse({
-      brake,
-      speed: this.state?.speed ?? 0,
-      reverseActive: this.state?.reverseActive ?? false,
-    });
-    brake = brakeMode.brake;
-    const reverse = brakeMode.reverse;
-    if (reverse > 0) throttle = 0;
+    let reverse=0;
+    if(reverseRequested){
+      const reverseMode=resolveBrakeAndReverse({
+        brake:1,
+        speed:this.state?.speed??0,
+        reverseActive:this.state?.reverseActive??false,
+      });
+      if(reverseMode.reverse>0){
+        reverse=reverseMode.reverse;
+        // Do not let the normal service-brake key cancel the requested reverse.
+        brake=0;
+      }else{
+        brake=Math.max(brake,reverseMode.brake);
+      }
+    }
+    if(reverse>0)throttle=0;
     return {throttle,brake,reverse,steer,handbrake};
   }
 

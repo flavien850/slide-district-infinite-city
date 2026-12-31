@@ -278,6 +278,7 @@ try {
       spawn: game.world.spawnPoint,
       carWorldY: game.carWorldY??0,
       carVisualY: game.car?.group?.position?.y??0,
+      carModelWorldHeight: game.car?.worldHeight??0,
       spawnSurface: game.world.spawnPoint.surface??null,
       rendererPixelRatio: game.renderer.renderer.getPixelRatio(),
       composerPixelRatio: game.renderer.composer?.getPixelRatio?.()??null,
@@ -293,8 +294,8 @@ try {
       distance:scene.playerToSpawnDistance,spawn:scene.spawn,realDataReady:scene.realDataReady,usingFallback:scene.usingFallback
     }));
   }
-  if (Math.abs(scene.carVisualY-scene.spawn.y) > 0.15) {
-    throw new Error('La voiture ne repose pas sur le niveau vertical de la chaussée : '+JSON.stringify({carVisualY:scene.carVisualY,spawnY:scene.spawn.y}));
+  if (Math.abs(scene.carVisualY-scene.spawn.y) > 0.15 || Math.abs(scene.carModelWorldHeight-scene.spawn.y) > 0.15) {
+    throw new Error('La voiture ne repose pas sur le niveau vertical de la chaussée : '+JSON.stringify({carVisualY:scene.carVisualY,carModelWorldHeight:scene.carModelWorldHeight,spawnY:scene.spawn.y}));
   }
   if (scene.composerPixelRatio !== null && Math.abs(scene.composerPixelRatio-scene.rendererPixelRatio) > 0.005) {
     throw new Error('La résolution du post-traitement ne suit pas le DPR du renderer : '+JSON.stringify({

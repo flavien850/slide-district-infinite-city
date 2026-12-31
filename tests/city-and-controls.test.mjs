@@ -48,6 +48,7 @@ test('la Free Zone possède huit environnements sélectionnables et des monument
   for (const city of ['london','seoul','dubai','neo']) assert.ok(facades.includes(city),city);
   assert.ok(html.includes('39 CIRCUITS · 6 MODES · 12 VILLES'));
   for (const city of ['newyork','barcelona','rome','sydney']) assert.ok(game.includes(`'${city}'`) && facades.includes(city),city);
+  for (const landmark of ['newyork-midtown-stepped-glass-tower','barcelona-modernist-market-hall','rome-colosseum-style-stone-arena','sydney-harbour-steel-arch-bridge']) assert.ok(world.includes(landmark),landmark);
   for (const track of ['newyork-midtown-day','barcelona-seafront-day','rome-historic-day','sydney-harbour-day','london-west-end-day','seoul-gangnam-day','dubai-marina-day','alpine-lakeside-day']) assert.ok(world.includes(`'${track}'`) && world.includes("recommendedTime: 'day'"),track);
   assert.ok(world.includes("'tsukuba-circuit'"));
   assert.ok(world.includes("'volcano-ridge'"));

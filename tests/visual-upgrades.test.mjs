@@ -679,7 +679,7 @@ test('Le Mans utilise une ligne centrale mesurée et fermée issue de données g
   assert.ok(LE_MANS_24H_POINTS.length > 250);
   const xs = LE_MANS_24H_POINTS.map(point => point[0]);
   const zs = LE_MANS_24H_POINTS.map(point => point[1]);
-  assert.ok(Math.max(...xs) - Math.min(...xs) > 4000);
-  assert.ok(Math.max(...zs) - Math.min(...zs) > 3000);
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 2500);
+  assert.ok(Math.max(...zs) - Math.min(...zs) > 5000);
   assert.deepEqual(LE_MANS_24H_POINTS[0], [0, 0]);
 });

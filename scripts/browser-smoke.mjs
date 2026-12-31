@@ -162,6 +162,23 @@ try {
   await page.waitForSelector('#menu-car-preview-canvas', { state: 'visible', timeout: 15000 });
   await page.waitForTimeout(900);
 
+  await page.waitForTimeout(900);
+
+  const fullScreenShowroom=await page.evaluate(()=>{
+    const canvas=document.querySelector('#menu-car-preview-canvas');
+    const nav=document.querySelector('#main-menu .menu-nav');
+    const c=canvas?.getBoundingClientRect(),n=nav?.getBoundingClientRect();
+    return {canvasWidth:c?.width??0,canvasHeight:c?.height??0,navTop:n?.top??0,
+      viewportWidth:innerWidth,viewportHeight:innerHeight};
+  });
+  report.fullScreenShowroom=fullScreenShowroom;
+  if(fullScreenShowroom.canvasWidth<innerWidth*.94||fullScreenShowroom.canvasHeight<innerHeight*.86
+    ||fullScreenShowroom.navTop<innerHeight*.76){
+    throw new Error('Le menu ne présente pas le showroom 3D plein écran et la navigation basse : '+JSON.stringify(fullScreenShowroom));
+  }
+  report.journeys.push({name:'Showroom 3D immersif · vue menu desktop',status:'passed',
+    observed:'Canvas '+Math.round(fullScreenShowroom.canvasWidth)+'×'+Math.round(fullScreenShowroom.canvasHeight)+' ; navigation basse.'});
+
   const menuCategories=['race','cars','tuning','paint','fast-race'];
   for(const category of menuCategories){
     await page.locator('[data-menu-tab="'+category+'"]').click();

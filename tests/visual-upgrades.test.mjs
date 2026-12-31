@@ -502,3 +502,30 @@ test('les voitures importées sont automatiquement réorientées lorsque leur ax
   assert.ok(car.includes('detectedWheelNodes=modelForwardAxis ==='));
   assert.ok(car.includes("this.wheelSpinAxis=modelForwardAxis === '+X'?'z':'x'"));
 });
+
+
+test('les dimensions GLB sont validées après normalisation en mètres et les axes X sont détectés', async () => {
+  const car = await read('src/vehicle/CarModel.js');
+  assert.ok(car.includes('const authoredBounds = new THREE.Box3().setFromObject(model)'));
+  assert.ok(car.includes('authoredSize.x > authoredSize.z * 1.15'));
+  assert.ok(car.includes('const normalizationScale = Number.isFinite(size.z)'));
+  assert.ok(car.includes('const normalizedSize = size.clone().multiplyScalar(normalizationScale)'));
+  assert.ok(car.includes('const scale=normalizationScale;'));
+  assert.ok(car.includes('Dimensions GLB non exploitables'));
+});
+
+test('la voiture du menu est cadrée à gauche du panneau de session sans décaler le garage', async () => {
+  const preview = await read('src/ui/GarageCarPreview.js');
+  assert.ok(preview.includes('const cameraRight=new THREE.Vector3(direction.z,0,-direction.x).normalize()'));
+  assert.ok(preview.includes('this.framingOffset=this.performanceMode?radius*.52:0'));
+  assert.ok(preview.includes('target.addScaledVector(cameraRight,this.framingOffset)'));
+  assert.ok(preview.includes('this.performanceMode?.62:.90'));
+  assert.ok(preview.includes('this.controls.target.copy(target)'));
+});
+
+test('la navigation mobile distribue les cinq catégories en colonnes égales sans déborder', async () => {
+  const css = await read('src/ui/night-for-drift.css');
+  assert.ok(css.includes('grid-template-columns:24px minmax(0,1fr) 24px'));
+  assert.ok(css.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
+  assert.ok(css.includes('font-size:clamp(6px,1.8vw,8px)'));
+});

@@ -25,6 +25,7 @@ export class GarageCarPreview {
     this.canvas=canvas;this.disposed=false;this.vehicle=null;this.modelRoot=null;this.model=null;this.mixer=null;
     this.lastWidth=0;this.lastHeight=0;this.renderedFrames=0;this.triangleCount=0;this.meshCount=0;
     this.vehicleId=null;this.vehicleImported=false;this.wheelCount=0;this.wheelNodesAreVirtual=false;
+    this.framingOffset=0;this.framingDistance=0;
     this.ownedEnvironmentObjects=[];this.ownedStageObjects=[];
     this.renderer=new THREE.WebGLRenderer({canvas,antialias:!this.performanceMode,alpha:false,powerPreference:this.performanceMode?'low-power':'high-performance',preserveDrawingBuffer:false});
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,this.performanceMode?1:1.65));this.renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -234,7 +235,14 @@ export class GarageCarPreview {
     const center=bounds.getCenter(new THREE.Vector3());root.position.set(-center.x,.15-bounds.min.y,-center.z);root.updateMatrixWorld(true);
     const fittedBounds=new THREE.Box3().setFromObject(root),sphere=fittedBounds.getBoundingSphere(new THREE.Sphere());
     const target=new THREE.Vector3(0,Math.max(.55,sphere.center.y*.92),0),radius=Math.max(.75,sphere.radius);
-    const distance=radius/Math.sin(THREE.MathUtils.degToRad(this.camera.fov/2))*(this.performanceMode?.66:.90),direction=new THREE.Vector3(1,.34,1.28).normalize();
+    const direction=new THREE.Vector3(1,.34,1.28).normalize();
+    const cameraRight=new THREE.Vector3(direction.z,0,-direction.x).normalize();
+    // The menu's session card covers the right side of the showroom. Shift only
+    // that preview's camera target so the entire body remains visible on the left.
+    this.framingOffset=this.performanceMode?radius*.52:0;
+    target.addScaledVector(cameraRight,this.framingOffset);
+    const distance=radius/Math.sin(THREE.MathUtils.degToRad(this.camera.fov/2))*(this.performanceMode?.62:.90);
+    this.framingDistance=distance;
     this.camera.position.copy(target).addScaledVector(direction,distance);this.camera.near=Math.max(.05,radius*.012);this.camera.far=Math.max(80,radius*16);this.camera.updateProjectionMatrix();
     this.controls.target.copy(target);this.controls.minDistance=Math.max(4.4,radius*1.15);this.controls.maxDistance=Math.max(11,radius*3.4);this.controls.update();
     this.modelRoot=root;this.model=model;this.stage.add(root);this.mixer=vehicle.animationClips?.size?new THREE.AnimationMixer(model):null;this.syncPanels(vehicle);

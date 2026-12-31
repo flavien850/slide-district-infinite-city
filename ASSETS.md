@@ -11,12 +11,12 @@ Les licences ci-dessous correspondent aux indications des pages de ressources co
 | Coupé sportif à moteur central | `models/sports-car.glb` | 48 688 | roues, direction et ouvrants ; CC0 1.0 |
 | Compacte sportive | `models/sport-hatch.glb` | 31 516 | CC0 1.0 |
 | Berline premium | `models/premium-sedan.glb` | 31 180 | CC0 1.0 |
-| Coupé GT | `models/gt-coupe.glb` | 30 124 | 8 clips : roues, direction et ouvrants ; CC0 1.0 |
+| Coupé sport JDM (Tevy) | `models/gt-coupe.glb` | 19 600 | CC0 1.0 ; orientation longitudinale détectée au chargement ; pivots et animations à valider |
 | Berline sportive | `models/sport-sedan.glb` | 31 484 | 8 clips ; CC0 1.0 |
 | SUV coupé | `models/coupe-suv.glb` | 31 452 | 8 clips ; CC0 1.0 |
 | Cabriolet | `models/convertible.glb` | 29 056 | 8 clips ; CC0 1.0 |
 
-Sources : `https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-sports-car-900de487`, `https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-hot-hatch-6b2d198f`, `https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-executive-saloon-4895d629`, `https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-coupe-ea7addee`, `https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-sports-saloon-2d5d5fdd`, `https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-coupe-suv-1d7105aa` et `https://3dassets.dev/`.
+Sources : `https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-sports-car-900de487`, `https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-hot-hatch-6b2d198f`, `https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-executive-saloon-4895d629`, `https://tevy.dev/models/supercar/v2/lod0.glb`, `https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-sports-saloon-2d5d5fdd`, `https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-coupe-suv-1d7105aa` et `https://3dassets.dev/`.
 
 ## Circulation — 3DAssets.dev
 

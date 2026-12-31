@@ -817,3 +817,44 @@ button{color:inherit}
   #main-menu .menu-car-selector{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;width:100%;margin-top:5px}
   #main-menu .menu-card.menu-panel{position:relative;top:auto;right:auto;left:auto;transform:none;width:100%;max-width:none;height:auto;max-height:none;min-height:0;margin:0 0 8px;padding:19px;border-radius:14px}
 }
+
+
+/* Five equal, compact navigation slots on mobile. The desktop showroom remains untouched. */
+@media(max-width:820px){
+  #main-menu .menu-nav{
+    box-sizing:border-box;
+    display:grid;
+    grid-template-columns:24px minmax(0,1fr) 24px;
+    gap:3px;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    padding:4px;
+  }
+  #main-menu .menu-nav-arrow{
+    width:24px;
+    min-width:24px;
+    flex:none;
+    padding:0;
+  }
+  #main-menu .menu-nav-tabs{
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:2px;
+    width:100%;
+    min-width:0;
+    flex:none;
+  }
+  #main-menu .menu-nav-btn{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    padding:0 2px;
+    white-space:nowrap;
+    font-size:clamp(6px,1.8vw,8px);
+    letter-spacing:0;
+  }
+}

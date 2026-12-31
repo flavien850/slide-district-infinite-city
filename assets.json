@@ -32,23 +32,13 @@
     },
     {
       "id": "gt",
-      "name": "Coupé grand tourisme",
-      "url": "https://cdn.3dassets.dev/assets/32488/v1/model.glb",
+      "name": "Coupé sport JDM",
+      "url": "https://tevy.dev/models/supercar/v2/lod0.glb",
       "license": "CC0-1.0",
-      "source": "https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-coupe-ea7addee",
-      "triangles": 30124,
+      "source": "https://tevy.dev/",
+      "triangles": 19600,
       "role": "player car and traffic",
-      "local_file": "/assets/models/gt-coupe.glb",
-      "animations": [
-        "door-open",
-        "door-close",
-        "bonnet-open",
-        "bonnet-close",
-        "boot-open",
-        "boot-close",
-        "steer",
-        "wheel-roll"
-      ]
+      "local_file": "/assets/models/gt-coupe.glb"
     },
     {
       "id": "sport-sedan",

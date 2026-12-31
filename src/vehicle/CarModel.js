@@ -248,13 +248,27 @@ export class CarModel {
     const size = bounds.getSize(new THREE.Vector3());
     const meshCount = [];
     model.traverse((object)=>{if(object.isMesh)meshCount.push(object);});
-    const validBounds = [size.x,size.y,size.z].every(Number.isFinite)
-      && size.x > 0.55 && size.y > 0.45 && size.z > 1.35
-      && size.x < 8 && size.y < 5 && size.z < 18
+
+    // GLB exports vary: some authoring tools store the same 4.5 m car in
+    // centimetres or millimetres. Validate its proportions after normalizing
+    // the longitudinal axis to the catalogue's metric vehicle length.
+    const targetLength = 4.55;
+    const normalizationScale = Number.isFinite(size.z) && size.z > 0.001
+      ? targetLength / size.z : 0;
+    const normalizedSize = size.clone().multiplyScalar(normalizationScale);
+    const validBounds = [size.x,size.y,size.z,normalizationScale].every(Number.isFinite)
+      && normalizationScale > 0
+      && normalizedSize.x > 0.55 && normalizedSize.y > 0.45 && normalizedSize.z > 1.35
+      && normalizedSize.x < 8 && normalizedSize.y < 5 && normalizedSize.z < 18
       && meshCount.length >= 1;
     if(!validBounds){
+      const measured = [size.x,size.y,size.z].map(value=>Number.isFinite(value)?value.toFixed(3):'invalid').join(' × ');
       disposeObject3D(model);
-      loadDiagnostics.fallback('player-car-quality','Modèle de voiture détaillé','Le fichier 3D reçu ne contient pas une carrosserie complète exploitable ; la voiture de secours est conservée.');
+      loadDiagnostics.fallback(
+        'player-car-quality',
+        'Modèle de voiture détaillé',
+        'Dimensions GLB non exploitables ('+measured+' unités brutes ; '+meshCount.length+' maillages). La voiture de secours est conservée.'
+      );
       return false;
     }
 
@@ -380,8 +394,7 @@ export class CarModel {
     // Keep the original (unscaled) bounds for child attachments: child coordinates
     // are multiplied by model.scale too. Using scaled bounds here double-scaled the
     // added wing and made it float away from the boot on some cars.
-    const targetLength=4.55;
-    const scale=targetLength/size.z;
+    const scale=normalizationScale;
     model.scale.setScalar(scale);
     const scaledBounds=new THREE.Box3().setFromObject(model);
     const center=scaledBounds.getCenter(new THREE.Vector3());

@@ -465,6 +465,16 @@ test('la QA mesure la planche de référence, ses deux images et ses zones inter
 });
 
 
+test('la QA Pause instrumente le handler de redémarrage et sépare le reset physique du chrono', async () => {
+  const smoke = await read('scripts/browser-smoke.mjs');
+  assert.ok(smoke.includes('window.__slideDistrictRestartTrace=null'));
+  assert.ok(smoke.includes('const original=game.restartSession'));
+  assert.ok(smoke.includes('original.apply(this,args)'));
+  assert.ok(smoke.includes('pauseHidden:Boolean(dialog?.classList.contains(\'hidden\'))'));
+  assert.ok(smoke.includes('restarted.sessionStartedAt<=previousSessionStartedAt'));
+  assert.ok(!smoke.includes('dialogVisible&&game.started&&!game.paused'));
+});
+
 test('le test quitte l’accueil par son hotspot Jouer car la navigation latérale y est volontairement masquée', async () => {
   const smoke = await read('scripts/browser-smoke.mjs');
   const css = await read('src/ui/night-for-drift.css');

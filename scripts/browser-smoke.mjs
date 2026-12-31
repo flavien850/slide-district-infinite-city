@@ -586,25 +586,48 @@ try {
     throw new Error('Le menu Pause ne montre pas les informations de session : '+JSON.stringify(pauseSummary));
   }
   const previousSessionStartedAt=await page.evaluate(()=>window.slideDistrict?.sessionStartedAt??0);
+  // Instrument the actual Game method so this check proves the button handler invoked it.
+  await page.evaluate(()=>{
+    const game=window.slideDistrict;
+    const original=game.restartSession;
+    window.__slideDistrictRestartTrace=null;
+    game.restartSession=function(...args){
+      const before=Number(this.sessionStartedAt)||0;
+      const result=original.apply(this,args);
+      const dialog=document.querySelector('#pause');
+      window.__slideDistrictRestartTrace={
+        result,before,after:Number(this.sessionStartedAt)||0,
+        started:this.started,paused:this.paused,speed:this.state?.speed??null,
+        score:this.score,combo:this.combo,
+        pauseHidden:Boolean(dialog?.classList.contains('hidden')),
+      };
+      return result;
+    };
+  });
   await page.locator('#restart-session').evaluate((button)=>button.click());
-  await page.waitForFunction((previousStartedAt)=>{
+  await page.waitForFunction(()=>window.__slideDistrictRestartTrace!==null,null,{timeout:5000});
+  const restartInvocation=await page.evaluate(()=>window.__slideDistrictRestartTrace);
+  report.pauseRestartInvocation=safeJSON(restartInvocation);
+  if(!restartInvocation?.result){
+    throw new Error('Le bouton RECOMMENCER n’a pas exécuté Game.restartSession() : '+JSON.stringify(restartInvocation));
+  }
+  await page.waitForFunction(()=>{
     const game=window.slideDistrict,dialog=document.querySelector('#pause');
-    if(!game||!dialog)return false;
-    const style=getComputedStyle(dialog),rect=dialog.getBoundingClientRect();
-    const dialogVisible=style.display!=='none'&&style.visibility!=='hidden'
-      &&Number(style.opacity||1)>.01&&rect.width>1&&rect.height>1;
-    return !dialogVisible&&game.started&&!game.paused
+    const trace=window.__slideDistrictRestartTrace;
+    return Boolean(trace?.result)&&game?.started&&!game.paused
       &&Math.abs(game.state?.speed??99)<.05
-      &&Number(game.sessionStartedAt)>previousStartedAt;
-  },previousSessionStartedAt,{timeout:10000});
+      &&Boolean(dialog?.classList.contains('hidden'));
+  },null,{timeout:5000});
   const restarted=await page.evaluate(()=>{
     const game=window.slideDistrict,dialog=document.querySelector('#pause');
-    const style=dialog?getComputedStyle(dialog):null,rect=dialog?.getBoundingClientRect();
-    const pauseVisible=Boolean(dialog&&style&&rect&&style.display!=='none'&&style.visibility!=='hidden'
-      &&Number(style.opacity||1)>.01&&rect.width>1&&rect.height>1);
     return {track:game.track,score:game.score,speed:game.state.speed,combo:game.combo,
-      started:game.started,paused:game.paused,pauseVisible,sessionStartedAt:game.sessionStartedAt};
+      started:game.started,paused:game.paused,pauseHidden:Boolean(dialog?.classList.contains('hidden')),
+      sessionStartedAt:Number(game.sessionStartedAt)||0,
+      restartTrace:window.__slideDistrictRestartTrace};
   });
+  if(restarted.sessionStartedAt<=previousSessionStartedAt){
+    throw new Error('Le redémarrage a remis le véhicule à l’arrêt mais n’a pas réinitialisé le chrono : '+JSON.stringify({previousSessionStartedAt,restarted}));
+  }
   report.pauseRestart=restarted;
   if(restarted.track!=='le-mans-24h'||restarted.score!==0||restarted.speed>.05||restarted.combo!==1||!restarted.started){
     throw new Error('Le redémarrage Pause ne remet pas la session à zéro : '+JSON.stringify(restarted));

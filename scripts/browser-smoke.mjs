@@ -284,6 +284,33 @@ try {
   await page.locator('[data-mode-pick="freestyle"]').click();
   await page.waitForFunction(()=>document.querySelector('#city-browser')?.classList.contains('hidden'),null,{timeout:5000});
 
+  await page.locator('[data-menu-tab="tuning"]').click();
+  const tuning=await page.evaluate(()=>({
+    name:document.querySelector('#tuning-car-name')?.textContent??'',
+    power:document.querySelector('#tuning-car-power')?.textContent??'',
+    torque:document.querySelector('#tuning-car-torque')?.textContent??'',
+    tier:document.querySelector('#tuning-car-tier')?.textContent??'',
+    fill:document.querySelector('#tuning-power-fill')?.style.width??''
+  }));
+  report.tuningPanel=tuning;
+  if(!tuning.name||!tuning.power.includes('CH')||!tuning.torque.includes('NM')||!tuning.tier||!tuning.fill){
+    throw new Error('Le résumé tuning n’est pas synchronisé avec le châssis : '+JSON.stringify(tuning));
+  }
+  report.journeys.push({name:'Tuning · statistiques dynamiques du châssis',status:'passed',observed:tuning.name+' · '+tuning.power+' · '+tuning.torque+' · kit '+tuning.tier+'.'});
+  await page.locator('[data-menu-tab="paint"]').click();
+  await page.locator('#paint-select').fill('#ad33cc');
+  await page.waitForFunction(()=>document.querySelector('#paint-live-hex')?.textContent==='#AD33CC',null,{timeout:5000});
+  const paint=await page.evaluate(()=>({hex:document.querySelector('#paint-live-hex')?.textContent??'',name:document.querySelector('#paint-live-name')?.textContent??'',color:document.querySelector('#paint-live-chip')?.style.backgroundColor??''}));
+  report.paintPanel=paint;
+  if(paint.hex!=='#AD33CC'||!paint.name.includes('PERSONNALISÉE'))throw new Error('Le panneau peinture ne reflète pas la couleur appliquée : '+JSON.stringify(paint));
+  report.journeys.push({name:'Paint · aperçu de couleur synchronisé',status:'passed',observed:paint.name+' · '+paint.hex+'.'});
+  await page.locator('#paint-select').fill('#16b9c9');
+  await page.locator('[data-menu-tab="career"]').click();
+  const career=await page.evaluate(()=>({wallet:document.querySelector('#career-credits')?.textContent??'',count:document.querySelector('#career-owned-count')?.textContent??'',cars:document.querySelectorAll('#career-owned-cars .career-owned-car').length}));
+  report.careerPanel=career;
+  if(!career.wallet.includes('CR')||career.cars<1||!career.count.includes('VOITURES'))throw new Error('Le garage carrière ne liste pas les véhicules possédés : '+JSON.stringify(career));
+  report.journeys.push({name:'Career · portefeuille et véhicules possédés',status:'passed',observed:career.wallet+' · '+career.count+'.'});
+  await page.locator('[data-menu-tab="race"]').click();
   await page.locator('[data-menu-tab="options"]').scrollIntoViewIfNeeded();
   await page.locator('[data-menu-tab="options"]').click({timeout:15000});
   await page.locator('#quality-select').selectOption('high');

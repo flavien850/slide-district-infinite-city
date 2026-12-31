@@ -57,6 +57,7 @@ export class Game {
     this.gearboxMode=this.profile.gearbox||'auto';this.cameraMode=0;this.traffic=null;this.sessionStartedAt=0;this.sessionPaid=false;
     this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.bestCombo=1;
     this.quality='auto';this.paint=this.profile.paint||'#16b9c9';this.paused=true;this.started=false;this.running=true;
+    this.loopFrameId=null;this.loopWatchdogId=null;this.loopFrameCount=0;this.loopRecoveryCount=0;
     this.accumulator=0;this.fixedStep=1/120;this.lastFrame=0;this.mapClock=0;this.weatherClock=0;this.menuPreviewClock=0;this.garagePreviewClock=0;this.lightingClock=0;this.hudClock=0;this.driftHudClock=0;this.clockHudClock=0;this.lastClockLabel='';this.lastWeatherApplied=null;this.autoHeadlights=false;this.score=0;this.combo=1;this.comboTime=0;this.bestCombo=1;this.driftSeconds=0;this.wasDrifting=false;this.lastDriftSide=0;this.driftScoreRate=0;this.currentTechnique='EN GRIP';
     this.config={power:1,grip:1,diff:.65,susp:.5,brakes:1,weight:0};this.toastTimer=0;this.lastCollision=0;
     this.damageState=createDamageState();this.lastDamageSequence=0;
@@ -133,7 +134,7 @@ export class Game {
       });
       this.diagnostics.done('application','Application','Menu prêt. Les tuiles officielles de Shinjuku se chargent en arrière-plan.');
       $('loading').classList.add('hidden');
-      this.paused=true;this.loop(performance.now());
+      this.paused=true;this.loop(performance.now());this.startLoopWatchdog();
       return this;
     } catch (error) {
       console.error(error);
@@ -1251,11 +1252,35 @@ export class Game {
     if(!menuVisible&&!garageVisible)this.renderer.render();
   }
 
+  startLoopWatchdog() {
+    if(this.loopWatchdogId!==null)return;
+    // Chromium can suspend requestAnimationFrame after a tab loses visibility or
+    // a long streaming task. Restart one pending frame when a live session stalls.
+    this.loopWatchdogId=window.setInterval(()=>{
+      if(!this.running||!this.started||this.paused||document.visibilityState==='hidden')return;
+      const now=performance.now();
+      if(now-this.lastFrame<900)return;
+      if(this.loopFrameId!==null)cancelAnimationFrame(this.loopFrameId);
+      this.lastFrame=now;
+      this.loopRecoveryCount++;
+      this.loopFrameId=requestAnimationFrame(this.loop);
+    },300);
+  }
+
   loop=(now)=>{
-    if(!this.running)return;
-    const dt=Math.min(.05,Math.max(0,(now-this.lastFrame)/1000||0));this.lastFrame=now;
-    this.update(dt);requestAnimationFrame(this.loop);
+    if(!this.running){this.loopFrameId=null;return;}
+    this.loopFrameId=null;
+    const dt=Math.min(.05,Math.max(0,(now-this.lastFrame)/1000||0));
+    this.lastFrame=now;
+    this.loopFrameCount++;
+    // Queue the next frame before rendering/updating so a transient world or GPU
+    // stall cannot permanently terminate the game loop.
+    this.loopFrameId=requestAnimationFrame(this.loop);
+    this.update(dt);
   };
 
-  dispose(){this.running=false;this.eventHandlers.forEach(fn=>fn());this.audio?.dispose();this.menuCarPreview?.dispose();this.garagePreview?.dispose();this.traffic?.dispose();this.car?.dispose();this.effects?.dispose();this.world?.dispose();this.renderer?.dispose();}
+  dispose(){
+    this.running=false;
+    if(this.loopWatchdogId!==null){clearInterval(this.loopWatchdogId);this.loopWatchdogId=null;}
+    if(this.loopFrameId!==null){cancelAnimationFrame(this.loopFrameId);this.loopFrameId=null;}this.eventHandlers.forEach(fn=>fn());this.audio?.dispose();this.menuCarPreview?.dispose();this.garagePreview?.dispose();this.traffic?.dispose();this.car?.dispose();this.effects?.dispose();this.world?.dispose();this.renderer?.dispose();}
 }

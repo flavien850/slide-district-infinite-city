@@ -82,7 +82,7 @@ const requiredChecks = [
   [game.includes('shiftGear') && game.includes("gearboxMode !== 'manual'"), 'boîte manuelle fonctionnelle'],
   [assets.buildings?.some((item) => item.id === 'japanese-school-street') && assets.street_props?.some((item) => item.id === 'izakaya-alley'), 'scènes urbaines Tokyo CC0'],
   [assets.vegetation?.some((item) => item.id === 'japanese-cherry-tree') && assets.street_props?.some((item) => item.id === 'drink-vending-machine'), 'arbres sakura et distributeurs japonais détaillés CC0'],
-  [installer.includes('tevy.dev/models/supercar/v2/lod0.glb') && installer.includes('tevy.dev/models/family-sedan/v1/lod0.glb') && installer.includes('tevy.dev/models/cherry-blossom-tree/v1/lod1.glb'), 'voitures haute densité et architecture de rue livrées en GLB Tevy CC0'],
+  [installer.includes('tevy.dev/models/classic-coupe/v1/lod0.glb') && installer.includes('tevy.dev/models/family-sedan/v1/lod0.glb') && installer.includes('tevy.dev/models/cherry-blossom-tree/v1/lod1.glb'), 'coupé JDM, berlines et architecture de rue livrés en GLB Tevy CC0'],
 ];
 for (const [ok, label] of requiredChecks) {
   if (!ok) { failed = true; console.error(`[ERREUR] ${label} : vérification échouée.`); }

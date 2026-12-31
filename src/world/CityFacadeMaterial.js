@@ -17,6 +17,10 @@ function makeFacadeCanvas(city, kind) {
     seoul: { base:'#263b4e', mid:'#3e566b', light:'#6f899b', dark:'#142636', rough:92 },
     dubai: { base:'#857866', mid:'#ac9a7f', light:'#d4c3a5', dark:'#554d45', rough:142 },
     neo: { base:'#211d3c', mid:'#3c3562', light:'#665c96', dark:'#0e1329', rough:72 },
+    newyork: { base:'#28343e', mid:'#40515d', light:'#71838c', dark:'#17232d', rough:82 },
+    barcelona: { base:'#ba8f70', mid:'#d0aa86', light:'#e7c7a2', dark:'#835f4b', rough:168 },
+    rome: { base:'#9b806b', mid:'#b79b80', light:'#d5b997', dark:'#6b5144', rough:184 },
+    sydney: { base:'#2b4d60', mid:'#467087', light:'#7ea2b2', dark:'#173344', rough:88 },
   };
   const p = palettes[city] || palettes.tokyo;
 
@@ -92,6 +96,44 @@ function makeFacadeCanvas(city, kind) {
           ctx.globalAlpha = .22; ctx.fillRect(x+2,y+3,104,46); ctx.globalAlpha = 1;
         }
       }
+    } else if (city === 'newyork') {
+      // Midtown curtain-wall towers: deep blue glass, steel mullions and stacked office floors.
+      const gradient=ctx.createLinearGradient(0,0,1024,0);
+      gradient.addColorStop(0,p.dark);gradient.addColorStop(.24,p.mid);gradient.addColorStop(.55,p.light);gradient.addColorStop(.82,p.mid);gradient.addColorStop(1,p.dark);
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,1024);
+      for(let x=0;x<1024;x+=72){ctx.fillStyle='rgba(5,14,22,.58)';ctx.fillRect(x,0,5,1024);ctx.fillStyle='rgba(204,230,242,.16)';ctx.fillRect(x+8,0,2,1024);}
+      for(let y=0;y<1024;y+=96){ctx.fillStyle='rgba(8,18,26,.42)';ctx.fillRect(0,y,1024,4);ctx.fillStyle='rgba(219,232,237,.11)';ctx.fillRect(0,y+6,1024,2);}
+      for(let i=0;i<180;i++){const x=(i*163)%1024,y=(i*277)%1024;ctx.fillStyle=i%4===0?'#f5d9a1':'#9bc7d7';ctx.globalAlpha=.12;ctx.fillRect(x,y,2+(i%3),20+(i%35));}
+      ctx.globalAlpha=1;
+    } else if (city === 'barcelona') {
+      // Mediterranean stucco with terracotta courses, pale stone trim and balcony rhythm.
+      const gradient=ctx.createLinearGradient(0,0,1024,1024);
+      gradient.addColorStop(0,p.light);gradient.addColorStop(.52,p.base);gradient.addColorStop(1,p.mid);
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,1024);
+      for(let y=0;y<1024;y+=112){ctx.fillStyle='rgba(104,65,46,.24)';ctx.fillRect(0,y,1024,4);ctx.fillStyle='rgba(255,235,207,.23)';ctx.fillRect(0,y+5,1024,3);}
+      for(let x=0;x<1024;x+=128){ctx.fillStyle='rgba(96,61,45,.2)';ctx.fillRect(x,0,3,1024);ctx.fillStyle='rgba(255,246,225,.2)';ctx.fillRect(x+5,0,2,1024);}
+      for(let i=0;i<80;i++){const x=(i*179)%1024,y=(i*313)%1024;ctx.fillStyle=i%2?p.dark:p.light;ctx.globalAlpha=.08;ctx.fillRect(x,y,4,8+(i%20));}
+      ctx.globalAlpha=1;
+    } else if (city === 'rome') {
+      // Roman travertine blocks with broad cornice lines and weathered warm stone.
+      ctx.fillStyle=p.base;ctx.fillRect(0,0,1024,1024);
+      for(let y=0;y<1024;y+=68){
+        ctx.fillStyle='rgba(75,53,42,.27)';ctx.fillRect(0,y,1024,3);
+        ctx.fillStyle='rgba(248,222,188,.18)';ctx.fillRect(0,y+5,1024,2);
+        const offset=(Math.floor(y/68)%2)*72;
+        for(let x=-72;x<1090;x+=144){ctx.fillStyle=(Math.floor((x+offset)/144)%3)===0?p.light:p.mid;ctx.globalAlpha=.19;ctx.fillRect(x+3,y+8,138,55);ctx.globalAlpha=1;}
+      }
+      for(let i=0;i<210;i++){const x=(i*101)%1024,y=(i*239)%1024;ctx.fillStyle=i%2?p.dark:p.light;ctx.globalAlpha=.075;ctx.fillRect(x,y,2+(i%4),12+(i%24));}
+      ctx.globalAlpha=1;
+    } else if (city === 'sydney') {
+      // Harbourfront glass towers with bright horizontal slab edges and cool reflected sky.
+      const gradient=ctx.createLinearGradient(0,0,0,1024);
+      gradient.addColorStop(0,p.light);gradient.addColorStop(.34,p.mid);gradient.addColorStop(.7,p.base);gradient.addColorStop(1,p.dark);
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,1024);
+      for(let y=0;y<1024;y+=88){ctx.fillStyle='rgba(9,24,34,.5)';ctx.fillRect(0,y,1024,4);ctx.fillStyle='rgba(210,238,245,.25)';ctx.fillRect(0,y+6,1024,3);}
+      for(let x=0;x<1024;x+=86){ctx.fillStyle='rgba(4,17,26,.38)';ctx.fillRect(x,0,4,1024);ctx.fillStyle='rgba(192,225,238,.18)';ctx.fillRect(x+7,0,2,1024);}
+      for(let i=0;i<110;i++){const x=(i*137)%1024,y=(i*251)%1024;ctx.fillStyle=i%3?'#a9d1df':'#f2d5a5';ctx.globalAlpha=.13;ctx.fillRect(x,y,2+(i%3),18+(i%38));}
+      ctx.globalAlpha=1;
     } else if (city === 'seoul') {
       // Contemporary blue-grey curtain wall with vertical mullions.
       const gradient=ctx.createLinearGradient(0,0,1024,0);
@@ -196,7 +238,7 @@ export function createCityFacadeMaterial(city = 'tokyo') {
 
   const isTokyo = city === 'tokyo';
   const isPort = city === 'port';
-  const isGlassCity = ['seoul','dubai','neo'].includes(city);
+  const isGlassCity = ['seoul','dubai','neo','newyork','sydney'].includes(city);
   const material = new THREE.MeshPhysicalMaterial({
     map,
     normalMap,

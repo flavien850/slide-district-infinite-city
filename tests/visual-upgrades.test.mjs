@@ -612,3 +612,22 @@ test('le menu Pause donne un résumé de session et des actions reprise, relance
   for(const token of ['renderPauseSummary()','restartSession()','this.resetCar({resetSessionStats:true})',"on('pause-garage'","on('pause-map'"])assert.ok(game.includes(token),token);
   for(const token of ['.pause-session-summary','.pause-primary-actions','.pause-utility-actions'])assert.ok(css.includes(token),token);
 });
+
+
+test('Options regroupe conduite, environnement, graphismes et audio sans casser les identifiants fonctionnels', async () => {
+  const html=await read('index.html');
+  const css=await read('src/ui/night-for-drift.css');
+  for(const token of ['class="options-groups"','class="options-group"','id="gearbox-select"','id="time-select"','id="quality-select"','id="audio-volume"'])assert.ok(html.includes(token),token);
+  for(const token of ['.options-groups','.options-group-head','.options-group-fields'])assert.ok(css.includes(token),token);
+});
+
+test('Fast Race affiche un aperçu de tracé et ses statistiques avant le lancement', async () => {
+  const html=await read('index.html');
+  const game=await read('src/core/Game.js');
+  const css=await read('src/ui/night-for-drift.css');
+  for(const token of ['id="quick-track-map"','id="quick-track-name"','id="quick-track-length"','id="quick-track-category"','id="quick-track-time"'])assert.ok(html.includes(token),token);
+  assert.ok(game.includes('renderQuickRacePreview()'));
+  assert.ok(game.includes('this.drawTrackMap(canvas,id)'));
+  assert.ok(game.includes("on('quick-track','change',()=>this.renderQuickRacePreview())"));
+  assert.ok(css.includes('.quick-track-preview'));
+});

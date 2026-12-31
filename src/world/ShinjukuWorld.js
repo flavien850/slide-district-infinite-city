@@ -97,6 +97,7 @@ export class ShinjukuWorld {
     this.roadMaterialBaselines = new WeakMap();
     this.roadPBRTextures = createPBRTextures('asphalt', [8, 8], 256);
     this.roadPBRMaterialCount = 0;
+    this.roadPBRDirty = true;
     this.fallbackPBRTextures = null;
     this.raycaster = new THREE.Raycaster();
     this.raycaster.firstHitOnly = true;
@@ -164,7 +165,9 @@ export class ShinjukuWorld {
           layer.models++;
           this.loadedModels[id] = layer.models;
           if (id === 'roads') {
-            this.applyRoadSurfacePBR(tiles.group);
+            // load-model fires before TilesRenderer has necessarily attached the
+            // decoded GLTF scene to tiles.group. Defer material work to updateTiles.
+            this.roadPBRDirty = true;
             if (this.roadWetness > 0) this.applyRoadWetness(tiles.group);
           }
           this.diagnostics.progress('shinjuku-' + id, label, layer.models + ' modèle(s) 3D reçus.', Math.min(96, 24 + layer.models * 9));
@@ -192,6 +195,10 @@ export class ShinjukuWorld {
       try {
         layer.tiles.setResolutionFromRenderer(this.camera, this.renderer);
         layer.tiles.update();
+        if (layer.id === 'roads' && this.roadPBRDirty) {
+          const touched = this.applyRoadSurfacePBR(layer.tiles.group);
+          if (touched > 0) this.roadPBRDirty = false;
+        }
       } catch (error) {
         const message = error?.message || String(error);
         layer.lastError = message;

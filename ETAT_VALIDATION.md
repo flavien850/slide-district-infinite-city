@@ -1,55 +1,98 @@
-# État de validation — SLIDE DISTRICT REMASTER PC
+# État de validation — NIGHT FOR DRIFT
 
-Dernière vérification : 29 décembre 2026.
+Dernière mise à jour : 31 décembre 2026  
+Branche de travail : `night-for-drift-rebuild`  
+Référence : jeu navigateur Night for drift — Two Cups Games / Yandex app 408791.
 
-## Vérifications réellement effectuées — version 1.2.0
+## Résumé de validation
 
-- `node scripts/check-source.mjs` : réussi. 25 fichiers JavaScript/MJS passent `node --check`; entrée HTML, manifestes de ressources et contrôles de cohérence valides.
-- `npm test` : **50 tests réussis, 0 échec**.
-- `bash -n run-linux.sh` : réussi.
-- `package.json` et `assets.json` : JSON valides.
-- Les tests couvrent notamment l'accélération, le freinage, le burn-out, le transfert d'adhérence sec/mouillé, la direction, température/usure des pneus, les collisions orientées, les dégâts localisés, les réparations, les secteurs progressifs, le panneau de diagnostic, l'installateur ZIP, les cartes PBR, les véhicules de trafic, les objets urbains, les collisions du mobilier et la libération mémoire.
+| Contrôle | État observé |
+|---|---|
+| Vérification des sources JavaScript/MJS | Réussie sur le dernier workflow |
+| Suite Node.js | **205 tests réussis, 0 échec** sur le dernier workflow terminé |
+| Installation des ressources CC0 | Réussie |
+| Compilation Vite optimisée | Réussie |
+| Installation Chromium | Réussie |
+| Smoke test navigateur Chromium complet | En cours de correction ; dernier run arrivé à 17 parcours validés puis bloqué sur l’actionnabilité Playwright du bouton d’ouverture des portes du garage |
+| Publication / GitHub Pages | Ignorée volontairement sur cette branche |
+| Fusion vers `main` | Non effectuée |
 
-## Ce qui n'a PAS pu être validé ici
+Dernier workflow de test : https://github.com/flavien850/slide-district-infinite-city/actions/runs/52961458994  
+Workflow précédent et rapport détaillé : https://github.com/flavien850/slide-district-infinite-city/actions/runs/52960685322
 
-- La compilation Vite n'a pas pu être achevée : `npm run build` répond `vite: not found`, car les dépendances ne sont pas présentes dans cet environnement.
-- La tentative d'installation npm s'est arrêtée sur `EAI_AGAIN registry.npmjs.org` (échec DNS du registre npm). Ce n'est pas une erreur de syntaxe du jeu : le PC qui fera le premier lancement doit pouvoir joindre le registre npm. Les lanceurs expliquent maintenant ce cas et recommandent `npm ping` pour vérifier la connexion.
-- Le rendu WebGL complet n'a pas été validé visuellement sur un Chromebook/PC cible. Le jeu doit être essayé avec WebGL 2 et l'accélération matérielle activée.
-- Les fichiers GLB, HDR et JPG haute définition ne sont pas inclus dans le ZIP source. `npm run assets:download` les récupère dans `public/assets/` ; `npm run assets:install` télécharge les ressources puis reconstruit `dist/` automatiquement. Le rapport réel est `public/assets/install-report.json`.
+**Ne pas considérer la validation navigateur comme entièrement verte tant qu'un workflow ne termine pas le smoke test complet.** Le rapport du workflow précédent confirme toutefois que les 17 premiers parcours ont réussi et ne signale aucune erreur de console.
 
-## Ressources et mécanismes de secours
+## Parcours Chromium déjà validés
 
-- Six séries photogrammétriques Asphalt030, Asphalt033, Concrete047A, Bricks105, Ground107 et AsphaltDamage001 (couleur, normale OpenGL et rugosité) sont chargées en asynchrone. Les matériaux procéduraux restent visibles si les JPG ne sont pas installés ou si le téléchargement échoue.
-- Les GLB de voitures, trafic, personnages, chantier, accessoires et deux scènes de quartier Tokyo CC0 sont chargés par petits lots. La voiture de secours et la géométrie de ville restent disponibles pendant les téléchargements.
-- Les ressources répertoriées comme CC0 sont accompagnées de leurs sources et crédits dans `ASSETS.md`, `assets.json` et `ATTRIBUTION.txt`.
+Le run `52960685322` a validé les points suivants avant d'atteindre le dernier test du garage :
 
-## Limites techniques
+- Carrousel du menu centré sur desktop et mobile (cinq onglets, actif au centre, aucun débordement à 375 px).
+- Prévisualisation de voitures GLB dans le menu, dont un modèle de 151 722 triangles et 258 maillages.
+- Modèle local Night Runner CC0 importé.
+- Navigation CARS / RACE / TUNING / PAINT / FAST RACE et accès au garage.
+- Quartier japonais de nuit : 568 maillages décoratifs, 16 obstacles/colliders autour du réseau réel.
+- Chargement du Shinjuku réel à partir des couches PLATEAU, avec 20 tuiles d'orthophoto, routes PBR et bâtiments.
+- Accélérateur clavier ; frein normal sur Espace ; frein à main distinct sur Maj.
+- Boîte manuelle 1 → 2 → 1 ; changement de caméra ; direction et marche arrière.
+- Showroom GLB interactif et changement de véhicule, avec quatre pivots de roues distincts sur le modèle contrôlé.
 
-- Les dégâts utilisent une déformation de maillage localisée et des pertes de composants simulées ; ce n'est pas une simulation de crash par éléments finis.
-- Les reflets utilisent matériaux PBR humides et environnement HDRI/PMREM ; pas de ray tracing ni de SSR complet.
-- Les faisceaux nocturnes sont des volumes stylisés ; ils ne sont pas calculés par ray marching.
-- Les modèles de véhicules sont des modèles temps réel génériques sous licence CC0, pas des scans photogrammétriques AAA de voitures de marque.
-- Les tests unitaires ne certifient pas l'absence de bugs ni les performances sur tous les GPU.
+La capture d'échec montre le bouton **OUVRIR PORTES** visible dans l'onglet Carrosserie. Le problème se produit pendant le contrôle Playwright de stabilité du bouton alors que le showroom 3D continue de tourner. Le test a été modifié pour contrôler d'abord la visibilité et l'activation, forcer le clic, puis vérifier que l'état `car.panelState.doors` change réellement. Le nouveau run est en cours.
 
-## Lancement recommandé
+## Moteur, scène et contenu
+
+La branche comporte :
+- moteur Three.js, simulation véhicule à quatre roues, adhérence, transfert de charge, freinage, marche arrière, direction et frein à main ;
+- effets de fumée et de traces de pneus, dégâts visuels et système de score/combo ;
+- garage 3D : performance, hauteur de caisse, carrossage, déport, jantes, peinture, carrosserie et aérodynamique ;
+- catalogue de 12 silhouettes de véhicules génériques sous licences libres référencées dans `ASSETS.md` et `assets.json` ;
+- décor urbain japonais avec routes/bâtiments réels PLATEAU, orthophotos, mobilier de rue, façades et enseignes nocturnes ;
+- parcours de montagne sinueux, zone portuaire et variantes de circuits ;
+- texture d'asphalte PBR sombre et mate destinée à éviter les routes blanches/brillantes dans le district nocturne.
+
+## Commandes PC
+
+Le mapping retenu reprend les commandes publiées pour la version 408791 :
+- `↑` : accélérer ;
+- `← / →` : tourner ;
+- `↓` ou `Espace` : frein normal ;
+- `Maj` : frein à main indépendant (commande supplémentaire conservée pour le pilotage avancé) ;
+- `ZQSD` et `WASD` restent disponibles selon le clavier ;
+- `Alt / Ctrl` : rapports de boîte manuelle.
+
+Le frein normal et le frein à main sont testés séparément. La marche arrière via `S` est également conservée.
+
+## Performance et limites restantes
+
+Un échantillon de diagnostic Chromium précédent a mesuré environ **27,6 FPS** sur un canvas 960×540 en qualité élevée pendant le chargement de la scène PLATEAU. C'est une mesure ponctuelle dans le runner CI, pas une garantie de performance sur tous les appareils. L'optimisation du nombre de matériaux, des appels de rendu, de l'ombre et des couches urbaines reste importante pour les GPU intégrés.
+
+Le chargement de certaines couches PLATEAU et HDRI peut continuer en arrière-plan après le lancement ; les géométries locales et les matériaux procéduraux assurent un fallback. La végétation urbaine réelle peut être indisponible sur certains runs sans bloquer la scène.
+
+Les tests ne certifient pas :
+- une parité pixel-à-pixel avec le jeu propriétaire ;
+- une physique identique à la simulation Unity originale ;
+- 60 FPS sur tous les GPU ;
+- l'ensemble des navigateurs, résolutions et appareils mobiles ;
+- un classement en ligne partagé (la branche fournit un profil/progression locale).
+
+## Lancement local
 
 Node.js 22.12+ et npm sont requis.
 
 Linux / Chromebook :
-
 ```bash
 chmod +x run-linux.sh
 ./run-linux.sh
 ```
 
-Windows : double-cliquer sur `run-windows.bat`.
+Windows : lancer `run-windows.bat`.
 
-Pour installer les modèles et textures puis rebâtir le site :
-
+Installer les ressources et reconstruire :
 ```bash
 npm run assets:install
 ```
 
-Cette commande est incluse dans `package.json` et exécute le téléchargement suivi de `vite build`.
+Le serveur local de production utilise `http://127.0.0.1:4173`.
 
-Le serveur de production local utilise `http://127.0.0.1:4173`.
+## Séparation des branches
+
+La refonte reste sur `night-for-drift-rebuild` et dans la pull request brouillon #1. Le workflow saute la publication pour cette branche. `main` et le site public n'ont pas été remplacés.

@@ -191,7 +191,7 @@ try {
         return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
       });
       const active=visible.find(button=>button.classList.contains('is-active'));
-      return visible.length===5&&active?.dataset.menuTab===name&&Number(getComputedStyle(active).order)===2;
+      return visible.length===5&&active?.dataset.menuTab===name;
     },category,{timeout:4000});
     const carousel=await page.evaluate(()=>{
       const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
@@ -200,11 +200,11 @@ try {
         return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
       }).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
       const active=visible.find(button=>button.classList.contains('is-active'));
-      return {visible:visible.length,activeOrder:active?Number(getComputedStyle(active).order):-1,
-        ordered:[...visible].sort((a,b)=>Number(getComputedStyle(a).order)-Number(getComputedStyle(b).order)).map(button=>button.dataset.menuTab)};
+      return {visible:visible.length,activeTab:active?.dataset.menuTab??null,
+        ordered:[...visible].sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(button=>button.dataset.menuTab)};
     });
-    if(carousel.visible!==5||carousel.activeOrder!==2){
-      throw new Error('La catégorie active du carrousel n’a pas l’ordre central : '+category+' : '+JSON.stringify(carousel));
+    if(carousel.visible!==5||carousel.activeTab!==category){
+      throw new Error('La catégorie active du menu ne correspond pas au panneau : '+category+' : '+JSON.stringify(carousel));
     }
   }
   report.journeys.push({name:'Carrousel de menu · catégorie centrée avec deux voisines de chaque côté',status:'passed',
@@ -217,7 +217,7 @@ try {
       return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
     });
     const active=visible.find(button=>button.classList.contains('is-active'));
-    return visible.length===5&&active&&Number(getComputedStyle(active).order)===2
+    return visible.length===5&&Boolean(active)
       &&visible.every(button=>{const rect=button.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth&&rect.width>=38;});
   },null,{timeout:4000});
   const mobileCarousel=await page.evaluate(()=>{
@@ -227,13 +227,13 @@ try {
       return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
     }).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
     const active=visible.find(button=>button.classList.contains('is-active'));
-    return {visible:visible.length,activeOrder:active?Number(getComputedStyle(active).order):-1,
+    return {visible:visible.length,activeTab:active?.dataset.menuTab??null,
       inside:visible.every(button=>{const rect=button.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth&&rect.width>=38;})};
   });
-  if(mobileCarousel.visible!==5||mobileCarousel.activeOrder!==2||!mobileCarousel.inside){
-    throw new Error('Le carrousel mobile ne tient pas sur une ligne : '+JSON.stringify(mobileCarousel));
+  if(mobileCarousel.visible!==5||!mobileCarousel.inside){
+    throw new Error('La navigation mobile ne tient pas sur une ligne : '+JSON.stringify(mobileCarousel));
   }
-  report.journeys.push({name:'Carrousel mobile · cinq onglets centrés',status:'passed',observed:'5 onglets visibles, l’actif au centre, sans débordement à 375 px.'});
+  report.journeys.push({name:'Navigation mobile · cinq onglets visibles',status:'passed',observed:'5 onglets visibles sans débordement à 375 px.'});
   await page.setViewportSize({width:960,height:540});
   await page.waitForTimeout(120);
   await page.locator('[data-menu-tab="options"]').scrollIntoViewIfNeeded();

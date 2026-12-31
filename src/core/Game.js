@@ -274,6 +274,7 @@ export class Game {
     const valid=[...categories,'options','career'];
     const active=valid.includes(name)?name:'cars';
     const categoryIndex=categories.indexOf(active);
+    const centerIndex=categoryIndex>=0?categoryIndex:this.menuTabIndex;
     if(categoryIndex>=0)this.menuTabIndex=categoryIndex;
     const visiblePanel=active;
     document.querySelectorAll('[data-menu-panel]').forEach((panel)=>panel.classList.toggle('hidden',panel.dataset.menuPanel!==visiblePanel));
@@ -281,10 +282,10 @@ export class Game {
 
     document.querySelectorAll('.menu-nav-btn[data-menu-tab]').forEach((button)=>{
       const index = categories.indexOf(button.dataset.menuTab);
-      const centeredOrder = (index - this.menuTabIndex + categories.length + 2) % categories.length;
+      const centeredOrder = (index - centerIndex + categories.length + 2) % categories.length;
       button.style.order = String(centeredOrder);
       button.classList.remove('is-out-of-range');
-      button.setAttribute('aria-current', index === this.menuTabIndex ? 'page' : 'false');
+      button.setAttribute('aria-current', index === centerIndex ? 'page' : 'false');
     });
     const previous=$('menu-nav-prev'),next=$('menu-nav-next');
     if(previous)previous.disabled=false;

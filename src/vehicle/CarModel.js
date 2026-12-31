@@ -5,14 +5,14 @@ import { loadGLTFWithStatus } from '../core/AssetLoading.js';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
 
 export const CAR_CATALOG = {
-  sports: { label: 'Coupé sportif · Apex Mid-engine', price: 0, localUrl: import.meta.env.BASE_URL + 'assets/models/mid-engine-sports-car.glb', url: 'https://cdn.3dassets.dev/assets/32495/v1/model.glb', forwardAxis: '+Z', length: 4.622, mass: 1450, power: 390000, torque: 500, drive: 'RWD', wheelbase: 2.66, track: 1.66, asset: 'Mid-engine Sports Car · 48.7k triangles · 8 matériaux · 8 animations · CC0 1.0' },
-  hatch: { label: 'Hot hatch · City Pulse', price: 12000, localUrl: import.meta.env.BASE_URL + 'assets/models/hot-hatch-cc0.glb', url: 'https://cdn.3dassets.dev/assets/32494/v1/model.glb', forwardAxis: '+Z', length: 4.042, mass: 1260, power: 210000, torque: 350, drive: 'FWD', wheelbase: 2.54, track: 1.50, asset: 'Hot Hatch · 31.5k triangles · 8 matériaux · 8 animations · CC0 1.0' },
-  sedan: { label: 'Berline exécutive · Midnight Executive', price: 18000, localUrl: import.meta.env.BASE_URL + 'assets/models/executive-saloon-cc0.glb', url: 'https://cdn.3dassets.dev/assets/32492/v1/model.glb', forwardAxis: '+Z', length: 5.192, mass: 1720, power: 265000, torque: 430, drive: 'RWD', wheelbase: 3.08, track: 1.60, asset: 'Executive Saloon · 31.2k triangles · 8 matériaux · 8 animations · CC0 1.0' },
-  gt: { label: 'Coupé GT · Midnight Touring', price: 22000, localUrl: import.meta.env.BASE_URL + 'assets/models/grand-touring-coupe.glb', url: 'https://cdn.3dassets.dev/assets/32488/v1/model.glb', forwardAxis: '+Z', length: 4.702, mass: 1460, power: 295000, torque: 440, drive: 'RWD', wheelbase: 2.72, track: 1.58, asset: 'Grand Touring Coupe · 30.1k triangles · 8 matériaux · 8 animations · CC0 1.0' },
-  sportSedan: { label: 'Berline sportive · Trackline', price: 28000, localUrl: import.meta.env.BASE_URL + 'assets/models/sports-saloon-cc0.glb', url: 'https://cdn.3dassets.dev/assets/32514/v1/model.glb', forwardAxis: '+Z', length: 4.882, mass: 1580, power: 330000, torque: 500, drive: 'RWD', wheelbase: 2.90, track: 1.58, asset: 'Sports Saloon · 31.5k triangles · 8 matériaux · 8 animations · CC0 1.0' },
-  suv: { label: 'SUV coupé · Shadowline', price: 25000, localUrl: import.meta.env.BASE_URL + 'assets/models/coupe-suv-cc0.glb', url: 'https://cdn.3dassets.dev/assets/32518/v1/model.glb', forwardAxis: '+Z', length: 4.962, mass: 1910, power: 280000, torque: 460, drive: 'AWD', wheelbase: 2.92, track: 1.64, asset: 'Coupe SUV · 31.5k triangles · 8 matériaux · 8 animations · CC0 1.0' },
-  convertible: { label: 'Cabriolet sportif · Open Road', price: 24000, localUrl: import.meta.env.BASE_URL + 'assets/models/convertible-roof-up.glb', url: 'https://cdn.3dassets.dev/assets/32491/v1/model.glb', forwardAxis: '+Z', length: 4.462, mass: 1520, power: 275000, torque: 410, drive: 'RWD', wheelbase: 2.66, track: 1.52, asset: 'Convertible Roof Up · 29.1k triangles · 8 matériaux · 8 animations · CC0 1.0' },
-  driftClassic: { label: 'Coupé muscle classique · Old School', price: 26000, localUrl: import.meta.env.BASE_URL + 'assets/models/classic-muscle-coupe.glb', url: 'https://cdn.3dassets.dev/assets/32515/v1/model.glb', forwardAxis: '+Z', length: 5.042, mass: 1480, power: 330000, torque: 510, drive: 'RWD', wheelbase: 2.90, track: 1.60, asset: 'Classic Muscle Coupe · 30.1k triangles · 8 matériaux · 8 animations · CC0 1.0' },
+  sports: { label: 'Coupé sportif · Apex Mid-engine', price: 0, localUrl: import.meta.env.BASE_URL + 'assets/models/mid-engine-supercar.glb', url: 'https://tevy.dev/models/supercar/v2/lod0.glb', length: 4.6, mass: 1450, power: 390000, torque: 620, drive: 'RWD', wheelbase: 2.66, track: 1.66, asset: 'Mid-Engine Supercar · 159.952 triangles · CC0 1.0' },
+  hatch: { label: 'Compacte rallye · City Pulse', price: 12000, localUrl: import.meta.env.BASE_URL + 'assets/models/rally-hatchback.glb', url: 'https://tevy.dev/models/rally-car/v1/lod0.glb', length: 4.05, mass: 1260, power: 210000, torque: 350, drive: 'AWD', wheelbase: 2.54, track: 1.58, asset: 'Rally Car · 60.473 triangles · CC0 1.0' },
+  sedan: { label: 'Berline exécutive · Midnight Executive', price: 18000, localUrl: import.meta.env.BASE_URL + 'assets/models/executive-sedan.glb', url: 'https://tevy.dev/models/family-sedan/v1/lod0.glb', length: 4.91, mass: 1720, power: 265000, torque: 430, drive: 'RWD', wheelbase: 2.86, track: 1.60, asset: 'Family Sedan · 149.996 triangles · CC0 1.0' },
+  gt: { label: 'Coupé GT · Midnight Touring', price: 22000, localUrl: import.meta.env.BASE_URL + 'assets/models/electric-grand-tourer.glb', url: 'https://tevy.dev/models/electric-gt/v1/lod0.glb', length: 4.67, mass: 1680, power: 410000, torque: 650, drive: 'RWD', wheelbase: 2.82, track: 1.62, asset: 'Electric Grand Tourer · 125.676 triangles · CC0 1.0' },
+  sportSedan: { label: 'Break sportif · Sport Touring', price: 28000, localUrl: import.meta.env.BASE_URL + 'assets/models/sport-wagon.glb', url: 'https://tevy.dev/models/estate-car/v1/lod0.glb', length: 4.7, mass: 1580, power: 285000, torque: 460, drive: 'AWD', wheelbase: 2.86, track: 1.60, asset: 'Family Estate Car · 44.776 triangles · CC0 1.0' },
+  suv: { label: 'SUV sportif · Shadowline', price: 25000, localUrl: import.meta.env.BASE_URL + 'assets/models/mid-size-suv.glb', url: 'https://tevy.dev/models/suv/v1/lod0.glb', length: 4.65, mass: 1910, power: 280000, torque: 460, drive: 'AWD', wheelbase: 2.82, track: 1.64, asset: 'Mid-Size SUV · 44.605 triangles · CC0 1.0' },
+  convertible: { label: 'Coupé classique · Heritage GT', price: 24000, localUrl: import.meta.env.BASE_URL + 'assets/models/heritage-gt-coupe.glb', url: 'https://tevy.dev/models/classic-coupe/v1/lod0.glb', length: 4.65, mass: 1520, power: 275000, torque: 410, drive: 'RWD', wheelbase: 2.72, track: 1.58, asset: 'Classic 1970s Coupe · 56.130 triangles · CC0 1.0' },
+  driftClassic: { label: 'Muscle car V8 · Old School', price: 26000, localUrl: import.meta.env.BASE_URL + 'assets/models/v8-muscle-coupe.glb', url: 'https://tevy.dev/models/muscle-car/v1/lod0.glb', length: 4.9, mass: 1480, power: 330000, torque: 610, drive: 'RWD', wheelbase: 2.82, track: 1.62, asset: 'Muscle Car · 54.908 triangles · CC0 1.0' },
   redCoupe: { label: 'Coupé sport rouge', price: 23000, localUrl: import.meta.env.BASE_URL + 'assets/models/red-sports-coupe.glb', url: 'https://tevy.dev/models/rally-car/v1/lod0.glb', mass: 1360, power: 345000, torque: 490, drive: 'RWD', wheelbase: 2.7, track: 1.62, asset: 'Red Sports Car · 19.4k triangles · CC0 1.0' },
   retroWedge: { label: 'Sportive rétro · années 80', price: 21000, localUrl: import.meta.env.BASE_URL + 'assets/models/retro-wedge.glb', url: 'https://tevy.dev/models/classic-coupe/v1/lod0.glb', mass: 1300, power: 330000, torque: 450, drive: 'RWD', wheelbase: 2.48, track: 1.60, asset: '1980s Wedge Sports Car · 19.9k triangles · CC0 1.0' },
   blueSports: { label: 'Coupé urbain · Night Runner', price: 18000, localUrl: import.meta.env.BASE_URL + 'assets/models/city-blue-sports.glb', url: 'https://tevy.dev/models/electric-gt/v1/lod1.glb', mass: 1380, power: 310000, torque: 460, drive: 'RWD', wheelbase: 2.66, track: 1.64, asset: 'Blue Sports Car · CC0 1.0 · variante sportive urbaine' },
@@ -449,9 +449,17 @@ export class CarModel {
 
     const pivots=new Map();
     const spectralWheels=new Map();
+    const wheelAliases={
+      wheel_fl:'wheel-front-left',wheel_fr:'wheel-front-right',
+      wheel_rl:'wheel-rear-left',wheel_rr:'wheel-rear-right',
+      wheel_front_left:'wheel-front-left',wheel_front_right:'wheel-front-right',
+      wheel_rear_left:'wheel-rear-left',wheel_rear_right:'wheel-rear-right'
+    };
     model.traverse((object)=>{
+      const normalizedObjectName=(object.name||'').toLowerCase().replace(/[\s-]+/g,'_').replace(/\.\d+$/,'');
       if(/^wheel-(front|rear)-(left|right)$/i.test(object.name))pivots.set(object.name.toLowerCase(),object);
-      const tireName=(object.name||'').toLowerCase().replace(/[\s-]+/g,'_').replace(/\.\d+$/,'');
+      if(wheelAliases[normalizedObjectName])pivots.set(wheelAliases[normalizedObjectName],object);
+      const tireName=normalizedObjectName;
       const tireMatch=tireName.match(/^(front|rear)_(left|right)_tire$/);
       if(object.isMesh&&tireMatch)spectralWheels.set(tireMatch[1]+'_'+tireMatch[2],object);
     });

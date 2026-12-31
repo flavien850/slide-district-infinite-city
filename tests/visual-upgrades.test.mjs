@@ -755,3 +755,27 @@ test('l’accueil NIGHT FOR DRIFT reprend la composition éditoriale de la réf�
   assert.ok(browser.includes("screenshot('menu-home',44)"));
   assert.ok(browser.includes("name:'Accueil mobile · raccourcis lisibles et empilés'"));
 });
+
+
+test('le showroom de l’accueil réinitialise les positions absolues du panneau Race', async () => {
+  const css = await read('src/ui/night-for-drift.css');
+  assert.ok(css.includes('#main-menu .nfd-home-car-slot .menu-car-card{'));
+  assert.ok(css.includes('display:flex;flex-direction:column;justify-content:stretch;'));
+  for (const selector of [
+    '.nfd-home-car-slot .menu-car-card-head',
+    '.nfd-home-car-slot .menu-car-name',
+    '.nfd-home-car-slot .menu-car-specs',
+    '.nfd-home-car-slot .menu-car-power-track',
+    '.nfd-home-car-slot .menu-car-selector',
+  ]) {
+    const start = css.indexOf('#main-menu ' + selector + '{');
+    assert.notEqual(start, -1, selector + ' doit avoir un reset propre à l’accueil');
+    const end = css.indexOf('}', start);
+    const rule = css.slice(start, end);
+    assert.ok(rule.includes('position:static') || (selector.endsWith('.menu-car-card-head') && rule.includes('position:static')),
+      selector + ' ne doit pas conserver son positionnement absolu du showroom Race');
+  }
+  assert.ok(css.includes('#main-menu .nfd-home-car-slot .menu-car-preview canvas{position:absolute;inset:0;width:100%;height:100%;display:block}'));
+  assert.ok(css.includes('#main-menu .nfd-home-car-slot .menu-car-preview{'));
+  assert.ok(css.includes('flex:1 1 58px;display:block;'));
+});

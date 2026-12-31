@@ -210,11 +210,18 @@ export class GameRenderer {
     this.composer.addPass(new OutputPass());
   }
 
+  setRenderPixelRatio(value) {
+    const ratio = Math.max(0.62, Math.min(Number(value) || 1, 2));
+    this.renderer.setPixelRatio(ratio);
+    this.composer?.setPixelRatio?.(ratio);
+    return ratio;
+  }
+
   setQuality(q) {
     const old = this.profile;
     this.profile = this.resolveQuality(q);
     this.quality = q;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.profile.pixelRatio));
+    this.setRenderPixelRatio(Math.min(window.devicePixelRatio || 1, this.profile.pixelRatio));
     this.renderer.shadowMap.enabled = this.profile.shadows;
     this.sun.castShadow = this.profile.shadows;
     this.sun.shadow.map?.dispose();
@@ -303,10 +310,12 @@ export class GameRenderer {
       this.scaleTimer = 0;
       const ratio=this.renderer.getPixelRatio();
       const target=Math.min(window.devicePixelRatio||1,this.profile.pixelRatio);
-      if (this.fps < 38 && ratio > 0.62) this.renderer.setPixelRatio(Math.max(0.62,ratio*0.84));
-      else if (this.fps < 47 && ratio > 0.68) this.renderer.setPixelRatio(Math.max(0.68,ratio*0.92));
-      else if (this.fps < 53 && ratio > 0.74) this.renderer.setPixelRatio(Math.max(0.74,ratio*0.97));
-      else if (this.fps > 58 && ratio < target) this.renderer.setPixelRatio(Math.min(target,ratio*1.025));
+      let nextRatio=ratio;
+      if (this.fps < 38 && ratio > 0.62) nextRatio=Math.max(0.62,ratio*0.84);
+      else if (this.fps < 47 && ratio > 0.68) nextRatio=Math.max(0.68,ratio*0.92);
+      else if (this.fps < 53 && ratio > 0.74) nextRatio=Math.max(0.74,ratio*0.97);
+      else if (this.fps > 58 && ratio < target) nextRatio=Math.min(target,ratio*1.025);
+      if (Math.abs(nextRatio-ratio) > 0.001) this.setRenderPixelRatio(nextRatio);
     }
   }
 

@@ -557,7 +557,17 @@ try {
     throw new Error('La marche arrière ne reste pas engagée : ' + JSON.stringify(reverse));
   }
 
-  await page.locator('#garage-open').click();
+  const garageButtonState=await page.locator('#garage-open').evaluate(button=>{
+    const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+    return {visible:style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0,
+      enabled:!button.disabled,rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height}};
+  });
+  if(!garageButtonState.visible||!garageButtonState.enabled){
+    throw new Error('Le bouton GARAGE du HUD n’est pas disponible : '+JSON.stringify(garageButtonState));
+  }
+  // The continuously rendered WebGL scene can keep the HUD bounds moving by
+  // sub-pixels; keep the visibility/enabled check, then dispatch a forced click.
+  await page.locator('#garage-open').click({force:true,timeout:3000});
   await page.waitForFunction(() => !document.querySelector('#garage')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.locator('#garage-car').selectOption('sports');
   await page.waitForFunction(() => window.slideDistrict?.car?.id === 'sports', null, { timeout: 5000 });

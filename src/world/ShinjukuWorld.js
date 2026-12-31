@@ -217,6 +217,9 @@ export class ShinjukuWorld {
 
     const previousSpawn = { ...(this.spawnPoint ?? { x: 0, z: 0, yaw: 0 }) };
     const wasFallback = this.usingFallback || Boolean(this.fallbackGroup);
+    // Keep the visual density consistent even on a very fast PLATEAU response:
+    // create the authored local district dressing before its road is discarded.
+    if (!this.fallbackGroup && !this.nightDressingGroup) this.createFallbackStartStreet();
     this.spawnPoint = realSpawn;
     this.orthoGroundY = (Number.isFinite(realSpawn.y) ? realSpawn.y : 0) - 0.32;
     for (const entry of this.orthoTiles.values()) entry.mesh.position.y = this.orthoGroundY;

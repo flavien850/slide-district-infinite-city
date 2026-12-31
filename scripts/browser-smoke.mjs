@@ -296,7 +296,8 @@ try {
   });
   report.world = safeJSON(scene);
   if (!scene.started || scene.mode !== 'freestyle' || scene.track !== 'shinjuku-real'
-      || scene.timeMode !== 'night' || !scene.worldReady
+      || scene.timeMode !== 'night' || !scene.worldReady || !scene.realDataReady || scene.usingFallback
+      || scene.loadedModels.buildings < 1 || scene.loadedModels.roads < 1
       || scene.canvas.clientWidth === 0 || scene.canvas.clientHeight === 0 || !scene.webgl2) {
     throw new Error('La session principale Shinjuku de nuit ne s’est pas initialisée correctement : ' + JSON.stringify(scene));
   }

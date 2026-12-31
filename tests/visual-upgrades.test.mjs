@@ -384,14 +384,15 @@ test('la voiture de base est prioritaire et son modèle vedette reçoit le trait
   const manifest = await read('scripts/download-assets.mjs');
   const showroom = await read('src/ui/GarageCarPreview.js');
   assert.ok(profile.includes("selectedCar:'sports'"));
-  assert.ok(car.includes("sports: { label: 'Coupé sportif · Spectral GT RS'"));
+  assert.ok(car.includes("sports: { label: 'Coupé sportif · Apex Mid-engine'"));
   assert.ok(car.includes("Modèle vedette haute définition"));
   assert.ok(car.includes("role === 'paint' ? ' · HD clearcoat' : ' · HD glass'"));
   assert.ok(car.includes("material.clearcoat = Math.max(material.clearcoat ?? 0, .96)"));
   assert.ok(car.includes("material.envMapIntensity = Math.max(material.envMapIntensity ?? 1, 1.55)"));
   assert.ok(manifest.indexOf("id: 'sports-car'") < manifest.indexOf("id: 'engine-loop-0'"));
   assert.ok(showroom.includes('PerspectiveCamera(36,1,.1,160)'));
-  assert.ok(showroom.includes('this.performanceMode?.62:.90'));
+  assert.ok(showroom.includes('this.framingOffset=radius*.66'));
+  assert.ok(showroom.includes('degToRad(this.camera.fov/2))*1.18'));
 });
 
 test('le redimensionnement adaptatif synchronise le renderer et les cibles EffectComposer', async () => {
@@ -402,14 +403,24 @@ test('le redimensionnement adaptatif synchronise le renderer et les cibles Effec
   assert.ok(renderer.includes('this.setRenderPixelRatio(Math.min(window.devicePixelRatio || 1, this.profile.pixelRatio))'));
 });
 
-test('la flotte réaliste repose sur des voitures Tevy CC0 haute densité et des assets de rue japonais détaillés', async () => {
+test('la flotte joueur utilise des voitures CC0 à pivots nommés et les quartiers gardent leurs assets détaillés', async () => {
   const downloader = await read('scripts/download-assets.mjs');
   const catalog = JSON.parse(await read('assets.json'));
-  for (const token of ['tevy.dev/models/classic-coupe/v1/lod0.glb','tevy.dev/models/family-sedan/v1/lod0.glb','tevy.dev/models/electric-gt/v1/lod0.glb','tevy.dev/models/suv/v1/lod0.glb']) assert.ok(downloader.includes(token), token);
+  for (const token of [
+    'cdn.3dassets.dev/assets/32495/v1/model.glb',
+    'cdn.3dassets.dev/assets/32494/v1/model.glb',
+    'cdn.3dassets.dev/assets/32492/v1/model.glb',
+    'cdn.3dassets.dev/assets/32488/v1/model.glb',
+    'cdn.3dassets.dev/assets/32514/v1/model.glb',
+    'cdn.3dassets.dev/assets/32518/v1/model.glb',
+    'cdn.3dassets.dev/assets/32491/v1/model.glb',
+    'cdn.3dassets.dev/assets/32515/v1/model.glb'
+  ]) assert.ok(downloader.includes(token), token);
   for (const token of ['tevy.dev/models/cherry-blossom-tree/v1/lod1.glb','tevy.dev/models/izakaya-front/v1/lod0.glb','tevy.dev/models/apartment-block/v2/lod1.glb']) assert.ok(downloader.includes(token), token);
-  assert.ok(catalog.metadata.vehicle_quality.includes('159 952'));
+  assert.ok(catalog.metadata.vehicle_quality.includes('48 688'));
+  assert.ok(catalog.metadata.vehicle_quality.includes('30 124'));
   assert.ok(catalog.metadata.city_detail.includes('façade izakaya'));
-  assert.equal(downloader.includes('cdn.3dassets.dev'), false);
+  assert.ok(downloader.includes('cdn.3dassets.dev'));
 });
 
 

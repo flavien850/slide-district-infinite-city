@@ -72,11 +72,14 @@ test('le manifeste utilise des sources contrôlées et comprend les ressources P
   assert.equal(MANIFEST.some((asset) => asset.type === 'ambientcg-zip' && asset.id === 'asphalt030-photogrammetry'), true);
   const blockedCarSources=MANIFEST.filter((asset)=>['cars','traffic-vehicles'].includes(asset.category)&&asset.url.includes('mint.gg'));
   assert.equal(blockedCarSources.length,0,'les voitures doivent venir de sources CDN CORS accessibles');
-  const carAssets=MANIFEST.filter((asset)=>['cars','traffic-vehicles'].includes(asset.category)&&asset.url.startsWith('https://tevy.dev/models/'));
-  assert.ok(carAssets.length>=17);
+  const carAssets=MANIFEST.filter((asset)=>['cars','traffic-vehicles'].includes(asset.category));
+  assert.ok(carAssets.length>=20);
   assert.ok(carAssets.every((asset)=>asset.license==='CC0-1.0'));
   assert.ok(carAssets.every((asset)=>asset.url.includes('/v') && asset.url.endsWith('.glb')));
-  assert.equal(MANIFEST.some((asset)=>asset.url.includes('cdn.3dassets.dev')),false);
+  assert.ok(carAssets.every((asset)=>asset.url.startsWith('https://tevy.dev/models/') || asset.url.startsWith('https://cdn.3dassets.dev/assets/')));
+  for (const id of ['32495','32494','32492','32488','32514','32518','32491','32515']) {
+    assert.ok(carAssets.some((asset)=>asset.url==='https://cdn.3dassets.dev/assets/'+id+'/v1/model.glb'),id);
+  }
   for (const id of ['city-bus', 'licensed-taxi', 'delivery-van', 'road-motorcycle', 'japanese-bookshop', 'japanese-external-staircase', 'realistic-street-lamp', 'city-blue-sports', 'city-navy-sedan', 'japanese-cherry-tree', 'drink-vending-machine']) {
     assert.equal(MANIFEST.some((asset) => asset.id === id), true, `${id} absent du manifeste`);
   }

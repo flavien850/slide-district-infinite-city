@@ -2,43 +2,83 @@
   "cars": [
     {
       "id": "sports",
-      "name": "Coupé sportif",
+      "name": "Coupé sportif à moteur central",
       "url": "https://cdn.3dassets.dev/assets/32495/v1/model.glb",
       "license": "CC0-1.0",
       "source": "https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-sports-car-900de487",
       "triangles": 48688,
       "role": "player car",
-      "local_file": "/assets/models/sports-car.glb"
+      "local_file": "/assets/models/mid-engine-sports-car.glb",
+      "animations": [
+        "door-open",
+        "door-close",
+        "bonnet-open",
+        "bonnet-close",
+        "boot-open",
+        "boot-close",
+        "steer",
+        "wheel-roll"
+      ]
     },
     {
       "id": "hatch",
-      "name": "Compacte sportive",
+      "name": "Hot hatch sportive",
       "url": "https://cdn.3dassets.dev/assets/32494/v1/model.glb",
       "license": "CC0-1.0",
       "source": "https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-hot-hatch-6b2d198f",
       "triangles": 31516,
-      "role": "player car and traffic",
-      "local_file": "/assets/models/sport-hatch.glb"
+      "role": "player car",
+      "local_file": "/assets/models/hot-hatch-cc0.glb",
+      "animations": [
+        "door-open",
+        "door-close",
+        "bonnet-open",
+        "bonnet-close",
+        "boot-open",
+        "boot-close",
+        "steer",
+        "wheel-roll"
+      ]
     },
     {
       "id": "sedan",
-      "name": "Berline premium",
+      "name": "Berline exécutive",
       "url": "https://cdn.3dassets.dev/assets/32492/v1/model.glb",
       "license": "CC0-1.0",
       "source": "https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-executive-saloon-4895d629",
       "triangles": 31180,
-      "role": "player car and traffic",
-      "local_file": "/assets/models/premium-sedan.glb"
+      "role": "player car",
+      "local_file": "/assets/models/executive-saloon-cc0.glb",
+      "animations": [
+        "door-open",
+        "door-close",
+        "bonnet-open",
+        "bonnet-close",
+        "boot-open",
+        "boot-close",
+        "steer",
+        "wheel-roll"
+      ]
     },
     {
       "id": "gt",
-      "name": "Coupé sport JDM",
-      "url": "https://tevy.dev/models/classic-coupe/v1/lod0.glb",
+      "name": "Coupé grand tourisme",
+      "url": "https://cdn.3dassets.dev/assets/32488/v1/model.glb",
       "license": "CC0-1.0",
-      "source": "https://tevy.dev/models/classic-coupe",
-      "triangles": 19600,
-      "role": "player car and traffic · coupé JDM",
-      "local_file": "/assets/models/gt-coupe.glb"
+      "source": "https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-coupe-ea7addee",
+      "triangles": 30124,
+      "role": "player car",
+      "local_file": "/assets/models/grand-touring-coupe.glb",
+      "animations": [
+        "door-open",
+        "door-close",
+        "bonnet-open",
+        "bonnet-close",
+        "boot-open",
+        "boot-close",
+        "steer",
+        "wheel-roll"
+      ]
     },
     {
       "id": "sport-sedan",
@@ -48,7 +88,7 @@
       "source": "https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-sports-saloon-2d5d5fdd",
       "triangles": 31484,
       "role": "player car and traffic",
-      "local_file": "/assets/models/sport-sedan.glb",
+      "local_file": "/assets/models/sports-saloon-cc0.glb",
       "animations": [
         "door-open",
         "door-close",
@@ -68,7 +108,7 @@
       "source": "https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-coupe-suv-1d7105aa",
       "triangles": 31452,
       "role": "player car and traffic",
-      "local_file": "/assets/models/coupe-suv.glb",
+      "local_file": "/assets/models/coupe-suv-cc0.glb",
       "animations": [
         "door-open",
         "door-close",
@@ -82,13 +122,13 @@
     },
     {
       "id": "convertible",
-      "name": "Cabriolet sportif",
+      "name": "Cabriolet quatre places, capote relevée",
       "url": "https://cdn.3dassets.dev/assets/32491/v1/model.glb",
       "license": "CC0-1.0",
       "source": "https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-convertible-c109cc89",
       "triangles": 29056,
-      "role": "player car and traffic",
-      "local_file": "/assets/models/convertible.glb",
+      "role": "player car",
+      "local_file": "/assets/models/convertible-roof-up.glb",
       "animations": [
         "door-open",
         "door-close",
@@ -99,6 +139,26 @@
         "steer",
         "wheel-roll"
       ]
+    },
+    {
+      "id": "drift-classic-coupe",
+      "name": "Coupé muscle classique",
+      "url": "https://cdn.3dassets.dev/assets/32515/v1/model.glb",
+      "source": "https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-classic-coupe-a7bcc406",
+      "triangles": 30148,
+      "local_file": "/assets/models/classic-muscle-coupe.glb",
+      "role": "player car",
+      "animations": [
+        "door-open",
+        "door-close",
+        "bonnet-open",
+        "bonnet-close",
+        "boot-open",
+        "boot-close",
+        "steer",
+        "wheel-roll"
+      ],
+      "license": "CC0-1.0"
     }
   ],
   "pedestrians": [
@@ -421,7 +481,7 @@
     "pbr_note": "Cartes PBR procédurales de secours, puis chargement optionnel local de six séries CC0 photogrammétriques 1K : Asphalt030, Asphalt033, Concrete047A, Bricks105, Ground107 et AsphaltDamage001. Elles remplacent progressivement les matériaux sans bloquer la scène.",
     "license_note": "Les sources nouvellement ajoutées ont été vérifiées sur les pages fournisseurs. La liste reviewed_not_integrated n'est pas considérée comme ressource libre tant que sa licence n'a pas été confirmée.",
     "urban_landmarks": "Tokyo affiche des scènes CC0 détaillées et modulaires : Japanese School and City Street (56k tris / 2.2 MB) et Izakaya Alley and Ramen Shop (71k tris / 1.6 MB), complétées par des arbres sakura détaillés, des distributeurs japonais, des lampadaires et des véhicules stationnés. Les scènes sont fusionnées par matériau pour réduire les appels de rendu.",
-    "vehicle_quality": "Voitures du garage en GLB Tevy CC0 LOD0 : supercar (159 952 triangles), berline (149 996), GT électrique (125 676), rallye (60 473), coupé classique (56 130), muscle car (54 908), compacte (46 170), SUV (44 605). Le trafic utilise les LOD1 locaux.",
+    "vehicle_quality": "La flotte joueur a été alignée sur des GLB CC0 à l’échelle réelle : coupé à moteur central (48 688 triangles), hot hatch (31 516), berline exécutive (31 180), coupé GT (30 124), berline sportive (31 484), SUV coupé (31 452), cabriolet (29 056) et coupé muscle (30 148). Chaque modèle documenté expose 8 matériaux et 8 clips d’animation (portes, capot, coffre, direction et roues). Les véhicules de trafic gardent des LOD locaux pour limiter les coûts de rendu.",
     "city_detail": "Shinjuku vivant : cerisier en fleur, distributeurs japonais, lampadaires LED, bancs, abribus, poubelles, façade izakaya, vitrines commerciales, tour résidentielle, immeuble étroit et climatiseurs extérieurs, foule animée et circulation bidirectionnelle."
   },
   "parked_vehicles": [

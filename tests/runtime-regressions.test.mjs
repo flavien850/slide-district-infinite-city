@@ -236,18 +236,23 @@ test('la commande S reste en marche arrière tant que reverseActive est vrai', a
   assert.match(game, /reverseActive: this\.state\?\.reverseActive \?\? false/);
 });
 
-test('le modèle CC0 Spectral GT RS est déclaré avec axe avant +X, quatre pneus et animations de garage', async () => {
+test('les véhicules joueurs principaux utilisent les GLB CC0 à pivots +Z et animations de carrosserie', async () => {
   const car = await readFile(new URL('../src/vehicle/CarModel.js', import.meta.url), 'utf8');
   const manifest = await readFile(new URL('../scripts/download-assets.mjs', import.meta.url), 'utf8');
   const license = await readFile(new URL('../public/assets/ASSET-LICENSES.md', import.meta.url), 'utf8');
-  assert.ok(car.includes("forwardAxis: '+X'"));
-  assert.ok(car.includes('model.rotation.y = -Math.PI / 2'));
-  assert.ok(car.includes("tireMatch=tireName.match(/^(front|rear)_(left|right)_tire$/)"));
-  assert.ok(car.includes('Doors_PingPong'));
-  assert.ok(car.includes('Hood_Service_PingPong'));
-  assert.ok(car.includes('Steering_Input_PingPong'));
-  assert.ok(manifest.includes('JaronKBragg7337/spectral-gt-rs'));
+  assert.ok(car.includes("sports: { label: 'Coupé sportif · Apex Mid-engine'"));
+  assert.ok(car.includes("forwardAxis: '+Z', length: 4.622"));
+  assert.ok(car.includes("gt: { label: 'Coupé GT · Midnight Touring'"));
+  assert.ok(car.includes("forwardAxis: '+Z', length: 4.702"));
+  assert.ok(car.includes('pivots.set(object.name.toLowerCase(),object)'));
+  assert.ok(car.includes('wheelNames.map(name=>pivots.get(name))'));
+  assert.ok(car.includes('this.wheelSpinAxis=modelForwardAxis'));
+  assert.ok(car.includes('this.animationClips=new Map((animations??[]).map((clip)=>[clip.name,clip]))'));
+  for (const id of ['32495','32494','32492','32488','32514','32518','32491','32515']) {
+    assert.ok(manifest.includes('https://cdn.3dassets.dev/assets/'+id+'/v1/model.glb'),id);
+  }
   assert.ok(license.includes('CC0 1.0 Universal'));
+  assert.ok(license.includes('Grand touring coupe'));
 });
 
 test('le reset de la voiture ne met pas la simulation en pause et neutralise les anciennes commandes', () => {
@@ -266,7 +271,7 @@ test('la lumière de jour conserve le contraste des véhicules et réduit le voi
   const citySource = await readFile(new URL('../src/world/ShinjukuWorld.js', import.meta.url), 'utf8');
   assert.ok(rendererSource.includes('this.renderer.toneMappingExposure = 0.44 + day * 0.10 + dusk * 0.025 - wet * 0.02'));
   assert.ok(rendererSource.includes('0.000045 + night * 0.00006 + wet * 0.00003'));
-  assert.ok(rendererSource.includes('this.sun.intensity = 0.03 + day * 1.08 + dusk * 0.32'));
+  assert.ok(rendererSource.includes('this.sun.intensity = 0.03 + day * 0.88 + dusk * 0.26;'));
   assert.ok(rendererSource.includes('this.bloomPass.threshold = Math.max(0.82'));
   assert.ok(citySource.includes('color: 0xc9d0d2'));
   assert.ok(citySource.includes('toneMapped: true'));

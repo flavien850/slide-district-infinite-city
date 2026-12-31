@@ -8,30 +8,21 @@ Branche `main` préservée ; aucune publication de la refonte en production.
 
 | Contrôle | État observé |
 |---|---|
-| Source et tests Node.js | Dernier run terminé sur une révision intermédiaire : 238/245 tests réussis. Les 7 échecs concernaient les anciennes assertions de menu pendant le déplacement du showroom dans l’accueil. Les assertions et le balisage ont depuis été réalignés. |
-| Assets CC0 | Le dernier run n'a pas atteint cette étape, car les tests s'étaient arrêtés avant. |
-| Build Vite | À revalider sur la révision actuelle. |
-| Smoke test Chromium | À revalider sur la révision actuelle. |
+| Source et tests Node.js | Dernière exécution complète connue : 244 tests, avec une assertion statique erronée sur le parcours Pause ; assertion corrigée ensuite. Une nouvelle exécution complète est requise pour la version avec la planche exacte. |
+| Assets CC0 et build Vite | Le téléchargement des ressources et le build ont réussi sur la version intermédiaire de l’accueil en mosaïque CSS. La version avec les deux images de référence doit encore passer le workflow complet. |
+| Smoke test Chromium | Le tableau de bord CSS précédent a été affiché ; la version desktop utilisant la planche exacte et ses hotspots n'a pas encore été validée par Chromium. |
 | Publication GitHub Pages | Non effectuée depuis cette branche. |
-| Fusion vers `main` | Non effectuée pour la passe Shinjuku. |
+| Fusion vers `main` | Non effectuée pour cette passe. |
 
-Dernier run intermédiaire : https://github.com/flavien850/slide-district-infinite-city/actions/runs/53014147864  
-Dernier contrôle Chromium entièrement vert sur l'ancienne version de référence : https://github.com/flavien850/slide-district-infinite-city/actions/runs/52967530467
+**La version actuelle ne doit pas être déclarée validée avant la réussite du workflow complet, y compris le parcours Chromium.** La validation antérieure sur `main` ne certifie pas cette révision.
 
-**Ne pas traiter cette refonte comme validée tant que le workflow complet de la révision actuelle n'a pas terminé le build et Chromium.** La réussite de l'ancien run sur `main` ne certifie pas cette nouvelle interface.
+## Accueil NIGHT FOR DRIFT — référence graphique fournie
 
-## Accueil NIGHT FOR DRIFT — nouvelle référence graphique
+Sur ordinateur, l'accueil utilise la planche graphique fournie, découpée en deux images WebP optimisées pour le chargement. Cette composition conserve les images, la typographie, les panneaux, les proportions et les textes de la référence.
 
-L'accueil a été restructuré d'après la planche de référence fournie :
-- bandeau supérieur avec identité NIGHT FOR DRIFT, voiture 3D sélectionnée et panneau « À propos du jeu » ;
-- rangée de trois cartes pour les menus, le garage et les voitures ;
-- rangée de quatre cartes pour les circuits, la conduite, les villes et la météo ;
-- rangée inférieure pour les modes, la progression, l'ambiance et l'appel à jouer ;
-- raccourcis lisibles dédiés aux petits écrans.
+Les zones interactives transparentes ouvrent les vraies fonctionnalités : jouer/course, garage 3D, voitures, circuits, défis, mode drift, monde ouvert, météo/options, carrière/progression et ambiance audio/graphique.
 
-Le canvas 3D et le sélecteur de voiture restent les vrais éléments du jeu, déplacés entre l'accueil et le panneau de course. Les raccourcis utilisent les actions déjà présentes : garage, sélection de voitures, modes de jeu, villes libres, carrière et options. La progression affichée est liée au profil local du joueur.
-
-Le smoke test Chromium a été adapté pour vérifier les dimensions du bandeau, la présence du véhicule 3D, les trois rangées de cartes, les raccourcis mobiles et le retour de course vers l'accueil. Ces nouveaux contrôles restent **en attente d'un run vert**.
+Sur mobile, la planche fixe est masquée et l'accueil responsive natif reste disponible avec des raccourcis tactiles lisibles. Le smoke test Chromium vérifie le chargement des deux images, la taille et le ratio de la planche, les hotspots accessibles et le repli mobile. Cette version exacte reste en attente d'un run vert.
 
 ## Moteur, scène et contenu
 

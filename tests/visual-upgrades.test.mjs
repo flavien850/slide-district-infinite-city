@@ -796,3 +796,35 @@ test('le smoke test retourne explicitement à l’accueil avant le raccourci Gar
   assert.ok(smoke.includes("await page.waitForFunction(()=>!document.querySelector('#menu-home-panel')?.classList.contains('hidden')"));
   assert.ok(smoke.includes("#menu-home-panel [data-menu-action=\"garage\"]"));
 });
+
+test('l’accueil desktop affiche la planche graphique fournie avec des hotspots reliés aux vrais panneaux', async () => {
+  const html = await read('index.html');
+  const css = await read('src/ui/night-for-drift.css');
+  const smoke = await read('scripts/browser-smoke.mjs');
+  for (const token of [
+    'id="nfd-home-artboard"',
+    'src="./assets/ui/nfd-home-top.webp"',
+    'src="./assets/ui/nfd-home-bottom.webp"',
+    'id="nfd-home-hotspot-play"',
+    'id="nfd-home-hotspot-garage"',
+    'id="nfd-home-hotspot-cars"',
+    'id="nfd-home-hotspot-tracks"',
+    'id="nfd-home-hotspot-cities"',
+    'id="nfd-home-hotspot-weather"',
+    'id="nfd-home-hotspot-progression"',
+    'id="nfd-home-hotspot-ambiance"',
+    'id="nfd-home-hotspot-cta"',
+    'id="nfd-home-mode-freestyle"',
+    'id="nfd-home-mode-challenges"',
+  ]) assert.ok(html.includes(token), token);
+  for (const token of [
+    '#nfd-home-artboard','.nfd-home-artboard-image',
+    '.nfd-home-artboard-hotspot:hover','#nfd-home-hotspot-play',
+    '#nfd-home-hotspot-garage','#nfd-home-mode-freestyle',
+    '@media(max-width:820px)',
+  ]) assert.ok(css.includes(token), token);
+  assert.ok(smoke.includes('homeReference.loadedImages!==2'));
+  assert.ok(smoke.includes('homeReference.hotspotCount<18'));
+  assert.ok(smoke.includes("name:'Accueil desktop · planche de référence exacte et zones interactives'"));
+  assert.ok(smoke.includes('mobileHome.referenceHidden'));
+});

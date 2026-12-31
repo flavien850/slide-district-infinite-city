@@ -138,7 +138,7 @@ async function returnToRaceMenu() {
   await page.waitForFunction(() => !document.querySelector('#main-menu')?.classList.contains('hidden')
     && document.querySelector('#main-menu')?.classList.contains('is-home')
     && !document.querySelector('#menu-home-panel')?.classList.contains('hidden'), null, { timeout: 5000 });
-  await page.locator('#main-menu .nfd-home-primary').click();
+  await page.locator('#main-menu #nfd-home-hotspot-play').click();
   await page.waitForFunction(()=>!document.querySelector('#menu-session-panel')?.classList.contains('hidden'),null,{timeout:5000});
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });
   report.journeys.push({ name: 'Retour au menu et panneau Race', status: 'passed', observed: 'La session est arrêtée, le HUD est masqué ; l’accueil puis le panneau Race redeviennent accessibles.' });
@@ -210,38 +210,34 @@ try {
       && slot?.contains(canvas) && rect?.width>=180 && rect?.height>=65;
   },null,{timeout:10000});
   await page.waitForTimeout(450);
-  const homeDashboard=await page.evaluate(()=>{
-    const rect=(selector)=>document.querySelector(selector)?.getBoundingClientRect();
-    const hero=rect('#menu-home-panel .nfd-home-hero');
-    const canvas=rect('#menu-car-preview-canvas');
-    const about=rect('#menu-home-panel .nfd-home-about');
-    const rowThree=rect('#menu-home-panel .nfd-home-feature-row-three');
-    const rowFour=rect('#menu-home-panel .nfd-home-feature-row-four');
-    const bottom=rect('#menu-home-panel .nfd-home-bottom-row');
+  const homeReference=await page.evaluate(()=>{
+    const board=document.querySelector('#nfd-home-artboard');
+    const box=board?.getBoundingClientRect();
+    const images=[...(board?.querySelectorAll('img')??[])].map(image=>({
+      source:image.getAttribute('src')??'',complete:image.complete,width:image.naturalWidth,height:image.naturalHeight
+    }));
+    const hotspots=[...(board?.querySelectorAll('button.nfd-home-artboard-hotspot')??[])];
     return {
       homeActive:document.querySelector('#main-menu')?.classList.contains('is-home')??false,
-      hero:hero?{width:hero.width,height:hero.height}:null,
-      carPreview:canvas?{width:canvas.width,height:canvas.height}:null,
-      about:about?{width:about.width,height:about.height}:null,
-      featureRows:[rowThree,rowFour,bottom].map(item=>item?{width:item.width,height:item.height}:null),
-      featureCards:document.querySelectorAll('#menu-home-panel .nfd-home-feature-card').length,
-      shortcutsVisible:getComputedStyle(document.querySelector('#menu-home-panel .nfd-home-mobile-shortcuts')).display!=='none',
-      modeButtons:document.querySelectorAll('#menu-home-panel [data-mode-pick]').length,
+      boardVisible:!!board&&getComputedStyle(board).display!=='none',
+      board:box?{width:box.width,height:box.height,ratio:box.width/Math.max(1,box.height)}:null,
+      images,loadedImages:images.filter(image=>image.complete&&image.width>=1000&&image.height>=300).length,
+      hotspotCount:hotspots.length,labelledHotspots:hotspots.every(button=>(button.getAttribute('aria-label')??'').trim().length>0),
+      playVisible:(()=>{const rect=document.querySelector('#nfd-home-hotspot-play')?.getBoundingClientRect();return !!rect&&rect.width>0&&rect.height>0;})()
     };
   });
-  report.homeDashboard=homeDashboard;
-  if(!homeDashboard.homeActive||!homeDashboard.hero||homeDashboard.hero.width<700
-    ||!homeDashboard.carPreview||homeDashboard.carPreview.width<180||homeDashboard.carPreview.height<65
-    ||!homeDashboard.about||homeDashboard.about.width<120
-    ||homeDashboard.featureRows.some(row=>!row||row.width<600||row.height<45)
-    ||homeDashboard.featureCards<9||homeDashboard.modeButtons<5){
-    throw new Error('Le nouvel accueil NIGHT FOR DRIFT ne respecte pas la disposition attendue : '+JSON.stringify(homeDashboard));
+  report.homeReference=homeReference;
+  if(!homeReference.homeActive||!homeReference.boardVisible||!homeReference.board
+    ||homeReference.board.width<700||homeReference.board.height<380
+    ||homeReference.board.ratio<1.65||homeReference.board.ratio>1.9
+    ||homeReference.images.length!==2||homeReference.loadedImages!==2
+    ||homeReference.hotspotCount<18||!homeReference.labelledHotspots||!homeReference.playVisible){
+    throw new Error('La planche de référence NIGHT FOR DRIFT ou ses zones interactives ne sont pas prêtes : '+JSON.stringify(homeReference));
   }
   await screenshot('menu-home',44);
-  report.journeys.push({name:'Accueil NIGHT FOR DRIFT · mosaïque et voiture 3D',status:'passed',
-    observed:homeDashboard.featureCards+' cartes interactives · '+homeDashboard.modeButtons+' raccourcis de mode · aperçu 3D '+Math.round(homeDashboard.carPreview.width)+'×'+Math.round(homeDashboard.carPreview.height)+'.'});
-
-  await page.locator('#main-menu .nfd-home-primary').click();
+  report.journeys.push({name:'Accueil desktop · planche de référence exacte et zones interactives',status:'passed',
+    observed:'Planche '+Math.round(homeReference.board.width)+'×'+Math.round(homeReference.board.height)+' · 2 images chargées · '+homeReference.hotspotCount+' zones accessibles.'});
+  await page.locator('#main-menu #nfd-home-hotspot-play').click();
   await page.waitForFunction(()=>!document.querySelector('#menu-session-panel')?.classList.contains('hidden'),null,{timeout:5000});
   const menuCategories=['race','cars','tuning','paint','fast-race'];
   for(const category of menuCategories){
@@ -316,17 +312,21 @@ try {
   report.journeys.push({name:'Navigation mobile · cinq onglets visibles',status:'passed',observed:'5 onglets visibles sans débordement à 375 px.'});
   await page.locator('#main-menu .menu-top-action[data-menu-tab="home"]').click();
   const mobileHome=await page.evaluate(()=>{
+    const board=document.querySelector('#nfd-home-artboard');
+    const hero=document.querySelector('#menu-home-panel .nfd-home-hero');
     const shortcuts=document.querySelector('#menu-home-panel .nfd-home-mobile-shortcuts');
     const rect=shortcuts?.getBoundingClientRect();
     const buttons=[...(shortcuts?.querySelectorAll('button')??[])];
     return {active:document.querySelector('#main-menu')?.classList.contains('is-home')??false,
+      referenceHidden:!board||getComputedStyle(board).display==='none',
+      responsiveHeroVisible:!!hero&&hero.getBoundingClientRect().width>0,
       shortcutDisplay:shortcuts?getComputedStyle(shortcuts).display:'missing',
       shortcutCount:buttons.length,
       buttonsInside:buttons.every(button=>{const box=button.getBoundingClientRect();return box.width>0&&box.left>=0&&box.right<=innerWidth;}),
       homeHeight:document.querySelector('#menu-home-panel')?.getBoundingClientRect().height??0};
   });
   report.mobileHome=mobileHome;
-  if(!mobileHome.active||mobileHome.shortcutDisplay==='none'||mobileHome.shortcutCount!==7
+  if(!mobileHome.active||!mobileHome.referenceHidden||!mobileHome.responsiveHeroVisible||mobileHome.shortcutDisplay==='none'||mobileHome.shortcutCount!==7
     ||!mobileHome.buttonsInside||mobileHome.homeHeight<500){
     throw new Error('L’accueil mobile ne présente pas ses raccourcis lisibles : '+JSON.stringify(mobileHome));
   }

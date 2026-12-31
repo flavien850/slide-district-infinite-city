@@ -203,7 +203,7 @@ test('le menu propose cinq catégories façon garage avec aperçu 3D central', a
   assert.ok(html.includes("class=\"menu-nav-tabs\""));
   assert.ok(html.includes('id="fast-race-start"'));
   assert.ok(game.includes('cycleMenuTab(direction)'));
-  assert.ok(game.includes('button.style.order = String(centeredOrder)'));
+  assert.ok(game.includes('button.style.order = String(index)'));
   assert.ok(game.includes('button.classList.remove(\'is-out-of-range\')'));
   assert.ok(game.includes('this.menuTabIndex + step + categories.length) % categories.length'));
   assert.ok(game.includes('const visiblePanel=active;'));

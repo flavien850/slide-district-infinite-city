@@ -33,11 +33,11 @@
     {
       "id": "gt",
       "name": "Coupé sport JDM",
-      "url": "https://tevy.dev/models/supercar/v2/lod0.glb",
+      "url": "https://tevy.dev/models/classic-coupe/v1/lod0.glb",
       "license": "CC0-1.0",
-      "source": "https://tevy.dev/",
+      "source": "https://tevy.dev/models/classic-coupe",
       "triangles": 19600,
-      "role": "player car and traffic",
+      "role": "player car and traffic · coupé JDM",
       "local_file": "/assets/models/gt-coupe.glb"
     },
     {

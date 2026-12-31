@@ -4055,7 +4055,7 @@ export class WorldStreamer {
     const upperFrames=new THREE.InstancedMesh(new THREE.BoxGeometry(.20,3.05,.26),this.materials.circuitFence,bayCount+1);
     const shutters=new THREE.InstancedMesh(new THREE.BoxGeometry(10.55,4.25,.18),this.materials.black,bayCount);
     const frames=new THREE.InstancedMesh(new THREE.BoxGeometry(11.25,4.55,.22),this.materials.circuitFence,bayCount);
-    const columns=new THREE.InstancedMesh(new THREE.BoxGeometry(.72,5.45,1.05),this.materials.circuitConcrete,bayCount+1);
+    const garageColumns=new THREE.InstancedMesh(new THREE.BoxGeometry(.72,5.45,1.05),this.materials.circuitConcrete,bayCount+1);
     for(let i=0;i<bayCount;i++){
       const x=-(bayCount-1)*bayPitch*.5+i*bayPitch;
       dummy.position.set(x,8.0,pitDepth/2-.92);dummy.updateMatrix();upperGlass.setMatrixAt(i,dummy.matrix);
@@ -4073,17 +4073,17 @@ export class WorldStreamer {
     }
     for(let i=0;i<=bayCount;i++){
       const x=-(bayCount*.5)*bayPitch+i*bayPitch;
-      dummy.position.set(x,2.72,pitDepth/2-.55);dummy.updateMatrix();columns.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(x,2.72,pitDepth/2-.55);dummy.updateMatrix();garageColumns.setMatrixAt(i,dummy.matrix);
       if(i<bayCount){
         dummy.position.set(x,8.0,pitDepth/2-.78);dummy.updateMatrix();upperFrames.setMatrixAt(i,dummy.matrix);
       }
     }
     dummy.position.set(pitLength*.5-bayPitch*.5,8.0,pitDepth/2-.78);dummy.updateMatrix();upperFrames.setMatrixAt(bayCount,dummy.matrix);
     upperGlass.instanceMatrix.needsUpdate=true;upperFrames.instanceMatrix.needsUpdate=true;
-    shutters.instanceMatrix.needsUpdate=true;frames.instanceMatrix.needsUpdate=true;columns.instanceMatrix.needsUpdate=true;
+    shutters.instanceMatrix.needsUpdate=true;frames.instanceMatrix.needsUpdate=true;garageColumns.instanceMatrix.needsUpdate=true;
     upperGlass.name='le-mans-pit-upper-glazing';upperFrames.name='le-mans-pit-window-mullions';
-    shutters.name='le-mans-open-front-garage-shutters';frames.name='le-mans-garage-bay-frames';columns.name='le-mans-garage-columns';
-    pit.add(upperGlass,upperFrames,shutters,frames,columns);
+    shutters.name='le-mans-open-front-garage-shutters';frames.name='le-mans-garage-bay-frames';garageColumns.name='le-mans-garage-columns';
+    pit.add(upperGlass,upperFrames,shutters,frames,garageColumns);
     const roof=new THREE.Mesh(new THREE.BoxGeometry(pitLength+8,.68,pitDepth+4),this.materials.circuitRoof);
     roof.position.set(0,13.8,0);roof.castShadow=true;pit.add(roof);
     const hvacCount=12;

@@ -139,6 +139,11 @@ try {
   });
   report.browser = { version: browser.version(), engine: 'Chromium / Playwright' };
   page = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
+  // Give the isolated QA profile enough credits to test both locked GLB cars.
+  // This storage seed exists only in Chromium's fresh context; player economy is untouched.
+  await page.addInitScript(() => {
+    localStorage.setItem('slide-district-career-v1', JSON.stringify({ version: 4, credits: 60000, ownedCars: ['sports'] }));
+  });
   page.setDefaultTimeout(8000);
   page.setDefaultNavigationTimeout(20000);
   page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));

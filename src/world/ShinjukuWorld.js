@@ -3,6 +3,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { TilesRenderer } from '3d-tiles-renderer/three';
 import { GLTFExtensionsPlugin, ReorientationPlugin } from '3d-tiles-renderer/three/plugins';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
+import { createPBRTextures } from './PBRTextures.js';
 
 // Shinjuku-ku, Tokyo: national 3D city model (Project PLATEAU (MLIT), Shinjuku-ku 2025. Attribution: Project PLATEAU / Ministry of Land, Infrastructure, Transport and Tourism (MLIT).
 // Coordinates are converted to a local, Y-up frame around Nishi-Shinjuku.
@@ -71,6 +72,7 @@ export class ShinjukuWorld {
     this.orthoZoom = ORTHO_ZOOM;
     this.orthoRadius = ORTHO_RADIUS;
     this.orthoTiles = new Map();
+    this.orthoGroundY = -0.82;
     this.orthoPending = new Set();
     this.orthoDesired = new Set();
     this.orthoFailed = false;
@@ -91,6 +93,9 @@ export class ShinjukuWorld {
     this.collisionCooldown = 0;
     this.roadWetness = 0;
     this.roadMaterialBaselines = new WeakMap();
+    this.roadPBRTextures = createPBRTextures('asphalt', [8, 8], 256);
+    this.roadPBRMaterialCount = 0;
+    this.fallbackPBRTextures = null;
     this.raycaster = new THREE.Raycaster();
     this.raycaster.firstHitOnly = true;
     this.intersections = [];
@@ -156,7 +161,10 @@ export class ShinjukuWorld {
         tiles.addEventListener('load-model', () => {
           layer.models++;
           this.loadedModels[id] = layer.models;
-          if (id === 'roads' && this.roadWetness > 0) this.applyRoadWetness(tiles.group);
+          if (id === 'roads') {
+            this.applyRoadSurfacePBR(tiles.group);
+            if (this.roadWetness > 0) this.applyRoadWetness(tiles.group);
+          }
           this.diagnostics.progress('shinjuku-' + id, label, layer.models + ' modèle(s) 3D reçus.', Math.min(96, 24 + layer.models * 9));
           this.activateRealWorldIfReady();
         });
@@ -208,6 +216,8 @@ export class ShinjukuWorld {
     const previousSpawn = { ...(this.spawnPoint ?? { x: 0, z: 0, yaw: 0 }) };
     const wasFallback = this.usingFallback || Boolean(this.fallbackGroup);
     this.spawnPoint = realSpawn;
+    this.orthoGroundY = (Number.isFinite(realSpawn.y) ? realSpawn.y : 0) - 0.32;
+    for (const entry of this.orthoTiles.values()) entry.mesh.position.y = this.orthoGroundY;
     this.realDataReady = true;
     this.realDataReadyAt = now;
     this.usingFallback = false;
@@ -300,7 +310,7 @@ export class ShinjukuWorld {
       });
       const mesh = new THREE.Mesh(this.orthoGeometry, material);
       mesh.name = `plateau-ortho-2023-${tileX}-${tileY}`;
-      mesh.position.set(localX, -0.82, localZ);
+      mesh.position.set(localX, this.orthoGroundY, localZ);
       mesh.rotation.x = Math.PI / 2;
       mesh.frustumCulled = true;
       this.orthoGroup.add(mesh);
@@ -322,32 +332,21 @@ export class ShinjukuWorld {
     if (this.fallbackGroup || this.disposed) return;
     const group = new THREE.Group();
     group.name = 'temporary-local-start-street';
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#303438';
-    ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 2600; i++) {
-      const x = (i * 73 + 19) % 512;
-      const y = (i * 197 + 41) % 512;
-      const shade = 34 + ((i * 29) % 34);
-      const alpha = 0.08 + ((i * 11) % 10) / 100;
-      ctx.fillStyle = 'rgba(' + shade + ',' + shade + ',' + shade + ',' + alpha + ')';
-      ctx.fillRect(x, y, 1 + (i % 3), 1 + (i % 2));
+    this.fallbackPBRTextures = createPBRTextures('asphalt', [2, 18], 256);
+    for (const texture of [this.fallbackPBRTextures.map, this.fallbackPBRTextures.normalMap, this.fallbackPBRTextures.roughnessMap]) {
+      texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     }
-    const asphaltTexture = new THREE.CanvasTexture(canvas);
-    asphaltTexture.colorSpace = THREE.SRGBColorSpace;
-    asphaltTexture.wrapS = THREE.RepeatWrapping;
-    asphaltTexture.wrapT = THREE.RepeatWrapping;
-    asphaltTexture.repeat.set(2, 18);
-    asphaltTexture.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
-    this.fallbackRoadMaterial = new THREE.MeshStandardMaterial({
+    this.fallbackRoadMaterial = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      map: asphaltTexture,
-      roughness: 0.94,
+      map: this.fallbackPBRTextures.map,
+      normalMap: this.fallbackPBRTextures.normalMap,
+      roughnessMap: this.fallbackPBRTextures.roughnessMap,
+      roughness: 0.92,
       metalness: 0.015,
+      clearcoat: 0.08,
+      clearcoatRoughness: 0.72,
     });
+    this.fallbackRoadMaterial.normalScale.set(0.16, 0.16);
     const concrete = new THREE.MeshStandardMaterial({ color: 0x777a78, roughness: 0.96 });
     const curb = new THREE.MeshStandardMaterial({ color: 0xb9b8ae, roughness: 0.88 });
     const whiteLine = new THREE.MeshStandardMaterial({ color: 0xe9e9df, roughness: 0.82 });
@@ -721,6 +720,7 @@ export class ShinjukuWorld {
     materials.forEach((material) => material.dispose());
     this.fallbackGroup = null;
     this.fallbackRoadMaterial = null;
+    this.fallbackPBRTextures = null;
   }
 
   setWeather(wetness = 0) {
@@ -733,6 +733,34 @@ export class ShinjukuWorld {
       this.fallbackRoadMaterial.roughness = 0.94 + (0.42 - 0.94) * next;
       this.fallbackRoadMaterial.metalness = 0.015 + 0.08 * next;
     }
+  }
+
+  applyRoadSurfacePBR(root) {
+    if (!root || !this.roadPBRTextures) return 0;
+    let touched = 0;
+    root.traverse((object) => {
+      if (!object.isMesh) return;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        if (!material || !('roughness' in material)) continue;
+        let changed = false;
+        if (!material.normalMap) {
+          material.normalMap = this.roadPBRTextures.normalMap;
+          material.normalScale?.set(0.14, 0.14);
+          changed = true;
+        }
+        if (!material.roughnessMap) {
+          material.roughnessMap = this.roadPBRTextures.roughnessMap;
+          changed = true;
+        }
+        if (changed) {
+          material.needsUpdate = true;
+          touched++;
+        }
+      }
+    });
+    this.roadPBRMaterialCount += touched;
+    return touched;
   }
 
   applyRoadWetness(root) {
@@ -1238,6 +1266,8 @@ export class ShinjukuWorld {
     this.orthoPending.clear();
     this.orthoDesired.clear();
     this.orthoGeometry.dispose();
+    this.roadPBRTextures?.dispose();
+    this.roadPBRTextures = null;
     this.scene.remove(this.orthoGroup);
     this.boundaryLine.geometry.dispose();
     this.boundaryLine.material.dispose();

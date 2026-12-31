@@ -327,6 +327,23 @@ try {
     }, true);
   });
   await page.locator('#game').evaluate((canvas) => canvas.focus());
+  await page.evaluate(() => {
+    const game=window.slideDistrict;
+    window.__slideDistrictPhysicsTrace=[];
+    const original=game.fixedUpdate.bind(game);
+    game.fixedUpdate=function(dt){
+      const result=original(dt),s=this.state;
+      const trace=window.__slideDistrictPhysicsTrace;
+      trace.push({
+        input:{...this.input},speed:s.speed,forwardSpeed:s.forwardSpeed,lastLongAccel:s.lastLongAccel,
+        rpm:s.rpm,engineLoad:s.engineLoad,wheelOmega:[...s.wheelOmega],
+        wheelDriveTorque:[...s.wheelDriveTorque],wheelFx:[...s.wheelFx],
+        wheelSlipRatio:[...s.wheelSlipRatio],wheelLoad:[...s.wheelLoad],dt,
+      });
+      if(trace.length>180)trace.shift();
+      return result;
+    };
+  });
   await page.keyboard.down('z');
   await page.waitForTimeout(100);
   const heldThrottleInput = await page.evaluate(() => {
@@ -345,6 +362,15 @@ try {
     throw new Error('La touche Z n’est pas reçue par le jeu : ' + JSON.stringify(heldThrottleInput));
   }
   await page.waitForTimeout(1000);
+  report.physicsThrottleTrace=await page.evaluate(()=>{
+    const trace=window.__slideDistrictPhysicsTrace??[];
+    return {steps:trace.length,throttleSteps:trace.filter(item=>item.input.throttle>.5).length,
+      last:trace.at(-1)??null,peakSpeed:Math.max(0,...trace.map(item=>item.speed??0)),
+      peakEngineLoad:Math.max(0,...trace.map(item=>item.engineLoad??0)),
+      peakDriveTorque:Math.max(0,...trace.flatMap(item=>item.wheelDriveTorque??[])),
+      peakWheelOmega:Math.max(0,...trace.flatMap(item=>item.wheelOmega??[])),
+      peakWheelForce:Math.max(0,...trace.flatMap(item=>item.wheelFx??[]))};
+  });
   await page.keyboard.up('z');
   await page.waitForTimeout(250);
   const afterThrottle = await page.evaluate(() => {
@@ -363,7 +389,7 @@ try {
   });
   report.controls = { ...(report.controls || {}), throttle: safeJSON(afterThrottle) };
   if (afterThrottle.speed <= 0.2) {
-    throw new Error('L’accélérateur n’a pas déplacé la voiture : ' + JSON.stringify(afterThrottle));
+    throw new Error('L’accélérateur n’a pas déplacé la voiture : ' + JSON.stringify({afterThrottle,physicsTrace:report.physicsThrottleTrace}));
   }
   report.journeys.push({
     name: 'Accélérateur clavier',

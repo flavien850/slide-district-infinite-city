@@ -798,13 +798,19 @@ test('le smoke test retourne explicitement à l’accueil avant le raccourci Gar
 
 test('les bandes graphiques d’accueil sont de vrais fichiers AVIF générés à partir des fragments source', async () => {
   const script = await read('scripts/prepare-home-artwork.mjs');
+  const fragments = await Promise.all([
+    'top-0.b64','top-1.b64','top-2.b64','top-3.b64',
+    'bottom-0.b64','bottom-1.b64','bottom-2.b64','bottom-3.b64',
+  ].map(name => read('scripts/home-artwork-source/'+name)));
+  assert.ok(fragments.every(part => /^[A-Za-z0-9+/]+={0,2}$/.test(part.trim())));
+  assert.ok(fragments[0].startsWith('AAAAIGZ0eXBhdmlm'));
   const html = await read('index.html');
   for (const token of [
     "Buffer.from(encoded, 'base64')",
     "buffer.toString('ascii', 4, 8) !== 'ftyp'",
     "buffer.toString('ascii', 8, 12) !== 'avif'",
-    "public/assets/ui/nfd-home-top.avif",
-    "public/assets/ui/nfd-home-bottom.avif",
+    "nfd-home-${name}.avif",
+    "const outputDir = resolve(root, 'public/assets/ui')",
   ]) assert.ok(script.includes(token), token);
   assert.ok(html.includes('nfd-home-top.avif'));
   assert.ok(html.includes('nfd-home-bottom.avif'));

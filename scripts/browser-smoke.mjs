@@ -195,7 +195,7 @@ try {
   page.setDefaultNavigationTimeout(20000);
   page.on('response',(response)=>{
     const url=response.url();
-    if(/nfd-home-(?:top|bottom)\.webp/.test(url))imageResponses.push({url,status:response.status(),contentType:response.headers()['content-type']??''});
+    if(/nfd-home-(?:top|bottom)\.avif/.test(url))imageResponses.push({url,status:response.status(),contentType:response.headers()['content-type']??''});
   });
   page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
   page.on('console', (message) => {

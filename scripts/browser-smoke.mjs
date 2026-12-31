@@ -260,8 +260,14 @@ try {
     const gl = canvas?.getContext('webgl2');
     return {
       started: game.started,
+      mode: game.mode,
+      track: game.track,
+      timeMode: game.timeMode,
+      time: game.time,
       worldReady: game.world.ready,
       realDataReady: game.world.realDataReady,
+      orthophotoTiles: game.world.orthoTiles?.size ?? 0,
+      roadMeshes: game.world.layers?.get('roads')?.tiles?.group?.children?.length ?? 0,
       usingFallback: game.world.usingFallback,
       loadedModels: game.world.loadedModels,
       failedLayers: [...game.world.failedLayers.entries()],
@@ -289,8 +295,10 @@ try {
     };
   });
   report.world = safeJSON(scene);
-  if (!scene.started || !scene.worldReady || scene.canvas.clientWidth === 0 || scene.canvas.clientHeight === 0 || !scene.webgl2) {
-    throw new Error('La scène jouable ne s’est pas initialisée correctement : ' + JSON.stringify(scene));
+  if (!scene.started || scene.mode !== 'freestyle' || scene.track !== 'shinjuku-real'
+      || scene.timeMode !== 'night' || !scene.worldReady
+      || scene.canvas.clientWidth === 0 || scene.canvas.clientHeight === 0 || !scene.webgl2) {
+    throw new Error('La session principale Shinjuku de nuit ne s’est pas initialisée correctement : ' + JSON.stringify(scene));
   }
   if (scene.playerToSpawnDistance > 1.5) {
     throw new Error('Le joueur ne se trouve pas au point de départ réel : '+JSON.stringify({
@@ -312,7 +320,7 @@ try {
     throw new Error('Le chargeur Draco manque encore pour les tuiles PLATEAU.');
   }
   report.journeys.push({
-    name: 'Démarrage de partie',
+    name: 'Circuit principal · Shinjuku réel de nuit',
     status: scene.realDataReady ? 'passed' : 'warning',
     observed: scene.realDataReady
       ? 'Les bâtiments et routes PLATEAU sont chargés.'
@@ -561,7 +569,7 @@ try {
   await screenshot('garage', 44);
   await page.locator('#garage button[data-close="garage"]').click();
   await page.waitForTimeout(650);
-  await screenshot('gameplay', 44);
+  await screenshot('shinjuku-night', 44);
 
   await returnToRaceMenu();
   await page.locator('#mode-select').selectOption('openworld');

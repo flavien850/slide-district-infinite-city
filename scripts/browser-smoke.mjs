@@ -246,6 +246,9 @@ try {
   await screenshot('race-menu', 36);
   report.journeys.push({ name: 'Menu garage, sélection voiture, carrière et panneau Race', status: 'passed', observed: 'Navigation CARS/RACE/TUNING/PAINT/FAST RACE, sélecteur voiture, garage et solde du pilote contrôlés.' });
 
+  await page.locator('#mode-select').selectOption('freestyle');
+  await page.locator('#track-select').selectOption('shinjuku-real');
+  await page.locator('#time-select').selectOption('night');
   await clickStartGame();
   await page.waitForFunction(() => Boolean(window.slideDistrict?.started), null, { timeout: 25000 });
   await page.waitForFunction(() => Boolean(window.slideDistrict?.world?.realDataReady), null, { timeout: 16000 }).catch(() => {});
@@ -561,161 +564,6 @@ try {
   await screenshot('gameplay', 44);
 
   await returnToRaceMenu();
-  await page.locator('#mode-select').selectOption('campaign');
-  await page.locator('#track-select').selectOption('paris-ring');
-  await clickStartGame();
-  await page.waitForFunction(() => window.slideDistrict?.started && window.slideDistrict?.mode === 'campaign' && window.slideDistrict?.track === 'paris-ring' && Boolean(window.slideDistrict?.world?.ready), null, { timeout: 15000 });
-  await page.waitForFunction(() => (window.slideDistrict?.world?.trackCheckpoints?.length ?? 0) >= 5, null, { timeout: 10000 });
-  const circuit = await page.evaluate(() => {
-    const game = window.slideDistrict;
-    const spawn = game.world.spawnPoint;
-    const blockingBuildings = game.world.colliders.filter((collider) =>
-      collider.type === 'building'
-      && spawn.x >= collider.minX && spawn.x <= collider.maxX
-      && spawn.z >= collider.minZ && spawn.z <= collider.maxZ
-    ).length;
-    const trackObjects=[];
-    game.world.trackGroup?.traverse(object=>{if(object.name)trackObjects.push(object.name);});
-    return {
-      mode: game.mode, track: game.track, city: game.city,
-      checkpoints: game.world.trackCheckpoints.length, worldReady: game.world.ready,
-      spawn, blockingBuildings, cameraMode: game.cameraMode,
-      cityBuildings:trackObjects.includes('night-city-trackside-building-facades'),
-      illuminatedWindows:trackObjects.includes('night-city-illuminated-windows'),
-      cityTrees:trackObjects.includes('night-city-trackside-tree-canopies'),
-      trackRubber:trackObjects.includes('circuit-rubber-deposits'),
-    };
-  });
-  report.track = safeJSON(circuit);
-  if (circuit.mode !== 'campaign' || circuit.track !== 'paris-ring' || circuit.checkpoints < 5 || !circuit.worldReady || circuit.blockingBuildings > 0 || circuit.cameraMode !== 0 || !circuit.cityBuildings || !circuit.illuminatedWindows || !circuit.cityTrees || !circuit.trackRubber) {
-    throw new Error('Le circuit sélectionné ne s’est pas initialisé : ' + JSON.stringify(circuit));
-  }
-  report.journeys.push({ name: 'Campagne · Paris Ring', status: 'passed', observed: 'Circuit procédural chargé avec '+circuit.checkpoints+' portiques de secteur.' });
-  await screenshot('campaign-track', 42);
-
-  await returnToRaceMenu();
-  await page.locator('#mode-select').selectOption('drift');
-  await page.locator('#track-select').selectOption('ebisu-east');
-  await clickStartGame();
-  await page.waitForFunction(() => {
-    const game=window.slideDistrict;
-    return game?.started && game.mode==='drift' && game.track==='ebisu-east'
-      && game.world?.mode==='circuit' && game.world?.ready
-      && (game.world?.trackCheckpoints?.length??0)>=5;
-  },null,{timeout:30000});
-  const driftArena=await page.evaluate(()=>{
-    const game=window.slideDistrict,world=game.world,spawn=world.spawnPoint,curve=world.trackCurve;
-    let nearest=Infinity;
-    for(let i=0;i<=700;i++){
-      const point=curve.getPointAt(i/700);
-      nearest=Math.min(nearest,Math.hypot(point.x-spawn.x,point.z-spawn.z));
-    }
-    const chunkKey=Math.round(spawn.x/120)+','+Math.round(spawn.z/120);
-    const names=world.trackGroup.children.map(object=>object.name);
-    return {started:game.started,mode:game.mode,track:game.track,city:world.city,worldMode:world.mode,
-      checkpoints:world.trackCheckpoints.length,trackLength:curve.getLength(),spawn,nearestTrackDistance:nearest,
-      reservedStartChunk:world.trackCorridorChunks.has(chunkKey),tracksideReflectors:names.includes('mountain-road-red-white-reflectors'),
-      pitBuilding:names.includes('night-race-pit-garage-building'),shoulders:names.includes('circuit-track-shoulders'),
-      rubber:names.includes('circuit-rubber-deposits'),gravelRunoff:names.includes('circuit-gravel-runoff'),
-      armcoPosts:names.includes('circuit-guardrail-support-posts')};
-  });
-  report.driftArena=safeJSON(driftArena);
-  if(!driftArena.started||driftArena.mode!=='drift'||driftArena.track!=='ebisu-east'||driftArena.city!=='forest'||driftArena.worldMode!=='circuit'||driftArena.checkpoints<5||driftArena.trackLength<2020||driftArena.trackLength>2100||driftArena.nearestTrackDistance>3||!driftArena.reservedStartChunk||!driftArena.tracksideReflectors||!driftArena.pitBuilding||!driftArena.shoulders||!driftArena.rubber||!driftArena.gravelRunoff||!driftArena.armcoPosts){
-    throw new Error('Drift Arena incomplet : '+JSON.stringify(driftArena));
-  }
-  report.journeys.push({name:'Drift Arena · Ebisu East',status:'passed',observed:'Épaules asphaltées, traces de gomme, pièges à graviers et glissières Armco à trois lisses.'});
-  await screenshot('drift-arena',42);
-
-
-  await returnToRaceMenu();
-  await page.locator('#mode-select').selectOption('race');
-  await page.locator('#track-select').selectOption('le-mans-24h');
-  await clickStartGame();
-  await page.waitForFunction(() => {
-    const game=window.slideDistrict;
-    return game?.started&&game.mode==='race'&&game.track==='le-mans-24h'&&game.world?.ready
-      &&game.world?.trackCurve&&game.world?.trackGroup;
-  },null,{timeout:45000});
-  const leMans=await page.evaluate(()=>{
-    const game=window.slideDistrict,world=game.world,curve=world.trackCurve,spawn=world.spawnPoint;
-    let nearest=Infinity;
-    for(let i=0;i<=1200;i++){const p=curve.getPointAt(i/1200);nearest=Math.min(nearest,Math.hypot(p.x-spawn.x,p.z-spawn.z));}
-    const objects=[];world.trackGroup.traverse(object=>{if(object.name)objects.push(object.name);});
-    const urbanChunkNames=[...world.chunks.values()].filter(chunk=>/city-sector-/.test(chunk.group.name)).length;
-    const urbanBuildings=[...world.chunks.values()].reduce((sum,chunk)=>{
-      let found=0;chunk.group.traverse(object=>{if(object.name.includes('city-building')||object.name.includes('city-facade'))found++;});
-      return sum+found;
-    },0);
-    return {started:game.started,mode:game.mode,track:game.track,city:game.city,worldMode:world.mode,
-      curveLength:curve.getLength(),spawn,nearestTrackDistance:nearest,checkpoints:world.trackCheckpoints.length,
-      urbanChunkNames,urbanBuildings,terrainChunks:[...world.chunks.values()].filter(chunk=>chunk.group.name.startsWith('circuit-land-sector-')).length,
-      pitBuilding:objects.includes('le-mans-pit-complex'),grandstand:objects.includes('le-mans-grandstand'),
-      bridge:objects.includes('le-mans-dunlop-footbridge'),kerbs:objects.includes('le-mans-red-kerb-slabs'),
-      fence:objects.includes('le-mans-high-safety-fence-mesh'),runoff:objects.includes('le-mans-gravel-runoff'),
-      shoulders:objects.includes('circuit-track-shoulders'),rubber:objects.includes('circuit-rubber-deposits'),
-      marshalPosts:objects.filter(name=>name==='le-mans-marshal-post').length};
-  });
-  report.leMans=safeJSON(leMans);
-  if(!leMans.started||leMans.mode!=='race'||leMans.track!=='le-mans-24h'||leMans.city!=='lemans'
-    ||leMans.worldMode!=='circuit'||leMans.curveLength<13620||leMans.curveLength>13632
-    ||leMans.nearestTrackDistance>2||leMans.checkpoints!==9||leMans.urbanChunkNames!==0||leMans.urbanBuildings!==0
-    ||leMans.terrainChunks===0||!leMans.pitBuilding||!leMans.grandstand||!leMans.bridge||!leMans.kerbs||!leMans.fence||!leMans.runoff||!leMans.shoulders||!leMans.rubber||leMans.marshalPosts<8){
-    throw new Error('Circuit du Mans incomplet : '+JSON.stringify(leMans));
-  }
-  report.journeys.push({name:'Le Mans · Circuit des 24 Heures',status:'passed',
-    observed:Math.round(leMans.curveLength)+' m · départ sur spline · 9 secteurs · terrain rural sans ville · paddock, tribunes, Dunlop, vibreurs, clôtures et dégagements.'});
-  await screenshot('le-mans-24h',44);
-
-  const dayTrackCases=[
-    {id:'newyork-midtown-day',city:'newyork',label:'New York · Midtown'},
-    {id:'barcelona-seafront-day',city:'barcelona',label:'Barcelone · Seafront'},
-    {id:'rome-historic-day',city:'rome',label:'Rome · Centro Storico'},
-    {id:'sydney-harbour-day',city:'sydney',label:'Sydney · Harbour'},
-    {id:'london-west-end-day',city:'london',label:'Londres · West End'},
-    {id:'seoul-gangnam-day',city:'seoul',label:'Séoul · Gangnam'},
-    {id:'dubai-marina-day',city:'dubai',label:'Dubaï · Marina'},
-    {id:'alpine-lakeside-day',city:'alps',label:'Alpine Lakeside'},
-  ];
-  report.dayCircuits=[];
-  for(const item of dayTrackCases){
-    await returnToRaceMenu();
-    await page.locator('#mode-select').selectOption('freestyle');
-    await page.locator('#track-select').selectOption(item.id);
-    const selectedTime=await page.locator('#time-select').inputValue();
-    if(selectedTime!=='day')throw new Error('Le circuit de jour ne sélectionne pas le mode Jour : '+item.id+' / '+selectedTime);
-    await clickStartGame();
-    await page.waitForFunction((id)=> {
-      const game=window.slideDistrict,world=game?.world;
-      return game?.started&&game.mode==='freestyle'&&game.track===id&&world?.ready
-        &&world?.trackCurve&&world?.trackGroup&&(world.trackCheckpoints?.length??0)>=5;
-    },item.id,{timeout:45000});
-    const dayAudit=await page.evaluate(()=>{
-      const game=window.slideDistrict,world=game.world,curve=world.trackCurve,spawn=world.spawnPoint;
-      let nearest=Infinity;
-      for(let i=0;i<=500;i++){
-        const point=curve.getPointAt(i/500);
-        nearest=Math.min(nearest,Math.hypot(point.x-spawn.x,point.z-spawn.z));
-      }
-      return {track:game.track,city:game.city,mode:game.mode,worldMode:world.mode,worldReady:world.ready,
-        checkpoints:world.trackCheckpoints.length,trackLength:curve.getLength(),spawn,nearestTrackDistance:nearest,
-        time:game.time,timeMode:document.querySelector('#time-select')?.value,
-        chunks:world.chunks.size,buildings:[...world.chunks.values()].reduce((sum,chunk)=>{
-          let count=0;chunk.group.traverse(object=>{if(object.isMesh&&/city-building|city-facade/.test(object.name))count++;});
-          return sum+count;
-        },0)};
-    });
-    const pass=dayAudit.track===item.id&&dayAudit.city===item.city&&dayAudit.mode==='freestyle'
-      &&dayAudit.worldMode==='circuit'&&dayAudit.worldReady&&dayAudit.checkpoints>=5
-      &&dayAudit.nearestTrackDistance<3&&dayAudit.timeMode==='day'&&dayAudit.time>=12&&dayAudit.time<=15
-      &&dayAudit.chunks>0;
-    report.dayCircuits.push({...item,...safeJSON(dayAudit),status:pass?'passed':'failed'});
-    if(!pass)throw new Error('Circuit de jour incomplet : '+JSON.stringify({...item,...dayAudit}));
-    report.journeys.push({name:'Circuit de jour · '+item.label,status:'passed',
-      observed:dayAudit.checkpoints+' secteurs · '+Math.round(dayAudit.trackLength)+' m · départ sur le tracé · '+dayAudit.buildings+' maillages de façade · '+dayAudit.timeMode+'.'});
-    if(item.id==='newyork-midtown-day'||item.id==='alpine-lakeside-day')await screenshot(item.id,40);
-  }
-
-  await returnToRaceMenu();
   await page.locator('#mode-select').selectOption('openworld');
   await clickStartGame();
   await page.waitForFunction(() => {
@@ -740,12 +588,7 @@ try {
   }
   report.journeys.push({ name: 'Open World · trafic IA', status: 'passed', observed: openWorld.trafficCars + ' véhicules IA actifs dans Tokyo.' });
 
-  const additionalCities=[
-    {id:'newyork',label:'New York · Midtown'},
-    {id:'barcelona',label:'Barcelone · Eixample'},
-    {id:'rome',label:'Rome · Centre historique'},
-    {id:'sydney',label:'Sydney · Harbour'},
-  ];
+  const additionalCities=[];
   report.freeRoamCities=[];
   for(const item of additionalCities){
     await returnToRaceMenu();

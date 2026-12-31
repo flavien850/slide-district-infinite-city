@@ -165,9 +165,17 @@ try {
   const menuCategories=['race','cars','tuning','paint','fast-race'];
   for(const category of menuCategories){
     await page.locator('[data-menu-tab="'+category+'"]').click();
-    // Allow the menu's CSS transitions and the browser layout pass to settle
-    // before comparing rendered tab order with the active category.
-    await page.waitForTimeout(260);
+    // Wait for the selected category to be committed to the flex layout.
+    // The browser may deliver the click and its next animation frame separately.
+    await page.waitForFunction((name)=>{
+      const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
+      const visible=buttons.filter(button=>{
+        const rect=button.getBoundingClientRect();
+        return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
+      });
+      const active=visible.find(button=>button.classList.contains('is-active'));
+      return visible.length===5&&active?.dataset.menuTab===name&&Number(getComputedStyle(active).order)===2;
+    },category,{timeout:4000});
     const carousel=await page.evaluate(()=>{
       const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
       const visible=buttons.filter(button=>{
@@ -185,7 +193,16 @@ try {
   report.journeys.push({name:'Carrousel de menu · catégorie centrée avec deux voisines de chaque côté',status:'passed',
     observed:'Les cinq catégories sont visibles ; la catégorie sélectionnée est en troisième position.'});
   await page.setViewportSize({width:375,height:812});
-  await page.waitForTimeout(260);
+  await page.waitForFunction(()=>{
+    const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
+    const visible=buttons.filter(button=>{
+      const rect=button.getBoundingClientRect();
+      return getComputedStyle(button).display!=='none'&&rect.width>0&&rect.height>0;
+    });
+    const active=visible.find(button=>button.classList.contains('is-active'));
+    return visible.length===5&&active&&Number(getComputedStyle(active).order)===2
+      &&visible.every(button=>{const rect=button.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth&&rect.width>=38;});
+  },null,{timeout:4000});
   const mobileCarousel=await page.evaluate(()=>{
     const buttons=[...document.querySelectorAll('#main-menu .menu-nav-btn[data-menu-tab]')];
     const visible=buttons.filter(button=>{

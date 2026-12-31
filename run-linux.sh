@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 
 print_help() {
   echo
-  echo "SLIDE DISTRICT — lanceur Linux / Chromebook"
+  echo "NIGHT FOR DRIFT — lanceur Linux / Chromebook"
   echo "- Node.js 22.12+ et npm sont nécessaires."
   echo "- Le premier lancement installe Three.js et Vite, puis compile le jeu."
   echo "- Le jeu restera accessible sur http://127.0.0.1:4173."
@@ -50,7 +50,7 @@ echo
 npm run build || fail "La compilation Vite a échoué. Lis le premier message d'erreur affiché."
 
 echo
- echo "SLIDE DISTRICT est prêt."
+ echo "NIGHT FOR DRIFT est prêt."
 echo "Ouvre http://127.0.0.1:4173 dans Chrome."
 echo "Garde ce terminal ouvert ; Ctrl+C arrête le serveur."
 echo "Pour installer les GLB, textures PBR et HDRI locaux : npm run assets:download"

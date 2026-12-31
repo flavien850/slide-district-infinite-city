@@ -414,17 +414,14 @@ test('les circuits utilisent une échelle partagée entre la piste, la voiture e
   assert.ok(world.includes('const layoutScale=getTrackWorldScale(track)'));
   assert.ok(game.includes('const trackScale = getTrackWorldScale(trackSpec)'));
 });
-test('Le Mans charge 2 442 points de géométrie valides et une échelle physique finie', async () => {
+test('Le Mans utilise le tracé géographique mesuré, sans segments nuls et avec une échelle physique finie', async () => {
   const world = await read('src/world/WorldStreamer.js');
-  const start = world.indexOf("'le-mans-24h': {");
-  const pointStart = world.indexOf('points: [', start);
-  const pointEnd = world.indexOf('\n    ]', pointStart);
-  assert.ok(start >= 0 && pointStart > start && pointEnd > pointStart, 'définition de points trouvée');
-  const pointSource = world.slice(pointStart + 'points: ['.length, pointEnd);
-  const trimmedPointSource = pointSource.trim();
-  const jsonPointSource = trimmedPointSource.endsWith(',') ? trimmedPointSource.slice(0, -1) : trimmedPointSource;
-  const points = JSON.parse('[' + jsonPointSource + ']');
-  assert.equal(points.length, 2442, 'tous les sommets de la ligne mesurée sont présents');
+  const source = await read('src/world/data/LeMans24hCenterline.js');
+  const { LE_MANS_24H_POINTS: points, LE_MANS_24H_SOURCE_POINT_COUNT } = await import('../src/world/data/LeMans24hCenterline.js');
+  assert.ok(world.includes("points: LE_MANS_24H_POINTS"));
+  assert.ok(source.includes('track-atlas'));
+  assert.equal(LE_MANS_24H_SOURCE_POINT_COUNT, 2443, 'nombre de sommets source');
+  assert.ok(points.length > 250, 'la courbe conserve les détails de piste');
   for (let index = 0; index < points.length; index++) {
     const point = points[index];
     assert.ok(Array.isArray(point) && point.length === 2, 'point ' + index + ' possède deux coordonnées');
@@ -434,6 +431,10 @@ test('Le Mans charge 2 442 points de géométrie valides et une échelle physiqu
       assert.ok(Math.hypot(point[0] - previous[0], point[1] - previous[1]) > .01, 'segment ' + index + ' non nul');
     }
   }
+  const xs = points.map(([x]) => x);
+  const zs = points.map(([,z]) => z);
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 4000, 'largeur géographique');
+  assert.ok(Math.max(...zs) - Math.min(...zs) > 3000, 'longueur géographique');
   const THREE = await import('three');
   const curve = new THREE.CatmullRomCurve3(points.map(([x,z]) => new THREE.Vector3(x,0,z)), true, 'centripetal', .45);
   curve.arcLengthDivisions = Math.max(12000, points.length * 8);

@@ -485,23 +485,24 @@ test('les circuits utilisent des lignes de gomme, des accotements, des bâtiment
 
 test('la ligne mesurée du Mans sépare chaque point par une virgule JavaScript', async () => {
   const world = await read('src/world/WorldStreamer.js');
-  const trackStart = world.indexOf("'le-mans-24h': {");
-  const pointsStart = world.indexOf('points: [', trackStart);
-  assert.ok(trackStart >= 0 && pointsStart > trackStart);
-  const open = world.indexOf('[', pointsStart);
+  const source = await read('src/world/data/LeMans24hCenterline.js');
+  assert.ok(world.includes('points: LE_MANS_24H_POINTS'));
+  const pointsStart = source.indexOf('export const LE_MANS_24H_POINTS = [');
+  const open = source.indexOf('[', pointsStart);
+  assert.ok(pointsStart >= 0 && open > pointsStart);
   let depth = 0, close = -1;
-  for (let index = open; index < world.length; index++) {
-    if (world[index] === '[') depth++;
-    if (world[index] === ']') {
+  for (let index = open; index < source.length; index++) {
+    if (source[index] === '[') depth++;
+    if (source[index] === ']') {
       depth--;
       if (depth === 0) { close = index; break; }
     }
   }
   assert.ok(close > open);
-  const points = world.slice(open, close + 1);
+  const points = source.slice(open, close + 1);
   assert.doesNotMatch(points, /\]\s*\n\s*\[/, 'les lignes de points ne doivent pas être concaténées sans virgule');
   const pairs = [...points.matchAll(/\[\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\]/g)];
-  assert.ok(pairs.length > 2000, 'la géométrie complète du Mans est présente');
+  assert.ok(pairs.length > 250, 'la géométrie mesurée simplifiée conserve ses détails');
 });
 
 test('les circuits urbains instancient des arbres de rue et des jardinières lumineuses', async () => {

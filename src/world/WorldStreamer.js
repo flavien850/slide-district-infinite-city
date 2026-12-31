@@ -4143,7 +4143,7 @@ export class WorldStreamer {
     for(let i=0;i<18;i++){dummy.position.set(-120+i*14,8.7,16);dummy.updateMatrix();trusses.setMatrixAt(i,dummy.matrix);}
     trusses.instanceMatrix.needsUpdate=true;stand.add(trusses);
     const standSign=new THREE.Mesh(new THREE.PlaneGeometry(86,2.1),boardMaterial('TRIBUNES','CIRCUIT DES 24 HEURES'));
-    standSign.position.set(0,12.8,18.22);stand.add(standSign);group.add(stand);
+    standSign.position.set(0,12.8,-18.22);stand.add(standSign);group.add(stand);
     const standSample=pointAt(.022);
     const standExtentX=Math.abs(standSample.tangent.x)*130+Math.abs(standSample.normal.x)*20;
     const standExtentZ=Math.abs(standSample.tangent.z)*130+Math.abs(standSample.normal.z)*20;

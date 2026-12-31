@@ -173,7 +173,7 @@ export class Game {
     if($('city-select'))$('city-select').value=FREE_CITIES.has(this.profile.selectedCity)?this.profile.selectedCity:'tokyo';
     const initialTrackTime=TRACKS[$('track-select')?.value]?.recommendedTime;
     if(initialTrackTime&&$('time-select'))$('time-select').value=initialTrackTime;
-    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.bindCarBrowser();this.bindTrackBrowser();this.bindCityBrowser();this.renderQuickRacePreview();this.setMenuTab('race');
+    this.updateMenuCarSummary();this.updateCareerUI();this.updateModeSummary();this.bindCarBrowser();this.bindTrackBrowser();this.bindCityBrowser();this.renderQuickRacePreview();this.setMenuTab('home');
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>{
       const action=()=>this.setMenuTab(button.dataset.menuTab);button.addEventListener('click',action);
       this.eventHandlers.push(()=>button.removeEventListener('click',action));
@@ -183,6 +183,11 @@ export class Game {
         if(button.dataset.menuAction==='garage')this.showDialog('garage');
         else if(button.dataset.menuAction==='diagnostics')this.diagnostics.showPanel(true);
         else if(button.dataset.menuAction==='session')this.setMenuTab('race');
+        else if(button.dataset.menuAction==='openworld'){
+          if($('mode-select'))$('mode-select').value='openworld';
+          this.updateModeSummary();
+          this.setMenuTab('race');
+        }
       };
       button.addEventListener('click',action);this.eventHandlers.push(()=>button.removeEventListener('click',action));
     });
@@ -190,6 +195,7 @@ export class Game {
       const action=()=>{
         const selector=$('mode-select');
         if(!selector || !Array.from(selector.options).some((option)=>option.value===button.dataset.modePick))return;
+        if($('main-menu')?.classList.contains('is-home'))this.setMenuTab('race');
         selector.value=button.dataset.modePick;
         this.updateModeSummary();
       };
@@ -224,7 +230,7 @@ export class Game {
     on('restart-session','click',()=>this.restartSession());
     on('pause-garage','click',()=>{this.hideDialog('pause');this.showDialog('garage');});
     on('pause-map','click',()=>{this.hideDialog('pause');this.showDialog('map-dialog');this.drawMaps();});
-    on('back-menu','click',()=>{this.finishSession();this.hideDialog('pause');this.traffic?.dispose();this.traffic=null;this.keys.clear();this.touchControls.clear();this.input={throttle:0,brake:0,reverse:0,steer:0,handbrake:0};this.accumulator=0;$('campaign-progress')?.classList.add('hidden');$('hud').classList.add('hidden');$('main-menu').classList.remove('hidden');this.paused=true;this.started=false;this.setMenuTab('race');});
+    on('back-menu','click',()=>{this.finishSession();this.hideDialog('pause');this.traffic?.dispose();this.traffic=null;this.keys.clear();this.touchControls.clear();this.input={throttle:0,brake:0,reverse:0,steer:0,handbrake:0};this.accumulator=0;$('campaign-progress')?.classList.add('hidden');$('hud').classList.add('hidden');$('main-menu').classList.remove('hidden');this.paused=true;this.started=false;this.setMenuTab('home');});
     on('lights-toggle','click',()=>this.toggleLights());on('camera-toggle','click',()=>this.cycleCamera());
     on('garage-save','click',()=>this.saveGarage());on('garage-repair','click',()=>this.repairCar());
     on('garage-performance-buy','click',()=>this.buyPerformanceTier($('performance-tier')?.value??this.performanceTier));
@@ -284,12 +290,16 @@ export class Game {
 
   setMenuTab(name) {
     const categories=['race','cars','tuning','paint','fast-race'];
-    const valid=[...categories,'options','career'];
+    const valid=[...categories,'options','career','home'];
     const active=valid.includes(name)?name:'cars';
     const categoryIndex=categories.indexOf(active);
     const centerIndex=categoryIndex>=0?categoryIndex:this.menuTabIndex;
     if(categoryIndex>=0)this.menuTabIndex=categoryIndex;
     const visiblePanel=active;
+    $('main-menu')?.classList.toggle('is-home',active==='home');
+    const carCard=document.querySelector('#home-car-slot .menu-car-card, #menu-showcase-car-slot .menu-car-card');
+    const cardTarget=$(active==='home'?'home-car-slot':'menu-showcase-car-slot');
+    if(carCard&&cardTarget&&carCard.parentElement!==cardTarget)cardTarget.appendChild(carCard);
     document.querySelectorAll('[data-menu-panel]').forEach((panel)=>panel.classList.toggle('hidden',panel.dataset.menuPanel!==visiblePanel));
     document.querySelectorAll('[data-menu-tab]').forEach((button)=>button.classList.toggle('is-active',button.dataset.menuTab===active));
 
@@ -726,6 +736,13 @@ export class Game {
     const breakdown=this.profile.lastRewardBreakdown??{};
     if($('career-reward-detail'))$('career-reward-detail').textContent='DRIFT '+Math.floor(breakdown.score??0).toLocaleString('fr-FR')+' · COMBO '+Math.floor(breakdown.combo??0).toLocaleString('fr-FR')+' · SECTEURS '+Math.floor(breakdown.sectors??0).toLocaleString('fr-FR')+' CR';
     if($('career-distance'))$('career-distance').textContent=(Number(this.profile.totalDistance??0)/1000).toFixed(1)+' KM';
+    const homeSessions=Math.max(0,Math.floor(this.profile.sessions??0));
+    const homeBestScore=Math.max(0,Math.floor(this.profile.bestScore??0));
+    const homeCredits=Math.max(0,Math.floor(this.profile.credits??25000));
+    if($('home-progress-value'))$('home-progress-value').textContent=String(homeSessions).padStart(2,'0');
+    if($('home-progress-score'))$('home-progress-score').textContent=homeBestScore.toLocaleString('fr-FR');
+    if($('home-progress-credits'))$('home-progress-credits').textContent=homeCredits.toLocaleString('fr-FR');
+    if($('home-progress-fill'))$('home-progress-fill').style.width=Math.min(100,homeSessions/20*100)+'%';
     this.updateCarOptions();this.renderCarBrowser();this.renderTuningSummary();this.renderPaintSummary();this.renderOwnedCarSummary();this.updatePerformanceTierUI();
   }
 

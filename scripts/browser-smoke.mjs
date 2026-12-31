@@ -435,7 +435,7 @@ try {
   report.journeys.push({name:'Le Mans · garages ouverts, tribune, paysage rural et vibreurs détaillés',status:'passed',
     observed:leMans.garageBays+' portes de garage · '+leMans.trees+' troncs · '+leMans.whiteKerbs+' blocs de kerb blancs · '+leMans.redKerbs+' rouges · lumière de jour.'});
 
-  await page.locator('#pause-open').click();
+  await page.locator('#pause-open').evaluate((button)=>button.click());
   await page.waitForFunction(()=>!document.querySelector('#pause')?.classList.contains('hidden'),null,{timeout:5000});
   const pauseSummary=await page.evaluate(()=>({
     car:document.querySelector('#pause-car-name')?.textContent??'',

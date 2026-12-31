@@ -57,7 +57,7 @@ export class Game {
     this.gearboxMode=this.profile.gearbox||'auto';this.cameraMode=0;this.traffic=null;this.sessionStartedAt=0;this.sessionPaid=false;
     this.campaignCheckpointIndex=0;this.campaignCheckpointsHit=0;this.campaignLaps=0;this.campaignComplete=false;this.bestCombo=1;
     this.quality='auto';this.paint=this.profile.paint||'#16b9c9';this.paused=true;this.started=false;this.running=true;
-    this.loopFrameId=null;this.loopWatchdogId=null;this.loopFrameCount=0;this.loopRecoveryCount=0;
+    this.loopFrameId=null;this.loopWatchdogId=null;this.loopFallbackId=null;this.loopFrameCount=0;this.loopRecoveryCount=0;
     this.accumulator=0;this.fixedStep=1/120;this.lastFrame=0;this.mapClock=0;this.weatherClock=0;this.menuPreviewClock=0;this.garagePreviewClock=0;this.lightingClock=0;this.hudClock=0;this.driftHudClock=0;this.clockHudClock=0;this.lastClockLabel='';this.lastWeatherApplied=null;this.autoHeadlights=false;this.score=0;this.combo=1;this.comboTime=0;this.bestCombo=1;this.driftSeconds=0;this.wasDrifting=false;this.lastDriftSide=0;this.driftScoreRate=0;this.currentTechnique='EN GRIP';
     this.config={power:1,grip:1,diff:.65,susp:.5,brakes:1,weight:0};this.toastTimer=0;this.lastCollision=0;
     this.damageState=createDamageState();this.lastDamageSequence=0;
@@ -1254,21 +1254,32 @@ export class Game {
 
   startLoopWatchdog() {
     if(this.loopWatchdogId!==null)return;
-    // Chromium can suspend requestAnimationFrame after a tab loses visibility or
-    // a long streaming task. Restart one pending frame when a live session stalls.
+    // If Chromium stops delivering RAF callbacks while the page remains visible,
+    // switch to a timer-driven simulation. This is a true update/render fallback,
+    // not another RAF request that the browser may continue to suspend.
     this.loopWatchdogId=window.setInterval(()=>{
       if(!this.running||!this.started||this.paused||document.visibilityState==='hidden')return;
+      if(this.loopFallbackId!==null)return;
       const now=performance.now();
-      if(now-this.lastFrame<900)return;
+      if(now-this.lastFrame<350)return;
       if(this.loopFrameId!==null)cancelAnimationFrame(this.loopFrameId);
-      this.lastFrame=now;
+      this.loopFrameId=null;
       this.loopRecoveryCount++;
-      this.loopFrameId=requestAnimationFrame(this.loop);
-    },300);
+      this.loopFallbackId=window.setInterval(()=>{
+        if(!this.running){clearInterval(this.loopFallbackId);this.loopFallbackId=null;return;}
+        if(document.visibilityState==='hidden')return;
+        const frameNow=performance.now();
+        const dt=Math.min(.05,Math.max(0,(frameNow-this.lastFrame)/1000||0));
+        this.lastFrame=frameNow;
+        this.loopFrameCount++;
+        this.update(dt);
+      },16);
+    },100);
   }
 
   loop=(now)=>{
     if(!this.running){this.loopFrameId=null;return;}
+    if(this.loopFallbackId!==null)return;
     this.loopFrameId=null;
     const dt=Math.min(.05,Math.max(0,(now-this.lastFrame)/1000||0));
     this.lastFrame=now;
@@ -1282,5 +1293,6 @@ export class Game {
   dispose(){
     this.running=false;
     if(this.loopWatchdogId!==null){clearInterval(this.loopWatchdogId);this.loopWatchdogId=null;}
+    if(this.loopFallbackId!==null){clearInterval(this.loopFallbackId);this.loopFallbackId=null;}
     if(this.loopFrameId!==null){cancelAnimationFrame(this.loopFrameId);this.loopFrameId=null;}this.eventHandlers.forEach(fn=>fn());this.audio?.dispose();this.menuCarPreview?.dispose();this.garagePreview?.dispose();this.traffic?.dispose();this.car?.dispose();this.effects?.dispose();this.world?.dispose();this.renderer?.dispose();}
 }

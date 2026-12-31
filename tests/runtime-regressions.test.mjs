@@ -153,7 +153,7 @@ test('la météo humide modifie les matériaux des vraies routes PLATEAU et rest
 });
 
 test('le sélecteur de peinture ne recolore pas par défaut les matériaux GLB génériques', () => {
-  assert.match(car, /if\(likelyPaint && !nonPaint && mat\.color\)/);
+  assert.match(car, /if\(likelyPaint&&!nonPaint&&sourceMaterial\.color\)/);
   assert.match(car, /player-car-paint/);
   assert.doesNotMatch(car, /likelyPaint\|\|\(!nonPaint&&obj\.isMesh\)/);
 });

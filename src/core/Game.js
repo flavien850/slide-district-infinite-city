@@ -220,6 +220,9 @@ export class Game {
     on('garage-open','click',()=>this.showDialog('garage'));
     on('map-open','click',()=>{this.showDialog('map-dialog');this.drawMaps();});
     on('pause-open','click',()=>this.pause());on('resume-game','click',()=>this.resume());
+    on('restart-session','click',()=>this.restartSession());
+    on('pause-garage','click',()=>{this.hideDialog('pause');this.showDialog('garage');});
+    on('pause-map','click',()=>{this.hideDialog('pause');this.showDialog('map-dialog');this.drawMaps();});
     on('back-menu','click',()=>{this.finishSession();this.hideDialog('pause');this.traffic?.dispose();this.traffic=null;this.keys.clear();this.touchControls.clear();this.input={throttle:0,brake:0,reverse:0,steer:0,handbrake:0};this.accumulator=0;$('campaign-progress')?.classList.add('hidden');$('hud').classList.add('hidden');$('main-menu').classList.remove('hidden');this.paused=true;this.started=false;this.setMenuTab('race');});
     on('lights-toggle','click',()=>this.toggleLights());on('camera-toggle','click',()=>this.cycleCamera());
     on('garage-save','click',()=>this.saveGarage());on('garage-repair','click',()=>this.repairCar());
@@ -1270,7 +1273,41 @@ export class Game {
     if(id==='garage')this.ensureGaragePreview();
   }
   hideDialog(id){$(id)?.classList.add('hidden');if(id==='garage'||id==='map-dialog')this.paused=false;}
-  pause(){if(!this.started)return;this.paused=true;$('pause').classList.remove('hidden');}
+  pause(){
+    if(!this.started)return;
+    this.paused=true;
+    $('pause').classList.remove('hidden');
+    this.renderPauseSummary();
+  }
+  renderPauseSummary(){
+    const track=this.world instanceof ShinjukuWorld?'TOKYO · SHINJUKU':(TRACKS[this.track]?.label??this.track??'SESSION');
+    const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
+    set('pause-car-name',this.car?.label??CAR_CATALOG[this.car?.id]?.label??'VOITURE');
+    set('pause-track-name',track);
+    set('pause-mode-name',(this.mode??'freestyle').toUpperCase());
+    set('pause-score-value',Math.round(this.score??0).toLocaleString('fr-FR')+' PTS');
+    set('pause-combo-value','×'+(this.combo??1).toFixed(1));
+  }
+  restartSession(){
+    if(!this.started||!this.world||this.loadingStart)return false;
+    this.paused=false;
+    this.hideDialog('pause');
+    this.hideDialog('garage');
+    this.hideDialog('map-dialog');
+    this.resetCar({resetSessionStats:true});
+    this.sessionDistanceStart=this.state?.totalDistance??0;
+    this.sessionStartedAt=performance.now();
+    this.sessionPaid=false;
+    this.campaignCheckpointIndex=0;
+    this.campaignCheckpointsHit=0;
+    this.campaignLaps=0;
+    this.campaignComplete=false;
+    this.campaignGateSample=null;
+    this.updateCareerUI();
+    this.canvas?.focus?.({preventScroll:true});
+    this.toast('SESSION REDÉMARRÉE · '+(TRACKS[this.track]?.label??this.track));
+    return true;
+  }
   resume(){this.paused=false;$('pause').classList.add('hidden');$('garage').classList.add('hidden');$('map-dialog').classList.add('hidden');}
   toggleLights(){this.headlights=!this.headlights;this.autoHeadlights=false;this.car?.setHeadlights(this.headlights);$('lights-toggle').textContent=this.headlights?'PHARES ON':'PHARES OFF';}
 

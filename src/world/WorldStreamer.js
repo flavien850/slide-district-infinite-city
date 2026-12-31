@@ -897,6 +897,15 @@ export const TRACKS = {
   'neo-tokyo-flyover': { label: 'NEO TOKYO · SKYLINE FLYOVER', code: 'SD / NEO', city: 'neo', closed: true, start: [-160,-110], startYaw: 1.0, layoutScale: 1.05, halfWidth: 7.4, points: [[-160,-110],[-84,-174],[14,-172],[112,-132],[172,-48],[152,44],[88,116],[-12,160],[-112,132],[-180,52],[-156,-28],[-86,-50],[-18,-14],[50,-22],[86,42],[28,92],[-50,70],[-110,18]] },
   'dragon-coast': { label: 'DRAGON COAST · CLIFFSIDE RUN', code: 'SD / DGC', city: 'la', closed: true, start: [-160,-70], startYaw: .82, layoutScale: 1.1, halfWidth: 7.0, points: [[-160,-70],[-108,-142],[-18,-174],[82,-146],[150,-88],[170,-8],[136,74],[62,130],[-26,144],[-116,102],[-174,34],[-138,-18],[-66,-28],[8,8],[64,54],[18,82],[-62,46],[-112,0]] },
   'volcano-ridge': { label: 'VOLCANO RIDGE · LAVA LOOP', code: 'SD / VOL', city: 'desert', closed: true, start: [-140,-140], startYaw: .72, layoutScale: 1.12, halfWidth: 7.8, points: [[-140,-140],[-62,-192],[34,-176],[126,-126],[174,-42],[142,48],[76,126],[-8,170],[-104,126],[-166,52],[-144,-22],[-86,-60],[-22,-28],[28,24],[0,78],[-70,58],[-122,0]] },
+  // New daytime urban destinations; layouts are original SLIDE DISTRICT routes.
+  'newyork-midtown-day': { label: 'NEW YORK · MIDTOWN DAY LOOP', code: 'USA / NYC', city: 'newyork', recommendedTime: 'day', closed: true, start: [-164,-98], startYaw: 1.55, layoutScale: 1.12, halfWidth: 7.4, points: [[-164,-98],[-88,-106],[-8,-108],[78,-98],[148,-60],[158,16],[118,92],[42,134],[-48,128],[-130,84],[-174,18],[-172,-58]] },
+  'barcelona-seafront-day': { label: 'BARCELONA · SEAFRONT CRUISE', code: 'ESP / BCN', city: 'barcelona', recommendedTime: 'day', closed: true, start: [-152,-64], startYaw: .95, layoutScale: 1.1, halfWidth: 7.2, points: [[-152,-64],[-90,-112],[-4,-128],[88,-102],[154,-44],[160,32],[114,102],[26,130],[-70,116],[-146,62],[-176,-10],[-170,-50]] },
+  'rome-historic-day': { label: 'ROME · CENTRO STORICO', code: 'ITA / ROM', city: 'rome', recommendedTime: 'day', closed: true, start: [-122,-112], startYaw: 1.35, layoutScale: 1.08, halfWidth: 6.8, points: [[-122,-112],[-32,-132],[62,-112],[132,-60],[146,20],[104,96],[28,132],[-62,120],[-132,62],[-150,-24],[-116,-86]] },
+  'sydney-harbour-day': { label: 'SYDNEY · HARBOUR LOOP', code: 'AUS / SYD', city: 'sydney', recommendedTime: 'day', closed: true, start: [-164,-42], startYaw: 1.2, layoutScale: 1.12, halfWidth: 7.5, points: [[-164,-42],[-92,-104],[0,-126],[96,-94],[160,-24],[148,58],[78,112],[-16,130],[-112,96],[-174,28]] },
+  'london-west-end-day': { label: 'LONDON · WEST END DAY RUN', code: 'GBR / LON', city: 'london', recommendedTime: 'day', closed: true, start: [-146,-88], startYaw: 1.1, layoutScale: 1.1, halfWidth: 7.0, points: [[-146,-88],[-76,-124],[20,-116],[110,-80],[150,-10],[126,70],[52,116],[-46,112],[-124,58],[-162,-8]] },
+  'seoul-gangnam-day': { label: 'SEOUL · GANGNAM DAY CIRCUIT', code: 'KOR / SEL', city: 'seoul', recommendedTime: 'day', closed: true, start: [-158,-106], startYaw: 1.2, layoutScale: 1.1, halfWidth: 7.3, points: [[-158,-106],[-70,-132],[20,-110],[112,-80],[168,-8],[134,74],[58,126],[-34,136],[-124,82],[-166,0]] },
+  'dubai-marina-day': { label: 'DUBAI · MARINA DAY DRIVE', code: 'ARE / DXB', city: 'dubai', recommendedTime: 'day', closed: true, start: [-154,-82], startYaw: 1.1, layoutScale: 1.12, halfWidth: 7.4, points: [[-154,-82],[-64,-126],[26,-118],[118,-76],[166,-6],[142,76],[58,128],[-42,112],[-126,64],[-172,-8]] },
+  'alpine-lakeside-day': { label: 'ALPINE LAKESIDE · SCENIC RUN', code: 'SD / ALP', city: 'alps', recommendedTime: 'day', closed: true, start: [-174,-72], startYaw: .72, layoutScale: 1.12, halfWidth: 7.0, points: [[-174,-72],[-126,-128],[-54,-156],[24,-132],[90,-82],[112,-8],[84,64],[20,110],[-52,96],[-114,50],[-174,-8],[-194,-48]] },
 };
 const TRACK_SCALE_CACHE = new Map();
 
@@ -937,6 +946,10 @@ const CITY = {
   seoul: { label: 'SEOUL · GANGNAM', height: [20, 62], mats: [0x273b4d, 0x40576b, 0x647d8e, 0x172b3b], neon: 0x55aaff, style: 'glass', tree: 0x44694f },
   dubai: { label: 'DUBAI · MARINA', height: [20, 74], mats: [0x8a806f, 0xb2a58f, 0xd4c5ab, 0x46525c], neon: 0xffc36b, style: 'glass', tree: 0x53744d },
   neo: { label: 'NEO TOKYO · FUTURE DISTRICT', height: [24, 82], mats: [0x211d3c, 0x36315a, 0x4c4874, 0x111a31], neon: 0xff4de1, style: 'glass', tree: 0x355d64 },
+  newyork: { label: 'NEW YORK · MIDTOWN', height: [28, 92], mats: [0x28343e, 0x40515d, 0x71838c, 0x17232d], neon: 0x8edcff, style: 'glass', tree: 0x31543d },
+  barcelona: { label: 'BARCELONA · EIXAMPLE', height: [10, 34], mats: [0xba8f70, 0xd0aa86, 0xe7c7a2, 0x835f4b], neon: 0xffb36e, style: 'stone', tree: 0x477149 },
+  rome: { label: 'ROME · CENTRO STORICO', height: [9, 30], mats: [0x9b806b, 0xb79b80, 0xd5b997, 0x6b5144], neon: 0xf0c18b, style: 'stone', tree: 0x536d42 },
+  sydney: { label: 'SYDNEY · HARBOUR', height: [18, 68], mats: [0x2b4d60, 0x467087, 0x7ea2b2, 0x173344], neon: 0x8ee4f5, style: 'glass', tree: 0x476d50 },
   lemans: { label: 'CIRCUIT DES 24 HEURES · SARTHE', height: [2, 9], mats: [0x405b36, 0x526a3e, 0x394f31, 0x63764a], neon: 0xffc857, style: 'stone', tree: 0x315338 },
 };
 
@@ -2435,6 +2448,10 @@ export class WorldStreamer {
         seoul: ['강남 DRIFT', '24H CONVENIENCE', 'SEOUL MOTOR', 'TUNING LAB', 'PARKING'],
         dubai: ['MARINA MOTORS', 'AUTO DETAIL', 'NIGHT DRIVE', 'SERVICE BAY', 'PARKING'],
         neo: ['NEO DISTRICT', 'HYPER GARAGE', 'NIGHT RUN', 'NEON MOTORS', 'LEVEL 08'],
+        newyork: ['MIDTOWN AUTO', 'PARK AVENUE', 'CITY GARAGE', 'MANHATTAN MOTORS', 'BROADWAY'],
+        barcelona: ['TALLER MOTOR', 'CAFE BCN', 'MERCAT', 'COSTA AUTO', 'EIXAMPLE'],
+        rome: ['OFFICINA ROMA', 'CAFFE ROMA', 'CENTRO AUTO', 'TRATTORIA', 'MOTORS'],
+        sydney: ['HARBOUR MOTORS', 'QUAYSIDE CAFE', 'SYDNEY AUTO', 'WATERFRONT', 'CITY PARKING'],
       };
       ctx.font = this.city === 'tokyo' ? 'bold 28px sans-serif' : 'bold 22px Arial';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2873,9 +2890,9 @@ export class WorldStreamer {
     }
 
     // A compact bus shelter gives every downtown a human-scale street edge.
-    if(['tokyo','paris','la','london','seoul','dubai','neo'].includes(this.city) && Math.abs(gx*11+gz*7)%6===0){
+    if(['tokyo','paris','la','london','seoul','dubai','neo','newyork','barcelona','rome','sydney'].includes(this.city) && Math.abs(gx*11+gz*7)%6===0){
       const shelter=new THREE.Group();shelter.name='district-night-bus-shelter';
-      const warm=['paris','london','la','dubai'].includes(this.city);
+      const warm=['paris','london','la','dubai','barcelona','rome'].includes(this.city);
       const roofMat=this.city==='neo'?this.materials.cityNeon:this.materials.metal;
       const roof=new THREE.Mesh(new THREE.BoxGeometry(6.8,.22,2.3),roofMat);
       roof.position.set(-25,3.25,28);roof.castShadow=true;shelter.add(roof);
@@ -4138,7 +4155,7 @@ export class WorldStreamer {
       return;
     }
 
-    const warm=['paris','la','london','dubai','port'].includes(this.city);
+    const warm=['paris','la','london','dubai','port','barcelona','rome'].includes(this.city);
     const accent=this.city==='neo'?0xff4de1:this.city==='seoul'?0x83cfff:warm?0xffd49a:0xc2ecff;
     const poleCount=points.length*2;
     const poleMaterial=new THREE.MeshStandardMaterial({color:0x26343b,metalness:.78,roughness:.36});
@@ -4173,7 +4190,7 @@ export class WorldStreamer {
   addCircuitPitBuilding(curve,halfWidth){
     const group=this.trackGroup;
     if(!group)return;
-    const pitTracks=new Set(['tsukuba-circuit','fuji-speedway','monaco-street-circuit','spa-francorchamps','tokyo-expressway','paris-ring','la-grand-prix','miami-bayside-gp','harbor-grand-prix','ebisu-east']);
+    const pitTracks=new Set(['tsukuba-circuit','fuji-speedway','monaco-street-circuit','spa-francorchamps','tokyo-expressway','paris-ring','la-grand-prix','miami-bayside-gp','harbor-grand-prix','ebisu-east','newyork-midtown-day','barcelona-seafront-day','rome-historic-day','sydney-harbour-day','london-west-end-day','seoul-gangnam-day','dubai-marina-day']);
     if(!pitTracks.has(this.track))return;
     const point=curve.getPointAt(.035);
     const tangent=curve.getTangentAt(.035).normalize();

@@ -1,7 +1,8 @@
 import { Game } from './core/Game.js';
 
 const game = new Game();
-window.slideDistrict = game;
+window.slideDistrict = game; // rétrocompatibilité avec les outils QA existants
+window.nightForDrift = game;
 game.boot().catch((error) => {
   console.error(error);
   const loading = document.querySelector('#loading');

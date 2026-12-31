@@ -32,6 +32,8 @@ const packageData = JSON.parse(await readFile('package.json', 'utf8'));
 const game = await readFile('src/core/Game.js', 'utf8');
 const damage = await readFile('src/vehicle/VehicleDamage.js', 'utf8');
 const car = await readFile('src/vehicle/CarModel.js', 'utf8');
+const assetLicenses = await readFile('public/assets/ASSET-LICENSES.md', 'utf8');
+const leMansCenterline = await readFile('src/world/data/LeMans24hCenterline.js', 'utf8');
 const installer = await readFile('scripts/download-assets.mjs', 'utf8');
 const dracoInstaller = await readFile('scripts/copy-draco-decoders.mjs', 'utf8');
 const modelLoader = await readFile('src/core/GLTFModelLoader.js', 'utf8');
@@ -84,6 +86,7 @@ const requiredChecks = [
   [assets.buildings?.some((item) => item.id === 'japanese-school-street') && assets.street_props?.some((item) => item.id === 'izakaya-alley'), 'scènes urbaines Tokyo CC0'],
   [assets.vegetation?.some((item) => item.id === 'japanese-cherry-tree') && assets.street_props?.some((item) => item.id === 'drink-vending-machine'), 'arbres sakura et distributeurs japonais détaillés CC0'],
   [car.includes('mid-engine-supercar.glb') && car.includes('electric-grand-tourer.glb') && installer.includes('tevy.dev/models/cherry-blossom-tree/v1/lod1.glb') && installer.includes('tevy.dev/models/izakaya-front/v1/lod0.glb'), 'supercar, GT électrique CC0 et architecture japonaise livrées en GLB locaux'],
+  [world.includes(\"import { LE_MANS_24H_POINTS } from './data/LeMans24hCenterline.js'\") && world.includes('points: LE_MANS_24H_POINTS') && leMansCenterline.includes('track-atlas') && leMansCenterline.includes('2443') && assetLicenses.includes('ODbL 1.0') && assetLicenses.includes('Etalab'), 'tracé mesuré du Mans avec attribution OpenStreetMap et IGN'],
 ];
 for (const [ok, label] of requiredChecks) {
   if (!ok) { failed = true; console.error(`[ERREUR] ${label} : vérification échouée.`); }

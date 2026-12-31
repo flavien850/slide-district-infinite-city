@@ -198,9 +198,9 @@ test('les nouveaux modèles du garage ont des sources CC0 et sont disponibles lo
   const cars = await read('src/vehicle/CarModel.js');
   const downloader = await read('scripts/download-assets.mjs');
   for (const id of ['driftClassic', 'redCoupe', 'retroWedge','blueSports','navySedan']) assert.ok(cars.includes(id), id);
-  for (const file of ['mid-engine-sports-car.glb','hot-hatch-cc0.glb','executive-saloon-cc0.glb',
-    'grand-touring-coupe.glb','sports-saloon-cc0.glb','coupe-suv-cc0.glb','convertible-roof-up.glb',
-    'classic-muscle-coupe.glb','red-sports-coupe.glb','retro-wedge.glb','city-blue-sports.glb','city-navy-sedan.glb']) assert.ok(downloader.includes(file), file);
+  for (const file of ['mid-engine-supercar.glb','rally-hatchback.glb','executive-sedan.glb',
+    'electric-grand-tourer.glb','sport-wagon.glb','mid-size-suv.glb','heritage-gt-coupe.glb',
+    'v8-muscle-coupe.glb','red-sports-coupe.glb','retro-wedge.glb','city-blue-sports.glb','city-navy-sedan.glb']) assert.ok(downloader.includes(file), file);
   const html=await read('index.html');
   for (const id of ['blueSports','navySedan']) assert.ok(html.includes('option value="'+id+'"'));
   assert.ok(html.includes('id="car-collection-grid"'));
@@ -385,6 +385,7 @@ test('la voiture de base est prioritaire et son modèle vedette reçoit le trait
   const showroom = await read('src/ui/GarageCarPreview.js');
   assert.ok(profile.includes("selectedCar:'sports'"));
   assert.ok(car.includes("sports: { label: 'Coupé sportif · Apex Mid-engine'"));
+  assert.ok(car.includes("url: 'https://tevy.dev/models/supercar/v2/lod0.glb'"));
   assert.ok(car.includes("Modèle vedette haute définition"));
   assert.ok(car.includes("role === 'paint' ? ' · HD clearcoat' : ' · HD glass'"));
   assert.ok(car.includes("material.clearcoat = Math.max(material.clearcoat ?? 0, .96)"));
@@ -403,24 +404,27 @@ test('le redimensionnement adaptatif synchronise le renderer et les cibles Effec
   assert.ok(renderer.includes('this.setRenderPixelRatio(Math.min(window.devicePixelRatio || 1, this.profile.pixelRatio))'));
 });
 
-test('la flotte joueur utilise des voitures CC0 à pivots nommés et les quartiers gardent leurs assets détaillés', async () => {
+test('la flotte joueur utilise des voitures CC0 LOD0 à pivots nommés et les quartiers gardent leurs assets détaillés', async () => {
   const downloader = await read('scripts/download-assets.mjs');
   const catalog = JSON.parse(await read('assets.json'));
+  const carSource = await read('src/vehicle/CarModel.js');
   for (const token of [
-    'cdn.3dassets.dev/assets/32495/v1/model.glb',
-    'cdn.3dassets.dev/assets/32494/v1/model.glb',
-    'cdn.3dassets.dev/assets/32492/v1/model.glb',
-    'cdn.3dassets.dev/assets/32488/v1/model.glb',
-    'cdn.3dassets.dev/assets/32514/v1/model.glb',
-    'cdn.3dassets.dev/assets/32518/v1/model.glb',
-    'cdn.3dassets.dev/assets/32491/v1/model.glb',
-    'cdn.3dassets.dev/assets/32515/v1/model.glb'
+    'tevy.dev/models/supercar/v2/lod0.glb',
+    'tevy.dev/models/rally-car/v1/lod0.glb',
+    'tevy.dev/models/family-sedan/v1/lod0.glb',
+    'tevy.dev/models/electric-gt/v1/lod0.glb',
+    'tevy.dev/models/estate-car/v1/lod0.glb',
+    'tevy.dev/models/suv/v1/lod0.glb',
+    'tevy.dev/models/classic-coupe/v1/lod0.glb',
+    'tevy.dev/models/muscle-car/v1/lod0.glb'
   ]) assert.ok(downloader.includes(token), token);
   for (const token of ['tevy.dev/models/cherry-blossom-tree/v1/lod1.glb','tevy.dev/models/izakaya-front/v1/lod0.glb','tevy.dev/models/apartment-block/v2/lod1.glb']) assert.ok(downloader.includes(token), token);
-  assert.ok(catalog.metadata.vehicle_quality.includes('48 688'));
-  assert.ok(catalog.metadata.vehicle_quality.includes('30 124'));
+  assert.ok(carSource.includes("wheel_fl:'wheel-front-left'"));
+  assert.ok(catalog.metadata.vehicle_quality.includes('159 952'));
+  assert.ok(catalog.metadata.vehicle_quality.includes('125 676'));
   assert.ok(catalog.metadata.city_detail.includes('façade izakaya'));
-  assert.ok(downloader.includes('cdn.3dassets.dev'));
+  assert.ok(downloader.includes('https://tevy.dev/models/supercar/v2/lod0.glb'));
+  assert.ok(downloader.includes('tevy.dev/models/muscle-car/v1/lod0.glb'));
 });
 
 

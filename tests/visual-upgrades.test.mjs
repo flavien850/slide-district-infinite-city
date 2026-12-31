@@ -456,3 +456,25 @@ test('les catégories de menu gardent une position stable lorsque le panneau act
   assert.ok(browser.includes('active?.dataset.menuTab===name'));
   assert.equal(browser.includes('activeOrder!==2'), false);
 });
+
+
+test('Le Mans ne place plus de blocs de kerb espacés sur la trajectoire : les zones détaillées font foi', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes("const enduranceTrack = track.circuitType === 'endurance'"));
+  assert.ok(world.includes('for(let i=4;!enduranceTrack&&i<segments;i+=kerbStride)'));
+  assert.ok(world.includes('le-mans-white-kerb-slabs'));
+  assert.ok(world.includes('le-mans-red-kerb-slabs'));
+});
+
+test('la façade visible des stands du Mans ouvre ses garages vers la piste et la tribune est en face', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('le-mans-open-front-garage-shutters'));
+  assert.ok(world.includes('le-mans-pit-upper-glazing'));
+  assert.ok(world.includes('pitDepth/2-.72'));
+  assert.ok(world.includes('pitDepth/2-.45'));
+  assert.ok(world.includes('pitDepth/2-.30'));
+  assert.ok(world.includes('positionAt(.022,1,halfWidth+39)'));
+  assert.ok(world.includes('standSign.position.set(0,12.8,18.22)'));
+  assert.ok(world.includes('window.position.set(0,1.82,1.24)'));
+  assert.ok(world.includes('new THREE.InstancedMesh(tireGeo,this.materials.circuitTire,120)'));
+});

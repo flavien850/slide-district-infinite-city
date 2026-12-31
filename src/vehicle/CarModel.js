@@ -302,7 +302,41 @@ export class CarModel {
         physicalMaterialCache.set(source, variants);
       }
       if (variants.has(role)) return variants.get(role);
-      const material = new THREE.MeshPhysicalMaterial().copy(source);
+      // Some otherwise valid GLB exports omit optional Vector2 material fields
+      // (notably normalScale). Three.Material.copy() assumes those fields exist and
+      // can throw while upgrading the imported car. Copy the supported PBR channels
+      // explicitly and provide safe defaults instead of trusting exporter defaults.
+      const material = new THREE.MeshPhysicalMaterial({
+        color: source.color?.clone?.() ?? new THREE.Color(0xffffff),
+        map: source.map ?? null,
+        lightMap: source.lightMap ?? null,
+        lightMapIntensity: source.lightMapIntensity ?? 1,
+        aoMap: source.aoMap ?? null,
+        aoMapIntensity: source.aoMapIntensity ?? 1,
+        emissive: source.emissive?.clone?.() ?? new THREE.Color(0x000000),
+        emissiveMap: source.emissiveMap ?? null,
+        emissiveIntensity: source.emissiveIntensity ?? 1,
+        bumpMap: source.bumpMap ?? null,
+        bumpScale: source.bumpScale ?? 1,
+        normalMap: source.normalMap ?? null,
+        normalScale: new THREE.Vector2(source.normalScale?.x ?? 1, source.normalScale?.y ?? 1),
+        displacementMap: source.displacementMap ?? null,
+        displacementScale: source.displacementScale ?? 1,
+        displacementBias: source.displacementBias ?? 0,
+        roughnessMap: source.roughnessMap ?? null,
+        roughness: source.roughness ?? .4,
+        metalnessMap: source.metalnessMap ?? null,
+        metalness: source.metalness ?? 0,
+        alphaMap: source.alphaMap ?? null,
+        envMap: source.envMap ?? null,
+        envMapIntensity: source.envMapIntensity ?? 1,
+        transparent: source.transparent ?? false,
+        opacity: source.opacity ?? 1,
+        side: source.side ?? THREE.FrontSide,
+        depthWrite: source.depthWrite ?? true,
+        vertexColors: source.vertexColors ?? false,
+        flatShading: source.flatShading ?? false,
+      });
       material.name = (source.name || 'vehicle-material') + (role === 'paint' ? ' · HD clearcoat' : ' · HD glass');
       if (role === 'paint') {
         material.metalness = Math.max(material.metalness ?? 0, .62);

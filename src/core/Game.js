@@ -46,7 +46,7 @@ export class Game {
   constructor(diagnostics = loadDiagnostics) {
     this.diagnostics = diagnostics;
     this.canvas=$('game');this.renderer=null;this.world=null;this.car=null;this.effects=null;this.garagePreview=null;this.audio=new GameAudio();
-    this.state=null;this.input={throttle:0,brake:0,steer:0,handbrake:0};this.keys=new Set();this.invertSteering=true;
+    this.state=null;this.input={throttle:0,brake:0,steer:0,handbrake:0};this.keys=new Set();this.invertSteering=false;
     this.profile=loadCareerProfile();
     this.performanceTier=this.profile.performanceTier??'stock';
     this.stance={...(this.profile.stance??{rideHeight:0,camber:0,offset:0})};

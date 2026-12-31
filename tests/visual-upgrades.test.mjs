@@ -795,14 +795,29 @@ test('le smoke test retourne explicitement à l’accueil avant le raccourci Gar
   assert.ok(smoke.includes("#menu-home-panel [data-menu-action=\"garage\"]"));
 });
 
+
+test('les bandes graphiques d’accueil sont de vrais fichiers AVIF générés à partir des fragments source', async () => {
+  const script = await read('scripts/prepare-home-artwork.mjs');
+  const html = await read('index.html');
+  for (const token of [
+    "Buffer.from(encoded, 'base64')",
+    "buffer.toString('ascii', 4, 8) !== 'ftyp'",
+    "buffer.toString('ascii', 8, 12) !== 'avif'",
+    "public/assets/ui/nfd-home-top.avif",
+    "public/assets/ui/nfd-home-bottom.avif",
+  ]) assert.ok(script.includes(token), token);
+  assert.ok(html.includes('nfd-home-top.avif'));
+  assert.ok(html.includes('nfd-home-bottom.avif'));
+});
+
 test('l’accueil desktop affiche la planche graphique fournie avec des hotspots reliés aux vrais panneaux', async () => {
   const html = await read('index.html');
   const css = await read('src/ui/night-for-drift.css');
   const smoke = await read('scripts/browser-smoke.mjs');
   for (const token of [
     'id="nfd-home-artboard"',
-    'src="%BASE_URL%assets/ui/nfd-home-top.webp"',
-    'src="%BASE_URL%assets/ui/nfd-home-bottom.webp"',
+    'src="%BASE_URL%assets/ui/nfd-home-top.avif"',
+    'src="%BASE_URL%assets/ui/nfd-home-bottom.avif"',
     'id="nfd-home-hotspot-play"',
     'id="nfd-home-hotspot-garage"',
     'id="nfd-home-hotspot-cars"',
@@ -822,6 +837,7 @@ test('l’accueil desktop affiche la planche graphique fournie avec des hotspots
     '@media(max-width:820px)',
   ]) assert.ok(css.includes(token), token);
   assert.ok(smoke.includes('homeReference.loadedImages!==2'));
+  assert.ok(smoke.includes("image.contentType.includes('image/avif')"));
   assert.ok(smoke.includes('homeImageResponses=imageResponses'));
   assert.ok(smoke.includes('homeReference.hotspotCount<18'));
   assert.ok(smoke.includes("name:'Accueil desktop · planche de référence exacte et zones interactives'"));

@@ -8,21 +8,21 @@ Branche `main` préservée ; aucune publication de la refonte en production.
 
 | Contrôle | État observé |
 |---|---|
-| Source et tests Node.js | Dernière exécution complète connue : 244 tests, avec une assertion statique erronée sur le parcours Pause ; assertion corrigée ensuite. Une nouvelle exécution complète est requise pour la version avec la planche exacte. |
-| Assets CC0 et build Vite | Le téléchargement des ressources et le build ont réussi sur la version intermédiaire de l’accueil en mosaïque CSS. La version avec les deux images de référence doit encore passer le workflow complet. |
-| Smoke test Chromium | Le tableau de bord CSS précédent a été affiché ; la version desktop utilisant la planche exacte et ses hotspots n'a pas encore été validée par Chromium. |
+| Source et tests Node.js | Dernier run : tests source réussis sur `e795fa8`. Les fichiers d’accueil précédents répondaient HTTP 200 mais n’étaient pas décodables comme WebP ; le générateur AVIF et ses tests sont ajoutés dans cette révision. |
+| Assets CC0 et build Vite | Assets CC0 et build Vite réussis sur le run précédent. Le nouveau build doit confirmer la génération des deux AVIF à partir de fragments versionnés. |
+| Smoke test Chromium | Le dernier rapport a isolé les icônes cassées ; le navigateur a confirmé HTTP 200 sur les chemins des images, mais sans décodage valide. Le nouveau test vérifie les dimensions natives et le MIME `image/avif`. |
 | Publication GitHub Pages | Non effectuée depuis cette branche. |
 | Fusion vers `main` | Non effectuée pour cette passe. |
 
-**La version actuelle ne doit pas être déclarée validée avant la réussite du workflow complet, y compris le parcours Chromium.** La validation antérieure sur `main` ne certifie pas cette révision.
+**La version actuelle ne doit pas être déclarée validée avant la réussite du workflow complet et la capture Chromium.**
 
 ## Accueil NIGHT FOR DRIFT — référence graphique fournie
 
-Sur ordinateur, l'accueil utilise la planche graphique fournie, découpée en deux images WebP optimisées pour le chargement. Cette composition conserve les images, la typographie, les panneaux, les proportions et les textes de la référence.
+Sur ordinateur, l'accueil utilise la planche fournie, découpée en deux bandes AVIF de 900 × 253 pixels, optimisées pour le chargement. Les fragments base64 sources sont versionnés dans `scripts/home-artwork-source/` ; `scripts/prepare-home-artwork.mjs` les réassemble, contrôle la signature ISO-BMFF/AVIF et génère les deux fichiers sous `public/assets/ui/`.
 
 Les zones interactives transparentes ouvrent les vraies fonctionnalités : jouer/course, garage 3D, voitures, circuits, défis, mode drift, monde ouvert, météo/options, carrière/progression et ambiance audio/graphique.
 
-Sur mobile, la planche fixe est masquée et l'accueil responsive natif reste disponible avec des raccourcis tactiles lisibles. Le smoke test Chromium vérifie le chargement des deux images, la taille et le ratio de la planche, les hotspots accessibles et le repli mobile. Cette version exacte reste en attente d'un run vert.
+Sur mobile, la planche fixe est masquée et l'accueil responsive natif reste disponible avec des raccourcis tactiles lisibles. Le smoke test Chromium vérifie la présence des deux images, leur taille, leur type MIME et le fonctionnement des hotspots.
 
 ## Moteur, scène et contenu
 

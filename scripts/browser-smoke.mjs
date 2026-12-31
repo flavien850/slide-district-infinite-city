@@ -195,7 +195,7 @@ try {
   page.setDefaultNavigationTimeout(20000);
   page.on('response',(response)=>{
     const url=response.url();
-    if(/nfd-home-(?:top|bottom)\.webp/.test(url))imageResponses.push({url,status:response.status()});
+    if(/nfd-home-(?:top|bottom)\.webp/.test(url))imageResponses.push({url,status:response.status(),contentType:response.headers()['content-type']??''});
   });
   page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
   page.on('console', (message) => {
@@ -218,7 +218,7 @@ try {
     return menu?.classList.contains('is-home')
       && home && !home.classList.contains('hidden')
       && board && getComputedStyle(board).display!=='none'
-      && images.length===2 && images.every(image=>image.complete&&image.naturalWidth>=1000);
+      && images.length===2 && images.every(image=>image.complete&&image.naturalWidth>=800&&image.naturalHeight>=220);
   },null,{timeout:15000});
   await page.waitForTimeout(450);
   const homeReference=await page.evaluate(()=>{
@@ -232,7 +232,7 @@ try {
       homeActive:document.querySelector('#main-menu')?.classList.contains('is-home')??false,
       boardVisible:!!board&&getComputedStyle(board).display!=='none',
       board:box?{width:box.width,height:box.height,ratio:box.width/Math.max(1,box.height)}:null,
-      images,loadedImages:images.filter(image=>image.complete&&image.width>=1000&&image.height>=300).length,
+      images,loadedImages:images.filter(image=>image.complete&&image.width>=800&&image.height>=220).length,
       hotspotCount:hotspots.length,labelledHotspots:hotspots.every(button=>(button.getAttribute('aria-label')??'').trim().length>0),
       playVisible:(()=>{const rect=document.querySelector('#nfd-home-hotspot-play')?.getBoundingClientRect();return !!rect&&rect.width>0&&rect.height>0;})()
     };
@@ -243,6 +243,7 @@ try {
     ||homeReference.board.width<700||homeReference.board.height<380
     ||homeReference.board.ratio<1.65||homeReference.board.ratio>1.9
     ||homeReference.images.length!==2||homeReference.loadedImages!==2
+    ||imageResponses.length!==2||imageResponses.some(image=>image.status!==200||!image.contentType.includes('image/avif'))
     ||homeReference.hotspotCount<18||!homeReference.labelledHotspots||!homeReference.playVisible){
     throw new Error('La planche de référence NIGHT FOR DRIFT ou ses zones interactives ne sont pas prêtes : '+JSON.stringify(homeReference));
   }

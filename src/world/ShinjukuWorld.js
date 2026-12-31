@@ -51,6 +51,8 @@ export class ShinjukuWorld {
     this.diagnostics = diagnostics;
     this.onRealWorldReady = typeof onRealWorldReady === 'function' ? onRealWorldReady : null;
     this.lastRoadSearchAt = -Infinity;
+    this.tileUpdateAccumulator = 0;
+    this.streetLifeAccumulator = 0;
     this.disposed = false;
     this.ready = false;
     this.realDataReady = false;
@@ -97,6 +99,7 @@ export class ShinjukuWorld {
     this.roadMaterialBaselines = new WeakMap();
     this.roadPBRTextures = createPBRTextures('asphalt', [8, 8], 256);
     this.roadPBRMaterialCount = 0;
+    this.roadPBRDirty = true;
     this.fallbackPBRTextures = null;
     this.raycaster = new THREE.Raycaster();
     this.raycaster.firstHitOnly = true;
@@ -164,7 +167,9 @@ export class ShinjukuWorld {
           layer.models++;
           this.loadedModels[id] = layer.models;
           if (id === 'roads') {
-            this.applyRoadSurfacePBR(tiles.group);
+            // TilesRenderer may emit load-model before attaching decoded meshes.
+            // Defer PBR application until updateTiles() has advanced the renderer.
+            this.roadPBRDirty = true;
             if (this.roadWetness > 0) this.applyRoadWetness(tiles.group);
           }
           this.diagnostics.progress('shinjuku-' + id, label, layer.models + ' modèle(s) 3D reçus.', Math.min(96, 24 + layer.models * 9));
@@ -192,6 +197,10 @@ export class ShinjukuWorld {
       try {
         layer.tiles.setResolutionFromRenderer(this.camera, this.renderer);
         layer.tiles.update();
+        if (layer.id === 'roads' && this.roadPBRDirty) {
+          const touched = this.applyRoadSurfacePBR(layer.tiles.group);
+          if (touched > 0) this.roadPBRDirty = false;
+        }
       } catch (error) {
         const message = error?.message || String(error);
         layer.lastError = message;
@@ -1199,9 +1208,21 @@ export class ShinjukuWorld {
     else if(!this.proceduralFurnitureGroup)this.createProceduralStreetFurniture();
   }
 
-  update(_dt, _state, _time, _weather) {
-    this.updateTiles();
-    this.updateSupplementalStreetLife();
+  update(dt = 0, _state, _time, _weather) {
+    const delta = Math.min(0.25, Math.max(0, Number(dt) || 0));
+    // Tile selection and texture streaming are expensive and do not need to run
+    // at the simulation's full frame rate. Keep physics/rendering smooth while
+    // the city streamer refreshes at ~8 Hz.
+    this.tileUpdateAccumulator += delta;
+    if (this.tileUpdateAccumulator >= 0.12) {
+      this.tileUpdateAccumulator %= 0.12;
+      this.updateTiles();
+    }
+    this.streetLifeAccumulator += delta;
+    if (this.streetLifeAccumulator >= 0.5) {
+      this.streetLifeAccumulator %= 0.5;
+      this.updateSupplementalStreetLife();
+    }
   }
 
   createCollision(state, nx, nz, impactSpeed, type, x = state.x, z = state.z, y = 0.67) {

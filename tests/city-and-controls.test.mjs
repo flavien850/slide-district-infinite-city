@@ -556,3 +556,13 @@ test('les commandes PC publiées utilisent Espace pour freiner et Maj pour le fr
   assert.ok(html.includes('S / ↓ / ESPACE FREIN'));
   assert.ok(html.includes('MAJ FREIN À MAIN'));
 });
+
+
+test('Shinjuku diffère le PBR jusqu’à l’insertion des maillages de route et limite le streaming urbain', async () => {
+  const world = await read('src/world/ShinjukuWorld.js');
+  assert.ok(world.includes('this.roadPBRDirty = true'));
+  assert.ok(world.includes("if (layer.id === 'roads' && this.roadPBRDirty)"));
+  assert.ok(world.includes('const touched = this.applyRoadSurfacePBR(layer.tiles.group)'));
+  assert.ok(world.includes('this.tileUpdateAccumulator >= 0.12'));
+  assert.ok(world.includes('this.streetLifeAccumulator >= 0.5'));
+});

@@ -526,3 +526,20 @@ test('les routes Shinjuku reçoivent une vraie couleur asphalte et une rugosité
   assert.ok(pbr.includes('asphalt: { base: [48, 53, 56]'));
   assert.ok(world.includes('applyRoadWetness(tiles.group)'));
 });
+
+
+test('la ville Shinjuku conserve façades et enseignes quand les routes PLATEAU remplacent la rue de secours', async () => {
+  const world = await read('src/world/ShinjukuWorld.js');
+  assert.ok(world.includes('this.promoteFallbackStreetToNightDressing(realSpawn)'));
+  assert.ok(world.includes("dressing.name = 'shinjuku-night-district-dressing'"));
+  assert.ok(world.includes('this.nightDressingGroup = dressing'));
+  assert.ok(world.includes('this.nightDressingColliders = this.fallbackColliders.map'));
+  assert.ok(world.includes("name === 'temporary-asphalt-road'"));
+  assert.ok(world.includes("name === 'temporary-concrete-ground'"));
+  assert.ok(world.includes("name === 'shinjuku-fallback-asphalt-repair-patch'"));
+  assert.ok(world.includes('for (const obstacle of this.nightDressingColliders)'));
+  assert.ok(world.includes('this.disposeSupplementalGroup(this.nightDressingGroup)'));
+  for (const prop of ['shinjuku-fallback-neon-shop-sign','shinjuku-fallback-parked-vehicle','shinjuku-fallback-vending-machine','shinjuku-fallback-tree-planter','shinjuku-fallback-traffic-signal-pole']) {
+    assert.ok(world.includes(prop),prop);
+  }
+});

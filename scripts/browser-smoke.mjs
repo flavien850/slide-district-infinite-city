@@ -83,6 +83,24 @@ async function clickStartGame() {
   await page.locator('#start-game').click({timeout:15000});
 }
 
+async function assertPauseDialogVisible(context) {
+  const state = await page.evaluate(() => {
+    const dialog = document.querySelector('#pause');
+    if (!dialog) return { exists: false, hidden: true, visibility: 'missing' };
+    const style = getComputedStyle(dialog);
+    return {
+      exists: true,
+      hidden: dialog.classList.contains('hidden'),
+      visibility: style.visibility,
+      display: style.display
+    };
+  });
+  if (!state.exists || state.hidden || state.visibility === 'hidden' || state.display === 'none') {
+    throw new Error('Le dialogue Pause ne s’est pas affiché (' + context + ') : ' + JSON.stringify(state));
+  }
+  return state;
+}
+
 async function returnToRaceMenu() {
   await page.waitForTimeout(700);
   const pauseTarget = await page.evaluate(() => {
@@ -108,7 +126,7 @@ async function returnToRaceMenu() {
     return true;
   });
   if(!pauseClicked)throw new Error('Le bouton Pause a disparu avant son clic DOM.');
-  await page.waitForFunction(() => !document.querySelector('#pause')?.classList.contains('hidden'), null, { timeout: 5000 });
+  await assertPauseDialogVisible('retour au menu de course');
   const backMenu = page.locator('#back-menu');
   await page.waitForFunction(() => {
     const button=document.querySelector('#back-menu');
@@ -473,7 +491,7 @@ try {
     return true;
   });
   if(!leMansPauseClicked)throw new Error('Le bouton Pause du contrôle Le Mans a disparu avant son clic DOM.');
-  await page.waitForFunction(()=>!document.querySelector('#pause')?.classList.contains('hidden'),null,{timeout:5000});
+  await assertPauseDialogVisible('contrôle du Mans');
   const pauseSummary=await page.evaluate(()=>({
     car:document.querySelector('#pause-car-name')?.textContent??'',
     track:document.querySelector('#pause-track-name')?.textContent??'',

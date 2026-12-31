@@ -437,3 +437,12 @@ test('un GLB chargé mais invalide ne doit pas faire rejeter la promesse de la v
   assert.ok(car.includes('// Keep the car\'s already installed fallback and try another source.'));
   assert.ok(car.includes('if(this.disposed)return this;'));
 });
+
+
+test('la mesure du showroom compare les dimensions avec le viewport renvoyé par Chromium', async () => {
+  const browser = await read('scripts/browser-smoke.mjs');
+  assert.ok(browser.includes('fullScreenShowroom.canvasWidth<fullScreenShowroom.viewportWidth*.94'));
+  assert.ok(browser.includes('fullScreenShowroom.canvasHeight<fullScreenShowroom.viewportHeight*.86'));
+  assert.ok(browser.includes('fullScreenShowroom.navTop<fullScreenShowroom.viewportHeight*.76'));
+  assert.equal(browser.includes('fullScreenShowroom.canvasWidth<innerWidth'), false);
+});

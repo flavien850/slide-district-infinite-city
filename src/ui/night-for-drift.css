@@ -961,3 +961,40 @@ button{color:inherit}
   #main-menu .car-collection-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:440px}
   #main-menu .car-collection-art{height:78px}
 }
+
+
+/* Tuning screen uses live vehicle specs from the selected chassis. */
+#main-menu .tuning-vehicle-card{display:flex;flex-direction:column;gap:8px;margin:0 0 11px;padding:13px;border:1px solid rgba(98,232,255,.22);border-radius:11px;background:linear-gradient(145deg,rgba(17,30,52,.94),rgba(8,13,28,.94))}
+#main-menu .tuning-vehicle-card>small{color:var(--cyan);font-size:7px;font-weight:900;letter-spacing:.16em}
+#main-menu .tuning-vehicle-card>strong{color:#f4f7ff;font-size:15px;font-weight:900;letter-spacing:.045em}
+#main-menu .tuning-drivetrain{display:flex;flex-wrap:wrap;gap:6px}
+#main-menu .tuning-drivetrain span{padding:4px 7px;border:1px solid rgba(145,169,231,.18);border-radius:5px;color:#aab8d2;font-size:7px;font-weight:900;letter-spacing:.1em}
+#main-menu .tuning-drivetrain span:last-child{color:var(--gold)}
+#main-menu .tuning-power-stat{display:flex;flex-direction:column;gap:4px}
+#main-menu .tuning-power-stat>span{display:flex;justify-content:space-between;color:#8090ad;font-size:7px;font-weight:900;letter-spacing:.12em}
+#main-menu .tuning-power-stat b{color:#eaf3ff}
+#main-menu .tuning-power-stat>i{display:block;height:4px;overflow:hidden;border-radius:4px;background:#1a2941}
+#main-menu .tuning-power-stat>i em{display:block;height:100%;width:30%;border-radius:4px;background:linear-gradient(90deg,var(--violet),var(--cyan));box-shadow:0 0 12px rgba(98,232,255,.3)}
+#main-menu .tuning-kit-status{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:7px;border-top:1px solid rgba(145,169,231,.14)}
+#main-menu .tuning-kit-status b{color:#90dfc4;font-size:7px;letter-spacing:.1em}
+#main-menu .tuning-kit-status span{color:#71829f;font-size:6px;letter-spacing:.08em;text-align:right}
+#main-menu .tuning-setup-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0 12px}
+#main-menu .tuning-setup-grid>div{display:flex;min-width:0;flex-direction:column;gap:5px;padding:9px;border:1px solid rgba(145,169,231,.16);border-radius:8px;background:rgba(13,20,37,.82)}
+#main-menu .tuning-setup-grid small{color:#7889a7;font-size:6px;font-weight:900;letter-spacing:.1em}
+#main-menu .tuning-setup-grid strong{overflow:hidden;color:#e5edfc;font-size:7px;line-height:1.3;text-overflow:ellipsis}
+#main-menu .paint-live-preview{display:flex;align-items:center;gap:12px;margin:9px 0 13px;padding:12px;border:1px solid rgba(145,169,231,.17);border-radius:10px;background:linear-gradient(135deg,rgba(16,25,46,.92),rgba(7,12,24,.92))}
+#main-menu #paint-live-chip{width:66px;height:42px;flex:none;border:1px solid rgba(255,255,255,.45);border-radius:7px;background:#16b9c9;box-shadow:inset 0 0 14px rgba(255,255,255,.18),0 0 18px rgba(98,232,255,.11)}
+#main-menu .paint-live-preview>div{display:flex;min-width:0;flex-direction:column;gap:4px}
+#main-menu .paint-live-preview small{color:#7d8dab;font-size:6px;font-weight:900;letter-spacing:.12em}
+#main-menu .paint-live-preview strong{color:#f3f6ff;font-size:10px;letter-spacing:.08em}
+#main-menu #paint-live-hex{color:var(--cyan);font-size:8px;letter-spacing:.13em}
+#main-menu .paint-swatches button{position:relative;width:28px;height:28px;border:2px solid rgba(255,255,255,.25);border-radius:50%;background:var(--swatch);box-shadow:0 2px 9px rgba(0,0,0,.24);transition:transform .15s ease,border-color .15s ease}
+#main-menu .paint-swatches button:hover{transform:scale(1.12)}
+#main-menu .paint-swatches button.is-active{border-color:#fff;outline:2px solid var(--cyan);outline-offset:3px}
+#main-menu .career-owned-head{display:flex;justify-content:space-between;gap:8px;margin:12px 0 7px;color:#8292ae;font-size:7px;font-weight:900;letter-spacing:.14em}
+#main-menu .career-owned-head b{color:var(--cyan)}
+#main-menu .career-owned-cars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:150px;overflow:auto;padding-right:3px}
+#main-menu .career-owned-car{display:flex;min-width:0;flex-direction:column;gap:3px;padding:7px;border:1px solid rgba(145,169,231,.15);border-radius:7px;background:rgba(13,20,37,.78)}
+#main-menu .career-owned-car strong{display:-webkit-box;overflow:hidden;color:#e7eefb;font-size:7px;line-height:1.25;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#main-menu .career-owned-car small{color:#8e9db9;font-size:6px;letter-spacing:.06em}
+#main-menu .career-owned-car.is-current{border-color:rgba(98,232,255,.55);background:rgba(26,79,99,.25)}

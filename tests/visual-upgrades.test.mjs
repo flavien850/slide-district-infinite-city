@@ -710,7 +710,9 @@ test('la lumière du jour préserve le contraste des chaussées et des carrosser
 test('le smoke redémarre via le vrai événement DOM après la fin du chargement de session', async () => {
   const smoke = await read('scripts/browser-smoke.mjs');
   assert.ok(smoke.includes("document.querySelector('#pause #restart-session')"));
-  assert.ok(smoke.includes("new MouseEvent('click',{bubbles:true,cancelable:true,view:window})"));
+  assert.ok(smoke.includes("document.addEventListener('click'"));
+  assert.ok(smoke.includes('window.__slideDistrictRestartDocumentClick=true'));
+  assert.ok(smoke.includes('button.click();'));
   assert.ok(smoke.includes('window.__slideDistrictRestartClickCaptured===true'));
   assert.ok(smoke.includes('game?.started&&!game.loadingStart&&!game.paused&&game.world?.ready'));
   assert.ok(smoke.includes('loadingStart:this.loadingStart'));

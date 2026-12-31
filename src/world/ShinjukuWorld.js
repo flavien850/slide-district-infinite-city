@@ -744,6 +744,14 @@ export class ShinjukuWorld {
       for (const material of materials) {
         if (!material || !('roughness' in material)) continue;
         let changed = false;
+        // PLATEAU road meshes often arrive without a base-colour texture and
+        // with roughness=0. Leaving them untouched makes the night road render
+        // nearly white and mirror-smooth. Supply the same tileable asphalt map
+        // used by the local district and normalize the physical surface values.
+        if (!material.map) {
+          material.map = this.roadPBRTextures.map;
+          changed = true;
+        }
         if (!material.normalMap) {
           material.normalMap = this.roadPBRTextures.normalMap;
           material.normalScale?.set(0.14, 0.14);
@@ -751,6 +759,14 @@ export class ShinjukuWorld {
         }
         if (!material.roughnessMap) {
           material.roughnessMap = this.roadPBRTextures.roughnessMap;
+          changed = true;
+        }
+        if (Number.isFinite(material.roughness) && material.roughness < 0.55) {
+          material.roughness = 0.86;
+          changed = true;
+        }
+        if ('metalness' in material && Number.isFinite(material.metalness) && material.metalness > 0.08) {
+          material.metalness = 0.025;
           changed = true;
         }
         if (changed) {

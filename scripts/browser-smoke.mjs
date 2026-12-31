@@ -14,6 +14,7 @@ let browserGuard;
 const pageErrors = [];
 const consoleErrors = [];
 const failedRequests = [];
+const imageResponses = [];
 const report = {
   test: 'NIGHT FOR DRIFT · Chromium gameplay smoke test',
   testedAt: new Date().toISOString(),
@@ -192,6 +193,10 @@ try {
   });
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(20000);
+  page.on('response',(response)=>{
+    const url=response.url();
+    if(/nfd-home-(?:top|bottom)\.webp/.test(url))imageResponses.push({url,status:response.status()});
+  });
   page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 600));
@@ -233,6 +238,7 @@ try {
     };
   });
   report.homeReference=homeReference;
+  report.homeImageResponses=imageResponses;
   if(!homeReference.homeActive||!homeReference.boardVisible||!homeReference.board
     ||homeReference.board.width<700||homeReference.board.height<380
     ||homeReference.board.ratio<1.65||homeReference.board.ratio>1.9
@@ -1154,6 +1160,7 @@ try {
       }).catch(() => null);
     }
   } catch {}
+  report.homeImageResponses=imageResponses;
   await writeFile(artifactDir + '/browser-report.json', JSON.stringify(safeJSON(report), null, 2));
   console.error('BROWSER_QA_REPORT=' + JSON.stringify(safeJSON(report)));
   console.error(report.failure);

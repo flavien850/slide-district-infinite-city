@@ -100,3 +100,6 @@ La refonte reste sur `night-for-drift-rebuild` et dans la pull request brouillon
 - Trafic : fichiers LOD1 locaux pour berlines, GT, supercar, SUV, taxi, fourgon, bus et scooter.
 - Shinjuku : sakura, distributeurs, lampadaires, bancs, abribus, poubelles, izakaya, façades, tour résidentielle et climatiseurs.
 - Validation du téléchargement binaire, du build et de Chromium restant obligatoire.
+
+
+Correctif en cours : les deux images utilisent désormais `%BASE_URL%` pour suivre le préfixe Pages ; le contrôle Chromium doit encore confirmer les réponses HTTP et le rendu visuel.

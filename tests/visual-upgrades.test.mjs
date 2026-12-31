@@ -801,8 +801,8 @@ test('l’accueil desktop affiche la planche graphique fournie avec des hotspots
   const smoke = await read('scripts/browser-smoke.mjs');
   for (const token of [
     'id="nfd-home-artboard"',
-    'src="./assets/ui/nfd-home-top.webp"',
-    'src="./assets/ui/nfd-home-bottom.webp"',
+    'src="%BASE_URL%assets/ui/nfd-home-top.webp"',
+    'src="%BASE_URL%assets/ui/nfd-home-bottom.webp"',
     'id="nfd-home-hotspot-play"',
     'id="nfd-home-hotspot-garage"',
     'id="nfd-home-hotspot-cars"',
@@ -822,6 +822,7 @@ test('l’accueil desktop affiche la planche graphique fournie avec des hotspots
     '@media(max-width:820px)',
   ]) assert.ok(css.includes(token), token);
   assert.ok(smoke.includes('homeReference.loadedImages!==2'));
+  assert.ok(smoke.includes('homeImageResponses=imageResponses'));
   assert.ok(smoke.includes('homeReference.hotspotCount<18'));
   assert.ok(smoke.includes("name:'Accueil desktop · planche de référence exacte et zones interactives'"));
   assert.ok(smoke.includes('mobileHome.referenceHidden'));

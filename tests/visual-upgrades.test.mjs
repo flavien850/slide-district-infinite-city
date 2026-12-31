@@ -598,7 +598,8 @@ test('la voiture du menu est cadrée à gauche du panneau de session sans décal
 
 test('la navigation mobile distribue les cinq catégories en colonnes égales sans déborder', async () => {
   const css = await read('src/ui/night-for-drift.css');
-  assert.ok(css.includes('grid-template-columns:24px minmax(0,1fr) 24px'));
+  assert.ok(css.includes('grid-template-columns:minmax(0,1fr)'));
+  assert.ok(css.includes('grid-column:1;'));
   assert.ok(css.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
   assert.ok(css.includes('font-size:clamp(6px,1.8vw,8px)'));
 });

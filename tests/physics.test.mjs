@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, getWheelContactLayout, setVehicleWheelLayout, resolveBrakeAndReverse } from '../src/vehicle/VehiclePhysics.js';
+import { createVehicleState, stepVehiclePhysics, integrateVehiclePosition, surfaceGrip, getWheelContactLayout, setVehicleWheelLayout, resolveBrakeAndReverse, mapSteeringInput } from '../src/vehicle/VehiclePhysics.js';
 
 const run = (input, seconds = 4, surface = {}) => {
   const s = createVehicleState({ mass: 1320, maxTorque: 470, drive: 'RWD' });
@@ -38,9 +38,15 @@ test('le frein à main relâche principalement l’essieu arrière', () => {
   assert.ok(s.wheelSlipAngle[2] !== 0 || s.wheelSlipRatio[2] !== 0);
 });
 
-test('la direction produit une rotation', () => {
-  const s = run({ throttle: .8, steer: .65, brake: 0, handbrake: 0 }, 3);
-  assert.ok(Math.abs(s.yaw) > .02);
+test('les commandes gauche et droite produisent des rotations physiques dans le bon sens', () => {
+  const leftSteer = mapSteeringInput({ left: true });
+  const rightSteer = mapSteeringInput({ right: true });
+  const left = run({ throttle: .8, steer: leftSteer, brake: 0, handbrake: 0 }, 3);
+  const right = run({ throttle: .8, steer: rightSteer, brake: 0, handbrake: 0 }, 3);
+  assert.ok(left.yaw < -.02, 'gauche doit produire une rotation négative');
+  assert.ok(right.yaw > .02, 'droite doit produire une rotation positive');
+  assert.ok(left.x < 0, 'gauche doit déplacer le véhicule vers la gauche');
+  assert.ok(right.x > 0, 'droite doit déplacer le véhicule vers la droite');
 });
 
 test('une surface mouillée réduit le coefficient d’adhérence', () => {

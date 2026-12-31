@@ -405,7 +405,7 @@ test('le redimensionnement adaptatif synchronise le renderer et les cibles Effec
 test('la flotte réaliste repose sur des voitures Tevy CC0 haute densité et des assets de rue japonais détaillés', async () => {
   const downloader = await read('scripts/download-assets.mjs');
   const catalog = JSON.parse(await read('assets.json'));
-  for (const token of ['tevy.dev/models/supercar/v2/lod0.glb','tevy.dev/models/family-sedan/v1/lod0.glb','tevy.dev/models/electric-gt/v1/lod0.glb','tevy.dev/models/suv/v1/lod0.glb']) assert.ok(downloader.includes(token), token);
+  for (const token of ['tevy.dev/models/classic-coupe/v1/lod0.glb','tevy.dev/models/family-sedan/v1/lod0.glb','tevy.dev/models/electric-gt/v1/lod0.glb','tevy.dev/models/suv/v1/lod0.glb']) assert.ok(downloader.includes(token), token);
   for (const token of ['tevy.dev/models/cherry-blossom-tree/v1/lod1.glb','tevy.dev/models/izakaya-front/v1/lod0.glb','tevy.dev/models/apartment-block/v2/lod1.glb']) assert.ok(downloader.includes(token), token);
   assert.ok(catalog.metadata.vehicle_quality.includes('159 952'));
   assert.ok(catalog.metadata.city_detail.includes('façade izakaya'));

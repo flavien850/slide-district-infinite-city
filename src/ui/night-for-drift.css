@@ -998,3 +998,31 @@ button{color:inherit}
 #main-menu .career-owned-car strong{display:-webkit-box;overflow:hidden;color:#e7eefb;font-size:7px;line-height:1.25;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #main-menu .career-owned-car small{color:#8e9db9;font-size:6px;letter-spacing:.06em}
 #main-menu .career-owned-car.is-current{border-color:rgba(98,232,255,.55);background:rgba(26,79,99,.25)}
+
+
+/* Pause becomes a session dashboard with clear recovery actions. */
+#pause.dialog{background:radial-gradient(ellipse at 50% 35%,rgba(18,39,68,.72),rgba(2,4,12,.91));backdrop-filter:blur(16px)}
+#pause .dialog-card.pause-card{width:min(650px,94vw);max-width:650px;padding:clamp(22px,3vw,34px);border:1px solid rgba(145,169,231,.27);border-radius:16px;background:linear-gradient(145deg,rgba(13,20,40,.98),rgba(5,9,21,.98));box-shadow:0 32px 110px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.05);text-align:left}
+#pause .pause-kicker{display:flex;align-items:center;gap:9px;color:#7f91ae;font-size:8px;font-weight:900;letter-spacing:.15em}
+#pause .pause-kicker>span:last-child{margin-left:auto;color:#6d7f9d;font-size:7px}
+#pause .pause-kicker small{color:var(--cyan);font-size:8px;letter-spacing:.17em}
+#pause .dialog-card h2{margin:18px 0 7px;font:900 clamp(42px,5vw,58px)/.9 Impact,"Arial Narrow",sans-serif;letter-spacing:.03em;color:#f5f7ff}
+#pause .dialog-card>p{max-width:470px;margin:0 0 20px;color:#9daac3;font-size:11px;line-height:1.55}
+#pause .pause-session-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 16px}
+#pause .pause-session-summary>div{display:flex;min-width:0;flex-direction:column;gap:5px;padding:11px;border:1px solid rgba(145,169,231,.15);border-radius:8px;background:rgba(13,20,38,.78)}
+#pause .pause-session-summary small{color:#7586a3;font-size:6px;font-weight:900;letter-spacing:.14em}
+#pause .pause-session-summary strong{overflow:hidden;color:#eaf1ff;font-size:10px;font-weight:900;text-overflow:ellipsis;white-space:nowrap}
+#pause .pause-primary-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#pause .pause-primary-actions .primary{grid-column:span 2}
+#pause .pause-primary-actions button,#pause .pause-utility-actions button{margin:0;min-height:43px;border-radius:7px;font-size:8px}
+#pause .pause-primary-actions .primary{min-height:49px}
+#pause .pause-utility-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#pause .pause-back{display:block;width:100%;margin-top:16px;padding:9px 5px;border:0;border-top:1px solid rgba(145,169,231,.13);background:transparent;color:#7384a2;font-size:7px;font-weight:900;letter-spacing:.14em}
+#pause .pause-back:hover{color:#ff8794}
+@media(max-width:520px){
+  #pause .dialog-card.pause-card{padding:19px;border-radius:13px}
+  #pause .pause-session-summary{grid-template-columns:1fr 1fr}
+  #pause .pause-primary-actions{grid-template-columns:1fr}
+  #pause .pause-primary-actions .primary{grid-column:auto}
+  #pause .pause-utility-actions{grid-template-columns:1fr 1fr}
+}

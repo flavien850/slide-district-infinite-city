@@ -788,3 +788,11 @@ test('les choix de mode du smoke test ciblent le panneau Race et ignorent les ra
   assert.equal(smoke.includes("page.locator('[data-mode-pick=\"openworld\"]')"), false);
   assert.equal(smoke.includes("page.locator('[data-mode-pick=\"freestyle\"]')"), false);
 });
+
+
+test('le smoke test retourne explicitement à l’accueil avant le raccourci Garage', async () => {
+  const smoke = await read('scripts/browser-smoke.mjs');
+  assert.ok(smoke.includes("#main-menu .menu-top-action[data-menu-tab=\"home\"]"));
+  assert.ok(smoke.includes("await page.waitForFunction(()=>!document.querySelector('#menu-home-panel')?.classList.contains('hidden')"));
+  assert.ok(smoke.includes("#menu-home-panel [data-menu-action=\"garage\"]"));
+});

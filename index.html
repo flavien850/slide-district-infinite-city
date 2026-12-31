@@ -162,6 +162,10 @@
         <div class="menu-grid"><label>QUICK CIRCUIT<select id="quick-track">
           <option value="le-mans-24h">Le Mans · Circuit des 24 Heures</option><option value="tokyo-expressway">Tokyo Expressway · Wangan</option><option value="ebisu-east">Ebisu East · Drift Park</option><option value="paris-ring">Paris Ring · City</option><option value="fuji-speedway">Fuji Speedway · Grand Prix</option><option value="monaco-street-circuit">Monaco · Street GP</option><option value="spa-francorchamps">Spa-Francorchamps · Forest GP</option>
         </select></label></div>
+        <div class="quick-track-preview">
+          <div class="quick-track-art"><canvas id="quick-track-map" width="520" height="210" aria-label="Carte du circuit de course rapide"></canvas><span id="quick-track-code">SARTHE / FRA</span></div>
+          <div class="quick-track-info"><small>ROUTE SÉLECTIONNÉE</small><strong id="quick-track-name">LE MANS · CIRCUIT DES 24 HEURES</strong><div><b id="quick-track-length">13.63 KM</b><span id="quick-track-category">ENDURANCE</span><span id="quick-track-time">JOUR</span></div></div>
+        </div>
         <div class="menu-card-note">3 tours · Chronomètre · Secteurs · Records personnels.</div>
         <button type="button" id="fast-race-start" class="primary">START FAST RACE <span>→</span></button>
       </section>
@@ -277,13 +281,33 @@
 
       <section id="menu-panel-options" class="menu-card menu-panel hidden" data-menu-panel="options">
         <div class="menu-panel-head"><div><span class="panel-kicker">03 / DRIVING & GRAPHICS</span><h2>Set up your drive.</h2><p>Paramètres de conduite et de rendu.</p></div><span class="panel-index">03</span></div>
-        <div class="menu-grid">
-          <label>Boîte de vitesses<select id="gearbox-select"><option value="auto" selected>Automatique</option><option value="manual">Manuelle · Alt / Ctrl</option></select></label>
-          <label>Sens de direction<select id="steering-invert"><option value="yes" selected>Correction actuelle</option><option value="no">Standard</option></select></label>
-          <label>Moment<select id="time-select"><option value="night" selected>Nuit · éclairage urbain</option><option value="cycle">Cycle jour / nuit</option><option value="day">Jour</option><option value="sunset">Coucher de soleil</option></select></label>
-          <label>Météo<select id="weather-select"><option value="auto">Dynamique</option><option value="dry">Sec</option><option value="rain">Pluie</option></select></label>
-          <label>Qualité graphique<select id="quality-select"><option value="auto">Auto selon le matériel</option><option value="low">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevée</option><option value="ultra">Ultra — PC gamer</option></select></label>
-          <label>Volume moteur / pneus <output id="audio-volume-value">78%</output><input id="audio-volume" type="range" min="0" max="100" value="78" /></label>
+        <div class="options-groups">
+          <section class="options-group">
+            <div class="options-group-head"><b>01</b><span>CONDUITE</span><small>INPUT / TRANSMISSION</small></div>
+            <div class="options-group-fields">
+              <label>Boîte de vitesses<select id="gearbox-select"><option value="auto" selected>Automatique</option><option value="manual">Manuelle · Alt / Ctrl</option></select></label>
+              <label>Sens de direction<select id="steering-invert"><option value="yes" selected>Correction actuelle</option><option value="no">Standard</option></select></label>
+            </div>
+          </section>
+          <section class="options-group">
+            <div class="options-group-head"><b>02</b><span>ENVIRONNEMENT</span><small>TIME / WEATHER</small></div>
+            <div class="options-group-fields">
+              <label>Moment<select id="time-select"><option value="night" selected>Nuit · éclairage urbain</option><option value="cycle">Cycle jour / nuit</option><option value="day">Jour</option><option value="sunset">Coucher de soleil</option></select></label>
+              <label>Météo<select id="weather-select"><option value="auto">Dynamique</option><option value="dry">Sec</option><option value="rain">Pluie</option></select></label>
+            </div>
+          </section>
+          <section class="options-group">
+            <div class="options-group-head"><b>03</b><span>GRAPHISMES</span><small>RENDER QUALITY</small></div>
+            <div class="options-group-fields">
+              <label>Qualité graphique<select id="quality-select"><option value="auto">Auto selon le matériel</option><option value="low">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevée</option><option value="ultra">Ultra — PC gamer</option></select></label>
+            </div>
+          </section>
+          <section class="options-group">
+            <div class="options-group-head"><b>04</b><span>AUDIO</span><small>ENGINE / TYRES</small></div>
+            <div class="options-group-fields">
+              <label>Volume moteur / pneus <output id="audio-volume-value">78%</output><input id="audio-volume" type="range" min="0" max="100" value="78" /></label>
+            </div>
+          </section>
         </div>
         <div class="menu-card-note">ALT : rapport supérieur · CTRL : rapport inférieur (boîte manuelle). C : changer de caméra. R : replacer la voiture.</div>
         <div class="menu-foot"><span>CONTRÔLES RÉGLABLES</span><span>WEBGL 2</span></div>

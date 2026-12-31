@@ -477,9 +477,9 @@ test('les circuits utilisent des lignes de gomme, des accotements, des bâtiment
   assert.ok(world.includes("litWindows.name = 'night-city-illuminated-windows'"));
   assert.ok(world.includes("'circuit-triple-rail-armco'"));
   assert.ok(world.includes("'circuit-guardrail-support-posts'"));
-  assert.ok(smoke.includes('cityBuildings'));
-  assert.ok(smoke.includes('!driftArena.gravelRunoff'));
-  assert.ok(smoke.includes('!leMans.shoulders'));
+  assert.ok(smoke.includes("selectOption('shinjuku-real')"));
+  assert.ok(smoke.includes('scene.realDataReady'));
+  assert.ok(smoke.includes("name: 'Circuit principal · Shinjuku réel de nuit'"));
 });
 
 test('la ligne mesurée du Mans sépare chaque point par une virgule JavaScript', async () => {
@@ -510,6 +510,6 @@ test('les circuits urbains instancient des arbres de rue et des jardinières lum
   assert.ok(world.includes("canopies.name = 'night-city-trackside-tree-canopies'"));
   assert.ok(world.includes("planterLights.name = 'night-city-trackside-planter-light-strips'"));
   assert.ok(world.includes("type: 'circuit-urban-tree-trunk'"));
-  assert.ok(smoke.includes('cityTrees'));
-  assert.ok(smoke.includes('!circuit.cityTrees'));
+  assert.ok(smoke.includes("selectOption('shinjuku-real')"));
+  assert.ok(smoke.includes("selectOption('night')"));
 });

@@ -281,7 +281,7 @@ export class GameRenderer {
     this.sun.position.copy(this.skySunPosition).multiplyScalar(180);
     this.hemi.intensity = 0.08 + day * 0.25;
     this.hemi.color.set(0x9acfff); this.hemi.groundColor.set(0x282b33);
-    this.fill.intensity = 0.04 + night * 0.14 + wet * 0.02;
+    this.fill.intensity = 0.04 + night * 0.18 + wet * 0.025;
     this.renderer.toneMappingExposure = 0.40 + day * 0.04 + dusk * 0.02 - wet * 0.02;
     this.scene.environmentIntensity = 0.26 + day * 0.06 + night * 0.10 + wet * 0.05;
     if (this.gradePass) {

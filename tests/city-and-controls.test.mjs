@@ -256,7 +256,7 @@ test('la sensation de vitesse augmente progressivement sans masquer le centre du
   assert.ok(html.includes('id="speed-lines"'));
   assert.ok(css.includes('.speed-lines.high-speed'));
   assert.ok(game.includes('clamp((kmh-75)/210,0,.34)'));
-  assert.ok(game.includes('const targetFov=67+speedFactor*15'));
+  assert.ok(game.includes('const targetFov=59+speedFactor*8'));
 });
 
 

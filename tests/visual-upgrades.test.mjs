@@ -489,7 +489,7 @@ test('la façade visible des stands du Mans ouvre ses garages vers la piste et l
   assert.ok(world.includes('pitDepth/2-.72'));
   assert.ok(world.includes('pitDepth/2-.45'));
   assert.ok(world.includes('pitDepth/2-.30'));
-  assert.ok(world.includes('positionAt(.022,1,halfWidth+39)'));
+  assert.ok(world.includes('positionAtProfile(.022,1,39)'));
   assert.ok(world.includes('standSign.position.set(0,12.8,-18.22)'));
   assert.ok(world.includes('window.position.set(0,1.82,1.24)'));
   assert.ok(world.includes('new THREE.InstancedMesh(tireGeo,this.materials.circuitTire,120)'));
@@ -507,7 +507,7 @@ test('Le Mans possède un circuit rural, des accotements continus, une forêt li
   assert.ok(world.includes('row<3'));
   assert.ok(world.includes('treeCrowns.castShadow=false'));
   assert.ok(world.includes('new THREE.BoxGeometry(pitLength+8,.72,pitDepth+4)'));
-  assert.ok(world.includes('standCenter=positionAt(.022,1,halfWidth+39)'));
+  assert.ok(world.includes('standCenter=positionAtProfile(.022,1,39)'));
   assert.ok(game.includes("['lemans','alps','forest','desert'].includes(spec?.city)?'day':'night'"));
 });
 

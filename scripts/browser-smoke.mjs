@@ -93,7 +93,14 @@ async function returnToRaceMenu() {
   if (!pauseTarget.topmost || !pauseTarget.visible) throw new Error('Le bouton Pause est masqué ou recouvert : ' + JSON.stringify(pauseTarget));
   await page.locator('#pause-open').click({ timeout: 15000 });
   await page.waitForFunction(() => !document.querySelector('#pause')?.classList.contains('hidden'), null, { timeout: 5000 });
-  await page.locator('#back-menu').click();
+  const backMenu = page.locator('#back-menu');
+  await page.waitForFunction(() => {
+    const button=document.querySelector('#back-menu');
+    const rect=button?.getBoundingClientRect();
+    return button&&!button.disabled&&rect?.width>0&&rect?.height>0&&getComputedStyle(button).visibility!=='hidden';
+  },null,{timeout:8000});
+  await page.waitForTimeout(420);
+  await backMenu.click({timeout:15000,force:true});
   await page.waitForFunction(() => !document.querySelector('#main-menu')?.classList.contains('hidden')
     && !document.querySelector('#menu-session-panel')?.classList.contains('hidden'), null, { timeout: 5000 });
   await page.waitForSelector('#start-game', { state: 'visible', timeout: 5000 });

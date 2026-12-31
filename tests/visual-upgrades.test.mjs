@@ -779,3 +779,12 @@ test('le showroom de l’accueil réinitialise les positions absolues du panneau
   assert.ok(css.includes('#main-menu .nfd-home-car-slot .menu-car-preview{'));
   assert.ok(css.includes('flex:1 1 58px;display:block;'));
 });
+
+
+test('les choix de mode du smoke test ciblent le panneau Race et ignorent les raccourcis de l’accueil', async () => {
+  const smoke = await read('scripts/browser-smoke.mjs');
+  assert.ok(smoke.includes("#menu-session-panel .game-mode-grid [data-mode-pick=\"openworld\"]"));
+  assert.ok(smoke.includes("#menu-session-panel .game-mode-grid [data-mode-pick=\"freestyle\"]"));
+  assert.equal(smoke.includes("page.locator('[data-mode-pick=\"openworld\"]')"), false);
+  assert.equal(smoke.includes("page.locator('[data-mode-pick=\"freestyle\"]')"), false);
+});

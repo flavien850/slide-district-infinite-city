@@ -26,7 +26,7 @@ export const MANIFEST = [
   { id: 'city-blue-sedan', category: 'traffic-vehicles', url: 'https://tevy.dev/models/city-taxi/v1/lod1.glb', file: 'public/assets/models/city-blue-sedan.glb', license: 'CC0-1.0' },
   { id: 'sport-hatch', category: 'cars', url: 'https://tevy.dev/models/hatchback/v1/lod0.glb', file: 'public/assets/models/sport-hatch.glb', license: 'CC0-1.0' },
   { id: 'premium-sedan', category: 'cars', url: 'https://tevy.dev/models/family-sedan/v1/lod0.glb', file: 'public/assets/models/premium-sedan.glb', license: 'CC0-1.0' },
-  { id: 'gt-coupe', category: 'cars', url: 'https://tevy.dev/models/supercar/v2/lod0.glb', file: 'public/assets/models/gt-coupe.glb', license: 'CC0-1.0' },
+  { id: 'gt-coupe', category: 'cars', url: 'https://tevy.dev/models/classic-coupe/v1/lod0.glb', file: 'public/assets/models/gt-coupe.glb', license: 'CC0-1.0' },
   { id: 'sport-sedan', category: 'cars', url: 'https://tevy.dev/models/electric-gt/v1/lod0.glb', file: 'public/assets/models/sport-sedan.glb', license: 'CC0-1.0' },
   { id: 'coupe-suv', category: 'cars', url: 'https://tevy.dev/models/suv/v1/lod0.glb', file: 'public/assets/models/coupe-suv.glb', license: 'CC0-1.0' },
   { id: 'convertible', category: 'cars', url: 'https://tevy.dev/models/classic-coupe/v1/lod0.glb', file: 'public/assets/models/convertible.glb', license: 'CC0-1.0' },

@@ -1,17 +1,13 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-// One Basis transcoder per WebGL renderer is shared by every gameplay GLB loader.
+// Texture transcoding is shared once per renderer; geometry uses Three.js Meshopt.
 const transcoderByRenderer = new WeakMap();
 
-export function createGLTFModelLoader(renderer, manager) {
-  if (!renderer?.isWebGLRenderer) {
-    throw new Error('Un WebGLRenderer est requis pour décoder les textures KTX2 des modèles 3D.');
-  }
-
-  const loader = new GLTFLoader(manager);
+export function getSharedKTX2Loader(renderer, manager) {
+  if (!renderer?.isWebGLRenderer) return null;
   let transcoder = transcoderByRenderer.get(renderer);
-
   if (!transcoder) {
     transcoder = new KTX2Loader(manager);
     transcoder.setTranscoderPath(import.meta.env.BASE_URL + 'basis/');
@@ -19,8 +15,14 @@ export function createGLTFModelLoader(renderer, manager) {
     transcoder.detectSupport(renderer);
     transcoderByRenderer.set(renderer, transcoder);
   }
+  return transcoder;
+}
 
-  loader.setKTX2Loader(transcoder);
+export function createGLTFModelLoader(renderer, manager) {
+  const loader = new GLTFLoader(manager);
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const transcoder = getSharedKTX2Loader(renderer, manager);
+  if (transcoder) loader.setKTX2Loader(transcoder);
   return loader;
 }
 

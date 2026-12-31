@@ -563,6 +563,7 @@ export class Game {
       weather: this.weather,
       diagnostics: this.diagnostics,
       urbanEnvironment: mode === 'highway',
+      renderer: this.renderer.renderer,
     });
     nextWorld.spawnPoint = spawn;
 

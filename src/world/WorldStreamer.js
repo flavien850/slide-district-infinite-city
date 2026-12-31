@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createGLTFModelLoader } from '../core/GLTFModelLoader.js';
 import { clamp, hash2, seeded } from '../utils/math.js';
 import { PedestrianSystem } from './PedestrianSystem.js';
 import { resolveAABBCollision } from './Collision.js';
@@ -1011,7 +1011,7 @@ function makeCircuitGrassTexture() {
 }
 
 export class WorldStreamer {
-  constructor(scene, { city = 'tokyo', mode = 'free', track = 'tokyo-expressway', quality, weather = 'dry', diagnostics = loadDiagnostics, urbanEnvironment = false } = {}) {
+  constructor(scene, { city = 'tokyo', mode = 'free', track = 'tokyo-expressway', quality, weather = 'dry', diagnostics = loadDiagnostics, urbanEnvironment = false, renderer } = {}) {
     this.scene = scene;
     this.diagnostics = diagnostics; this.city = city; this.mode = mode; this.track = track; this.profile = quality; this.weather = weather;
     this.urbanEnvironment = urbanEnvironment === true;
@@ -1023,11 +1023,11 @@ export class WorldStreamer {
     this.externalPbrTextures = [];
     this.loadPhotogrammetryRoad();
     this.loadAdditionalPhotogrammetry();
-    this.pedestrians = this.usesUrbanWorld ? new PedestrianSystem(scene, Math.min(quality.pedestrians, 22)) : null;
+    this.pedestrians = this.usesUrbanWorld ? new PedestrianSystem(scene, Math.min(quality.pedestrians, 22), { renderer }) : null;
     this.softTexture = makeSoftTexture();
     this.rain = this.createRain();
     this.rain.visible = weather === 'rain';
-    this.assetLoader = new GLTFLoader();
+    this.assetLoader = createGLTFModelLoader(renderer);
     this.detailTemplates = new Map();
     if (this.usesUrbanWorld) {
       this.loadConstructionAsset();

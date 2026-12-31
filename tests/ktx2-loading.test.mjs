@@ -7,6 +7,9 @@ const read = (file) => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
 test('le chargeur GLB initialise Basis KTX2 une seule fois par moteur WebGL', async () => {
   const source = await read('src/core/GLTFModelLoader.js');
   assert.ok(source.includes("from 'three/addons/loaders/KTX2Loader.js'"));
+  assert.ok(source.includes("from 'three/addons/libs/meshopt_decoder.module.js'"));
+  assert.ok(source.includes('setMeshoptDecoder(MeshoptDecoder)'));
+  assert.ok(source.includes('getSharedKTX2Loader(renderer, manager)'));
   assert.ok(source.includes('new WeakMap()'));
   assert.ok(source.includes("setTranscoderPath(import.meta.env.BASE_URL + 'basis/')"));
   assert.ok(source.includes('detectSupport(renderer)'));
@@ -31,6 +34,12 @@ test('les voitures, le trafic, les passants et les accessoires utilisent le char
   assert.ok(game.includes('renderer:this.renderer.renderer,id,color:this.paint'));
   assert.ok(game.includes('renderer: this.renderer.renderer'));
   assert.ok(city.includes('renderer: this.renderer'));
+  const world = await read('src/world/WorldStreamer.js');
+  assert.ok(world.includes('createGLTFModelLoader(renderer)'));
+  assert.ok(world.includes('new PedestrianSystem(scene, Math.min(quality.pedestrians, 22), { renderer })'));
+  assert.ok(city.includes('meshoptDecoder: MeshoptDecoder'));
+  assert.ok(city.includes('ktxLoader: getSharedKTX2Loader(this.renderer)'));
+  assert.ok(game.includes('renderer: this.renderer.renderer'));
 });
 
 test('les deux fichiers Basis KTX2 sont copiés localement avant build et dev', async () => {

@@ -3,6 +3,8 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { TilesRenderer } from '3d-tiles-renderer/three';
 import { GLTFExtensionsPlugin, ReorientationPlugin } from '3d-tiles-renderer/three/plugins';
 import { loadDiagnostics } from '../core/LoadDiagnostics.js';
+import { getSharedKTX2Loader } from '../core/GLTFModelLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createPBRTextures } from './PBRTextures.js';
 import { PedestrianSystem } from './PedestrianSystem.js';
 import { ShinjukuStreetAssets } from './ShinjukuStreetAssets.js';
@@ -156,6 +158,8 @@ export class ShinjukuWorld {
         // One decoder is shared by the city's four streamed layers.
         tiles.registerPlugin(new GLTFExtensionsPlugin({
           dracoLoader: this.dracoLoader,
+          ktxLoader: getSharedKTX2Loader(this.renderer),
+          meshoptDecoder: MeshoptDecoder,
           autoDispose: false,
         }));
         tiles.registerPlugin(new ReorientationPlugin(origin));

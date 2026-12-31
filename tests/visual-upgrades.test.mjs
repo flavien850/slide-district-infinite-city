@@ -665,3 +665,21 @@ test('le smoke test redémarre la session même quand le bouton se masque pendan
   const smoke = await read('scripts/browser-smoke.mjs');
   assert.ok(smoke.includes("await page.locator('#restart-session').evaluate((button)=>button.click());"));
 });
+
+
+test('Le Mans utilise une ligne centrale mesurée et fermée issue de données géographiques ouvertes', async () => {
+  const world = await read('src/world/WorldStreamer.js');
+  const source = await read('src/world/data/LeMans24hCenterline.js');
+  const { LE_MANS_24H_POINTS, LE_MANS_24H_SOURCE_POINT_COUNT } = await import('../src/world/data/LeMans24hCenterline.js');
+  assert.ok(world.includes("import { LE_MANS_24H_POINTS } from './data/LeMans24hCenterline.js'"));
+  assert.ok(world.includes('points: LE_MANS_24H_POINTS'));
+  assert.ok(source.includes('track-atlas'));
+  assert.ok(source.includes('OpenStreetMap'));
+  assert.equal(LE_MANS_24H_SOURCE_POINT_COUNT, 2443);
+  assert.ok(LE_MANS_24H_POINTS.length > 250);
+  const xs = LE_MANS_24H_POINTS.map(point => point[0]);
+  const zs = LE_MANS_24H_POINTS.map(point => point[1]);
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 4000);
+  assert.ok(Math.max(...zs) - Math.min(...zs) > 3000);
+  assert.deepEqual(LE_MANS_24H_POINTS[0], [0, 0]);
+});

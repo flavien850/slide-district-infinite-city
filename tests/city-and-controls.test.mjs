@@ -433,8 +433,8 @@ test('Le Mans utilise le tracé géographique mesuré, sans segments nuls et ave
   }
   const xs = points.map(([x]) => x);
   const zs = points.map(([,z]) => z);
-  assert.ok(Math.max(...xs) - Math.min(...xs) > 4000, 'largeur géographique');
-  assert.ok(Math.max(...zs) - Math.min(...zs) > 3000, 'longueur géographique');
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 2500, 'largeur géographique');
+  assert.ok(Math.max(...zs) - Math.min(...zs) > 5000, 'longueur géographique');
   const THREE = await import('three');
   const curve = new THREE.CatmullRomCurve3(points.map(([x,z]) => new THREE.Vector3(x,0,z)), true, 'centripetal', .45);
   curve.arcLengthDivisions = Math.max(12000, points.length * 8);

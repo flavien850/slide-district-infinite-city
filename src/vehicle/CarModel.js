@@ -178,7 +178,7 @@ function buildFallbackCar(color = '#16b9c9', id = 'sports') {
 
 export class CarModel {
   constructor(scene, { id='sports', color='#16b9c9', onModelChanged = null, aero = {} } = {}) {
-    this.scene=scene;this.id=id;this.color=color;this.group=new THREE.Group();this.scene.add(this.group);this.disposed=false;
+    this.scene=scene;this.id=id;this.color=color;this.group=new THREE.Group();this.scene.add(this.group);this.disposed=false;this.worldHeight=0;
     this.onModelChanged=onModelChanged;
     this.wheelLayout=[];this.wheelSpinAxis='x';this.wheelNodesAreVirtual=false;this.panelAnimationProfiles=new Map();
     this.stance={rideHeight:0,camber:0,offset:0};this.wheelStyle='multi-spoke';this.rimColor='#aeb8c2';
@@ -1006,7 +1006,7 @@ export class CarModel {
   }
 
   update(state,dt,input={}){
-    this.group.position.set(state.x,state.heave??0,state.z);
+    this.group.position.set(state.x,this.worldHeight+(state.heave??0),state.z);
     this.group.rotation.set(state.pitch??0,state.yaw,state.roll??0,'YXZ');
     this.setBrakeLights((input.brake??0)>.08 || (state.forwardSpeed??0)<-1.2);
     if(this.steerAction){

@@ -625,15 +625,28 @@ try {
     },{capture:true,once:true});
     game.restartSession=function(...args){
       const before=Number(this.sessionStartedAt)||0;
-      const result=original.apply(this,args);
-      const dialog=document.querySelector('#pause');
-      window.__slideDistrictRestartTrace={
-        result,before,after:Number(this.sessionStartedAt)||0,
+      const trace={
+        called:true,result:null,before,after:Number(this.sessionStartedAt)||0,
         started:this.started,paused:this.paused,speed:this.state?.speed??null,
         loadingStart:this.loadingStart,score:this.score,combo:this.combo,
-        pauseHidden:Boolean(dialog?.classList.contains('hidden')),
+        pauseHidden:Boolean(document.querySelector('#pause')?.classList.contains('hidden')),
+        error:null,
       };
-      return result;
+      window.__slideDistrictRestartTrace=trace;
+      try{
+        const result=original.apply(this,args);
+        Object.assign(trace,{
+          result,after:Number(this.sessionStartedAt)||0,
+          started:this.started,paused:this.paused,speed:this.state?.speed??null,
+          loadingStart:this.loadingStart,score:this.score,combo:this.combo,
+          pauseHidden:Boolean(document.querySelector('#pause')?.classList.contains('hidden')),
+        });
+        return result;
+      }catch(error){
+        trace.error=String(error?.stack||error?.message||error);
+        trace.result=false;
+        throw error;
+      }
     };
   });
   const restartButtonState=await page.evaluate(()=>{
@@ -670,7 +683,7 @@ try {
   const restartInvocation=await page.evaluate(()=>window.__slideDistrictRestartTrace);
   report.pauseRestartInvocation=safeJSON(restartInvocation);
   if(!restartInvocation?.result){
-    throw new Error('Le bouton RECOMMENCER n’a pas exécuté Game.restartSession() : '+JSON.stringify(restartInvocation));
+    throw new Error('Le bouton RECOMMENCER n’a pas terminé Game.restartSession() : '+JSON.stringify(restartInvocation));
   }
   await page.waitForFunction(()=>{
     const game=window.slideDistrict,dialog=document.querySelector('#pause');

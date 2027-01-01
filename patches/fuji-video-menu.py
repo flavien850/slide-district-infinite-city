@@ -395,6 +395,9 @@ css = r"""
   pointer-events: none;
   opacity: .94;
 }
+#menu-shell:not(:has([data-menu-page="events"].active)) .video-track-route {
+  display: none;
+}
 .video-track-route polyline {
   fill: none;
   stroke: #f06bff;

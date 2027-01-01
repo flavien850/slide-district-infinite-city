@@ -1288,6 +1288,8 @@ try {
           paused: game.paused,
           running: game.running,
           loadingStart: game.loadingStart,
+          restartTrace: window.__slideDistrictRestartTrace ?? null,
+          restartClickCaptured: Boolean(window.__slideDistrictRestartClickCaptured),
           trafficPresent: Boolean(game.traffic),
           trafficDisposed: game.traffic?.disposed ?? null,
           trafficCars: game.traffic?.cars?.length ?? null,

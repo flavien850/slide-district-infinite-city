@@ -227,7 +227,20 @@ export class Game {
     on('garage-open','click',()=>this.showDialog('garage'));
     on('map-open','click',()=>{this.showDialog('map-dialog');this.drawMaps();});
     on('pause-open','click',()=>this.pause());on('resume-game','click',()=>this.resume());
-    on('restart-session','click',()=>this.restartSession());
+    // Delegate the restart action from the persistent pause dialog. The pause
+    // panel can be refreshed while a session is running, so its child button is
+    // not a reliable lifetime boundary for a direct event listener.
+    const pauseDialog=$('pause');
+    if(pauseDialog){
+      const restartAction=(event)=>{
+        const target=event.target instanceof Element?event.target.closest('#restart-session'):null;
+        if(!target)return;
+        event.preventDefault();
+        this.restartSession();
+      };
+      pauseDialog.addEventListener('click',restartAction);
+      this.eventHandlers.push(()=>pauseDialog.removeEventListener('click',restartAction));
+    }
     on('pause-garage','click',()=>{this.hideDialog('pause');this.showDialog('garage');});
     on('pause-map','click',()=>{this.hideDialog('pause');this.showDialog('map-dialog');this.drawMaps();});
     on('back-menu','click',()=>{this.finishSession();this.hideDialog('pause');this.traffic?.dispose();this.traffic=null;this.keys.clear();this.touchControls.clear();this.input={throttle:0,brake:0,reverse:0,steer:0,handbrake:0};this.accumulator=0;$('campaign-progress')?.classList.add('hidden');$('hud').classList.add('hidden');$('main-menu').classList.remove('hidden');this.paused=true;this.started=false;this.setMenuTab('home');});

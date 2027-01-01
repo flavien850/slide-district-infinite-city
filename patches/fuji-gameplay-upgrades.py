@@ -275,7 +275,8 @@ function installGaragePreview(source: T.Object3D, root: HTMLElement, signal: Abo
   }, { signal, passive: false })
 
   renderer.setAnimationLoop(() => {
-    if (!document.querySelector('[data-menu-tab="garage"].active')) return
+    const bounds = root.getBoundingClientRect()
+    if (bounds.width < 2 || bounds.height < 2 || getComputedStyle(root).visibility === 'hidden') return
     if (!dragging) yaw += 0.0011
     model.rotation.set(tilt, yaw, 0)
     camera.position.set(distance * 1.12 * zoom, distance * 0.43 * zoom, distance * 1.72 * zoom)
@@ -302,8 +303,15 @@ promise_anchor = """  return new Promise<MapChoice>(resolve => {
 promise_insert = """  return new Promise<MapChoice>(resolve => {
     const events = new AbortController()
     const options = { signal: events.signal }
-    const showroom = document.querySelector<HTMLElement>('.menu-showcase')
-    if (showcaseCar && showroom) installGaragePreview(showcaseCar, showroom, events.signal)"""
+    const ensureGaragePreview = () => {
+      const showroom = document.querySelector<HTMLElement>('.menu-showcase')
+      if (showcaseCar && showroom && !showroom.querySelector('.garage-3d-preview'))
+        installGaragePreview(showcaseCar, showroom, events.signal)
+    }
+    ensureGaragePreview()
+    document.querySelector<HTMLButtonElement>('[data-menu-tab="garage"]')?.addEventListener('click', () => {
+      requestAnimationFrame(() => requestAnimationFrame(ensureGaragePreview))
+    }, options)"""
 if map_source.count(promise_anchor) != 1:
     raise SystemExit("src/mapMenu.ts: promise setup anchor missing")
 map_source = map_source.replace(promise_anchor, promise_insert, 1)

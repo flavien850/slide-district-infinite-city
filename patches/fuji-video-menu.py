@@ -122,6 +122,58 @@ replace_once(
     "  const n = Math.ceil(length * 1.25)"
 )
 
+# A city spawn can be beyond the local route index. Never let a missing or
+# non-finite nearest-road station reach tire rut sampling or suspension.
+replace_once(
+    "src/driving.ts",
+    """export function drive(car: Car, input: Input, freeRoam = false) {
+  const road = freeRoam ? nearby(car.x, car.z) : undefined
+  const station = freeRoam && road ? road.s : car.s
+  const { dir, p, right } = frame(station)
+  if (freeRoam && road) car.s = wrap(road.s)""",
+    """export function drive(car: Car, input: Input, freeRoam = false) {
+  if (!Number.isFinite(car.s)) car.s = 0
+  const road = freeRoam ? nearby(car.x, car.z) : undefined
+  const station = freeRoam && road && Number.isFinite(road.s) ? wrap(road.s) : car.s
+  const { dir, p, right } = frame(station)
+  if (freeRoam && road && Number.isFinite(road.s)) car.s = wrap(road.s)"""
+)
+replace_once(
+    "src/driving.ts",
+    "  if (freeRoam) car.s = wrap(nearby(car.x, car.z).s)",
+    """  if (freeRoam) {
+    const nextRoad = nearby(car.x, car.z)
+    if (Number.isFinite(nextRoad.s)) car.s = wrap(nextRoad.s)
+  }"""
+)
+replace_once(
+    "src/ruts.ts",
+    """export function trafficLine(s: number) {
+  if (s < 0 || s > length) s = wrap(s)
+  return survey[Math.round(s * rows / length)]
+}""",
+    """export function trafficLine(s: number) {
+  if (!Number.isFinite(s)) s = 0
+  if (s < 0 || s > length) s = wrap(s)
+  const index = Math.max(0, Math.min(rows, Math.round(s * rows / length)))
+  return survey[index] ?? survey[0]
+}"""
+)
+replace_once(
+    "src/ruts.ts",
+    """export function rutHeight(s: number, x: number) {
+  if (s < 0 || s > length) s = wrap(s)""",
+    """export function rutHeight(s: number, x: number) {
+  if (!Number.isFinite(s)) s = 0
+  if (!Number.isFinite(x)) x = 0
+  if (s < 0 || s > length) s = wrap(s)"""
+)
+replace_once(
+    "src/ruts.ts",
+    """  const a = survey[i], b = survey[i + 1] ?? a""",
+    """  const a = survey[i] ?? survey[0], b = survey[i + 1] ?? a"""
+)
+
 # Use a lighter reflection probe and a measured refresh cadence on software
 # WebGL. Full-quality hardware rendering remains unchanged.
 replace_once(
@@ -308,8 +360,10 @@ browser_path.write_text(browser, encoding="utf-8")
 # Regression: the more precise road curve must keep the same eight event IDs.
 test_source = """import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { route, length } from '../src/map.ts'
+import { route, length, nearby } from '../src/map.ts'
 import { circuits } from '../src/circuits.ts'
+import { trafficLine, rutHeight } from '../src/ruts.ts'
+import { citySpawn } from '../src/city-layout.ts'
 
 test('Fuji route uses a high-resolution smooth spline for the road and camera', () => {
   assert.ok(route.arcLengthDivisions >= 12000)
@@ -317,6 +371,18 @@ test('Fuji route uses a high-resolution smooth spline for the road and camera', 
   assert.equal(circuits.length, 8)
   assert.equal(new Set(circuits.map(track => track.id)).size, 8)
   assert.ok(circuits.every(track => track.distance > 0))
+})
+
+test('Kawamori spawn resolves a finite Fuji road station for vehicle physics', () => {
+  const road = nearby(citySpawn.x, citySpawn.z)
+  assert.ok(Number.isFinite(road.d))
+  assert.ok(Number.isFinite(road.s))
+  assert.ok(Number.isFinite(trafficLine(road.s).line))
+})
+
+test('rut sampling safely recovers from a non-finite route station', () => {
+  assert.ok(Number.isFinite(trafficLine(Number.NaN).line))
+  assert.ok(Number.isFinite(rutHeight(Number.NaN, 0)))
 })
 """
 test_path = ROOT / "test" / "fuji-video-menu.test.ts"

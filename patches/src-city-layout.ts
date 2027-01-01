@@ -98,7 +98,7 @@ export function isConstructionZone(x: number, z: number) {
 export function cityGround(x: number, z: number, natural: number) {
   // Leave the surveyed main loop untouched where it enters the city.
   if (x > 900 && x < 1000 && z > 692) return natural
-  const edge = Math.min(x - 820, 1087 - x, z - 551, 715 - z)
+  const edge = Math.min(x - 820, 1087 - x, z - 568, 715 - z)
   const blend = smooth(edge, 0, 25)
   if (blend <= 0) return natural
   const level = 16.3 + (x - 950) * 0.009 + (700 - z) * 0.048

@@ -158,7 +158,7 @@ function resolveFence(x: number, z: number, fence: (typeof cityFences)[number], 
 export function resolveCityCollision(x: number, z: number, yaw: number) {
   if (!isCityArea(x, z)) return { x, z, hit: false }
   let px = x, pz = z, hit = false
-  const padding = 2.25
+  const padding = 2.15 + 0.22 * Math.abs(Math.sin(yaw))
   for (let pass = 0; pass < 3; pass++) {
     for (const building of cityBuildings) {
       const correction = resolveRect(px, pz, building, padding)

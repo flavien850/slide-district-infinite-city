@@ -142,4 +142,35 @@ if "preloadAssets(urls, menu.signal)" not in test_source:
     raise SystemExit("test/sceneAssets.test.ts: preload scheduler regression anchor missing")
 # The existing test deliberately triggers once the fifth request begins;
 # no assertion depends on the worker count, only on each URL being fetched once.
+# Report world-build phases to the loading bar without removing high-quality bakes.
+replace_once(
+    "src/world.ts",
+    "  const props = new Props()\n  const time = landscape(scene, props)",
+    "  const props = new Props()\n  progress(0.02)\n  const time = landscape(scene, props)\n  progress(0.035)"
+)
+replace_once(
+    "src/world.ts",
+    "  const showMeadow = props.cover.build(scene, windTime)",
+    "  const showMeadow = props.cover.build(scene, windTime)\n  progress(0.08)"
+)
+replace_once(
+    "src/world.ts",
+    "  const artworkLoad = uploadArtwork(renderer, progress)",
+    "  const artworkLoad = uploadArtwork(renderer, fraction => progress(0.08 + 0.62 * fraction))"
+)
+replace_once(
+    "src/world.ts",
+    "  scene.add(vehicle.car)\n  floatBoats(0, new V())",
+    "  progress(0.72)\n  scene.add(vehicle.car)\n  floatBoats(0, new V())"
+)
+replace_once(
+    "src/world.ts",
+    "  bakeSunlight(renderer, scene, sun, roadMesh.geometry)",
+    "  bakeSunlight(renderer, scene, sun, roadMesh.geometry)\n  progress(0.86)"
+)
+replace_once(
+    "src/world.ts",
+    "  bakeAmbient(renderer, scene, roadMesh)",
+    "  bakeAmbient(renderer, scene, roadMesh)\n  progress(0.97)"
+)
 print("Faster startup request overlap and bounded texture decoding applied.")

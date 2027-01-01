@@ -1,8 +1,8 @@
-name: Build and validate NIGHT FOR DRIFT
+name: Build and publish Night Drive Hub
 
 on:
   push:
-    branches: [main, night-for-drift-rebuild]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,134 +10,153 @@ permissions:
   pages: write
 
 concurrency:
-  group: night-for-drift-${{ github.ref }}
+  group: night-drive-hub-pages
   cancel-in-progress: true
 
 jobs:
-  build:
+  build-and-publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      GITHUB_PAGES: 'true'
+    timeout-minutes: 90
     steps:
-      - name: Checkout
+      - name: Checkout hub
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Reassemble complete project source once
+      - name: Install Git LFS
         run: |
-          set -euo pipefail
-          if compgen -G 'SLIDE_DISTRICT_SOURCE.part*.b64' >/dev/null; then
-            cat SLIDE_DISTRICT_SOURCE.part*.b64 | base64 --decode > SLIDE_DISTRICT_SOURCE.tar.xz
-            tar -tJf SLIDE_DISTRICT_SOURCE.tar.xz
-            tar -xJf SLIDE_DISTRICT_SOURCE.tar.xz \
-              --exclude='slide-district-v05-work/.github/workflows/*' \
-              --strip-components=1 -C .
-            rm -f SLIDE_DISTRICT_SOURCE.part*.b64 SLIDE_DISTRICT_SOURCE.tar.xz
-            test -f package.json
-            test -f index.html
-            test -d src
-            test -d tests
-          else
-            echo "Sources déjà installées : étape de restauration ignorée."
-          fi
+          sudo apt-get update
+          sudo apt-get install -y git-lfs
+          git lfs install
 
-      - name: Commit all project files into the repository
+      - name: Download the two game source repositories
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "Importer tous les fichiers SLIDE DISTRICT [skip ci]"
-            git push
-          fi
+          git clone --depth 1 https://github.com/diffusionstudio/fuji-drift.git fuji-drift
+          git -C fuji-drift lfs pull
+          git clone --depth 1 https://github.com/raphaelaxiom/raphael-drive.git raphael-drive
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.22.0
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Check source and run tests
+      - name: Configure Fuji Drift for static hosting
+        working-directory: fuji-drift
         run: |
-          npm run check
+          cat > vite.config.ts <<'EOF'
+          import { defineConfig } from 'vite'
+
+          async function localScores(server: any) {
+            const { previewLeaderboard } = await import('./scripts/local-leaderboard.mjs')
+            const { leaderboard } = await import('./src/leaderboardApi.ts')
+            previewLeaderboard(server, leaderboard)
+          }
+
+          export default defineConfig({
+            base: process.env.VITE_BASE_PATH || './',
+            server: { host: '127.0.0.1', port: 5173, strictPort: true },
+            preview: { host: '127.0.0.1', port: 5173, strictPort: true },
+            build: { outDir: 'dist/client' },
+            plugins: [{
+              name: 'local-scores',
+              configureServer(server) { void localScores(server) },
+              configurePreviewServer(server) { void localScores(server) }
+            }]
+          })
+          EOF
+
+      - name: Install, test and build Fuji Drift
+        working-directory: fuji-drift
+        env:
+          VITE_BASE_PATH: ./
+        run: |
+          npm ci --no-audit --no-fund
           npm test
+          npm run build
+          mkdir -p dist/client/assets
+          while IFS= read -r -d '' file; do
+            mkdir -p "dist/client/$(dirname "$file")"
+            cp "$file" "dist/client/$file"
+          done < <(find assets -type f \( -name '*.webp' -o -name '*.glb' -o -name '*.bin' \) -print0)
 
-      - name: Download optional CC0 3D assets
-        run: npm run assets:download
+      - name: Configure Raphael Drive for GitHub Pages
+        working-directory: raphael-drive
+        run: |
+          cat > next.config.ts <<'EOF'
+          import type { NextConfig } from "next";
+          const basePath = process.env.NEXT_PUBLIC_BASE_PATH || undefined;
+          const nextConfig: NextConfig = {
+            reactStrictMode: true,
+            output: "export",
+            trailingSlash: true,
+            images: { unoptimized: true },
+            ...(basePath ? { basePath } : {}),
+          };
+          export default nextConfig;
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("lib/assets.ts")
+          source = path.read_text()
+          if "const PUBLIC_BASE" not in source:
+              source = 'const PUBLIC_BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";\n\n' + source
+          source = re.sub(r'"/(models/[^"]+)"', r'`${PUBLIC_BASE}/\1`', source)
+          path.write_text(source)
+          PY
 
-      - name: Build optimized website
-        run: npm run build
+      - name: Install and build Raphael Drive
+        working-directory: raphael-drive
+        env:
+          NEXT_PUBLIC_BASE_PATH: /slide-district-infinite-city/raphael
+          NEXT_TELEMETRY_DISABLED: 1
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
 
-      - name: Publish compiled website to gh-pages
-        if: github.ref == 'refs/heads/main'
+      - name: Assemble Night Drive Hub website
+        run: |
+          mkdir -p dist/fuji dist/raphael
+          cp -R fuji-drift/dist/client/. dist/fuji/
+          cp -R raphael-drive/out/. dist/raphael/
+          cp index.html dist/index.html
+          touch dist/.nojekyll
+          test -s dist/index.html
+          test -s dist/fuji/index.html
+          test -s dist/raphael/index.html
+
+      - name: Publish website to gh-pages
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
           publish_dir: ./dist
           force_orphan: true
-          commit_message: "Publier SLIDE DISTRICT [skip ci]"
+          commit_message: "Publish Night Drive Hub"
 
-      - name: Enable GitHub Pages on the published branch
-        if: github.ref == 'refs/heads/main'
+      - name: Ensure GitHub Pages serves gh-pages
         uses: actions/github-script@v7
         with:
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const config = {
-              owner,
-              repo,
-              build_type: 'legacy',
-              source: { branch: 'gh-pages', path: '/' },
+              owner, repo, build_type: 'legacy',
+              source: { branch: 'gh-pages', path: '/' }
             };
-            let configured = false;
-
             try {
               await github.request('POST /repos/{owner}/{repo}/pages', config);
-              configured = true;
-              core.info('GitHub Pages site created from gh-pages.');
+              core.info('GitHub Pages enabled from gh-pages.');
             } catch (error) {
               if (error.status === 409 || error.status === 422) {
                 try {
                   await github.request('PUT /repos/{owner}/{repo}/pages', config);
-                  configured = true;
-                  core.info('GitHub Pages source updated to gh-pages.');
+                  core.info('GitHub Pages source set to gh-pages.');
                 } catch (updateError) {
-                  if (updateError.status !== 403 && updateError.status !== 404) throw updateError;
-                  core.warning('GitHub refused to update Pages with GITHUB_TOKEN. Enable Pages once in repository Settings.');
+                  if (![403, 404].includes(updateError.status)) throw updateError;
+                  core.warning('Set Pages once in Settings > Pages to Deploy from a branch: gh-pages / (root).');
                 }
-              } else if (error.status === 403 || error.status === 404) {
-                core.warning('GitHub refused to create Pages with GITHUB_TOKEN. Enable Pages once in repository Settings; the gh-pages branch is already published.');
+              } else if ([403, 404].includes(error.status)) {
+                core.warning('Set Pages once in Settings > Pages to Deploy from a branch: gh-pages / (root).');
               } else {
                 throw error;
               }
             }
-
-            if (configured) {
-              const { data } = await github.request('GET /repos/{owner}/{repo}/pages', { owner, repo });
-              core.info(`GitHub Pages active: ${data.html_url}; build type: ${data.build_type}`);
-              if (data.html_url) core.setOutput('pages_url', data.html_url);
-            } else {
-              core.warning('Manual one-time setup: Settings > Pages > Deploy from a branch > gh-pages > /(root).');
-            }
-
-      - name: Install Chromium for no-credit browser QA
-        run: npx playwright install chromium
-
-      - name: Run real Chromium gameplay smoke test
-        timeout-minutes: 10
-        run: npm run test:browser
-
-      - name: Upload browser screenshots and report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: slide-district-browser-qa
-          path: artifacts/browser-qa/
-          if-no-files-found: warn
-          retention-days: 7

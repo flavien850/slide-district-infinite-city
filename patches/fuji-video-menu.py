@@ -129,9 +129,13 @@ replace_once(
     """  const target = new T.WebGLCubeRenderTarget(256, {
     colorSpace: T.SRGBColorSpace, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter
   })""",
-    """  const gl = renderer.getContext() as WebGL2RenderingContext
-  const debugInfo = gl.getExtension('WEBGL_debug_renderer_info') as { UNMASKED_RENDERER_WEBGL: number } | null
-  const rendererName = debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : ''
+    """  const gl = renderer.getContext() as WebGL2RenderingContext & {
+    getExtension?: (name: string) => { UNMASKED_RENDERER_WEBGL: number } | null
+  }
+  const debugInfo = typeof gl.getExtension === 'function'
+    ? gl.getExtension('WEBGL_debug_renderer_info') : null
+  const rendererName = debugInfo && typeof gl.getParameter === 'function'
+    ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : ''
   const softwareRenderer = /swiftshader|llvmpipe|softpipe|software/i.test(rendererName)
   const target = new T.WebGLCubeRenderTarget(softwareRenderer ? 112 : 256, {
     colorSpace: T.SRGBColorSpace, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter
@@ -159,47 +163,88 @@ replace_once(
 )
 
 # Use an adaptive resolution from the first frame and keep it when parked.
-resolution_source = """// Adapt resolution quickly to sustained frame cost. Keep the quality floor
-// stable while parked so a slow GPU does not jump back to an expensive scale.
+resolution_source = """// Keep the original quality adaptation on real GPUs. Software renderers use
+// a conservative starting scale and adapt in short windows to avoid stutter.
 export function renderScale(softwareRenderer = false) {
-  let scale = softwareRenderer ? 0.62 : 1
+  if (softwareRenderer) {
+    let scale = 0.62
+    let elapsed = 0
+    let frames = 0
+    let headroom = 0
+    return (dt: number, _moving: boolean) => {
+      if (!Number.isFinite(dt) || dt <= 0) return scale
+      elapsed += Math.min(dt, 0.25)
+      frames++
+      if (elapsed < 0.5) return scale
+      const fps = frames / elapsed
+      elapsed = frames = 0
+      if (fps < 30) {
+        scale = Math.max(0.42, scale - 0.12)
+        headroom = 0
+      } else if (fps < 40) {
+        scale = Math.max(0.5, scale - 0.06)
+        headroom = 0
+      } else if (fps < 50) {
+        scale = Math.min(scale, 0.62)
+        headroom = 0
+      } else if (fps > 57) {
+        headroom++
+        if (headroom >= 7 && scale < 1) {
+          scale = Math.min(1, scale + 0.08)
+          headroom = 0
+        }
+      } else {
+        headroom = 0
+      }
+      return scale
+    }
+  }
+
+  let scale = 1
   let elapsed = 0
   let frames = 0
   let headroom = 0
-  let slowWindows = 0
-  return (dt: number, _moving: boolean) => {
-    if (!Number.isFinite(dt) || dt <= 0) return scale
-    elapsed += Math.min(dt, 0.22)
-    frames++
-    if (elapsed < (softwareRenderer ? 0.42 : 0.68)) return scale
-
-    const fps = frames / elapsed
-    elapsed = 0
-    frames = 0
-
-    if (fps < 34) {
-      scale = Math.max(0.48, scale - 0.16)
-      headroom = 0
-      slowWindows++
-    } else if (fps < 43) {
-      scale = Math.min(scale, 0.58)
-      headroom = 0
-      slowWindows++
-    } else if (fps < 51) {
-      scale = Math.min(scale, 0.70)
-      headroom = 0
-      slowWindows = 0
-    } else if (fps < 57) {
-      scale = Math.min(scale, 0.85)
-      headroom = 0
-      slowWindows = 0
-    } else {
-      slowWindows = 0
-      headroom++
-      if (headroom >= (softwareRenderer ? 7 : 4) && scale < 1) {
-        scale = Math.min(1, scale + 0.1)
-        headroom = 0
+  let recovery = 6
+  let sinceIncrease = Infinity
+  let slow = 0
+  let stalls = 0
+  let stationary = 0
+  let samples = 0
+  return (dt: number, moving: boolean) => {
+    if (!moving) {
+      elapsed = frames = headroom = slow = stalls = 0
+      if (dt > 0 && dt < 0.1) {
+        stationary += dt
+        samples++
+        if (stationary >= 0.6) {
+          const fps = samples / stationary
+          if (fps < 50) scale = Math.min(scale, fps < 43 ? 0.7 : 0.85)
+          stationary = samples = 0
+        }
       }
+      return 1
+    }
+    stationary = samples = 0
+    if (dt <= 0) return scale
+    stalls = dt > 0.1 ? stalls + 1 : 0
+    if (stalls === 1) return scale
+    elapsed += Math.min(dt, 0.2)
+    frames++
+    if (elapsed < 1) return scale
+    const fps = frames / elapsed
+    elapsed = frames = 0
+    sinceIncrease++
+    if (sinceIncrease > 20) recovery = 6
+    headroom = fps > 58 ? headroom + 1 : 0
+    slow = scale === 0.7 && fps < 46 ? slow + 1 : 0
+    if ((fps < 56 && scale > 0.7) || slow >= 2) {
+      if (sinceIncrease <= 5) recovery = Math.min(20, recovery * 2)
+      scale = slow >= 2 ? 0.6 : fps < 43 || scale < 1 ? 0.7 : 0.85
+    }
+    if (scale < 1 && headroom >= recovery) {
+      scale = scale === 0.6 ? 0.7 : scale === 0.7 ? 0.85 : 1
+      sinceIncrease = 0
+      headroom = 0
     }
     return scale
   }

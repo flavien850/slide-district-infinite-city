@@ -544,7 +544,7 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
   await page.locator('canvas').focus()
   report.freeRoamKeyboardFocus = await page.evaluate(() => ({
     tag: document.activeElement?.tagName,
-    className: (document.activeElement as HTMLElement | null)?.className
+    className: document.activeElement instanceof HTMLElement ? document.activeElement.className : ''
   }))
   await page.evaluate(() => window.addEventListener('keydown', event => {
     document.body.dataset.fujiQaLastKey = event.code

@@ -274,15 +274,20 @@ test('city grading blends into Fuji and urban walls stop the free-roam car', () 
 # than merely switching the body class while leaving the player on the loop.
 browser_path = ROOT / "scripts/browser-smoke.mjs"
 browser = browser_path.read_text(encoding="utf-8")
-qa_anchor = """  await page.waitForFunction(() => document.body.classList.contains('free-roam'), null, { timeout: 90000 })
-  check('Free Roam launches without a race HUD', await page.locator('#status').textContent().then(value => value?.includes('FREE ROAM') ?? false))"""
-qa_insert = """  await page.waitForFunction(() => document.body.classList.contains('free-roam'), null, { timeout: 90000 })
+qa_anchor = """  check('Free Roam action is visible in the menu', await page.locator('#free-roam').isVisible())
+  await page.screenshot({ path: 'browser-menu.png', fullPage: false })
+  report.status = 'passed'"""
+qa_insert = """  check('Free Roam action is visible in the menu', await page.locator('#free-roam').isVisible())
+  await page.screenshot({ path: 'browser-menu.png', fullPage: false })
+  await page.locator('#free-roam').click()
   await page.waitForFunction(() =>
+    document.body.classList.contains('free-roam') &&
     document.querySelector('h1')?.textContent === 'Kawamori City' &&
     (document.querySelector('#status')?.textContent ?? '').includes('FREE ROAM'),
     null, { timeout: 90000 })
   check('Free Roam starts inside Kawamori City', await page.locator('h1').textContent().then(value => value === 'Kawamori City'))
-  check('Free Roam launches without a race HUD', await page.locator('#status').textContent().then(value => value?.includes('FREE ROAM') ?? false))"""
+  check('Free Roam launches without a race HUD', await page.locator('#status').textContent().then(value => value?.includes('FREE ROAM') ?? false))
+  report.status = 'passed'"""
 if browser.count(qa_anchor) != 1:
     raise SystemExit("scripts/browser-smoke.mjs: could not find the Free Roam browser check")
 browser_path.write_text(browser.replace(qa_anchor, qa_insert, 1), encoding="utf-8")

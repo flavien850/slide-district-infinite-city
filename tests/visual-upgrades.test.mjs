@@ -681,7 +681,7 @@ test('le menu Pause donne un résumé de session et des actions reprise, relance
   const game=await read('src/core/Game.js');
   const css=await read('src/ui/night-for-drift.css');
   for(const token of ['id="pause-car-name"','id="pause-track-name"','id="pause-score-value"','id="restart-session"','id="pause-garage"','id="pause-map"'])assert.ok(html.includes(token),token);
-  for(const token of ['renderPauseSummary()','restartSession()','this.resetCar({resetSessionStats:true})',"on('pause-garage'","on('pause-map'"),"pauseDialog.addEventListener('click',restartAction)"])assert.ok(game.includes(token),token);
+  for(const token of ['renderPauseSummary()','restartSession()','this.resetCar({resetSessionStats:true})',"on('pause-garage'","on('pause-map'","pauseDialog.addEventListener('click',restartAction)"])assert.ok(game.includes(token),token);
   assert.match(html,/id="restart-session"[^>]*type="button"/);
   for(const token of ['.pause-session-summary','.pause-primary-actions','.pause-utility-actions'])assert.ok(css.includes(token),token);
 });

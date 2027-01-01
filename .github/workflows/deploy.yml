@@ -40,6 +40,17 @@ jobs:
           gzip -t /tmp/fuji-enhancements.patch.gz
           gzip -dc /tmp/fuji-enhancements.patch.gz | (cd fuji-drift && patch --batch -p1)
 
+      - name: Inspect generated game source for the next update
+        run: |
+          set -euo pipefail
+          for file in index.html src/mapMenu.ts src/circuits.ts src/vehicleSetup.ts src/bodyKit.ts src/style.css src/chase.ts src/skyline.ts; do
+            if [ -f "fuji-drift/$file" ]; then
+              echo "===== SOURCE_BEGIN:$file ====="
+              cat "fuji-drift/$file"
+              echo "===== SOURCE_END:$file ====="
+            fi
+          done
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

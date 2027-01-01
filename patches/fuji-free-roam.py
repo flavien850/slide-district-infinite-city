@@ -242,6 +242,17 @@ replace_once(
             <button id="scores" aria-haspopup="dialog">LEADERBOARD</button>"""
 )
 
+# The event cards are full loops too: don't leave sprint distances on the menu.
+replace_once("index.html", "MOUNTAIN SPRINT · TECHNICAL", "FULL LOOP · MOUNTAIN")
+replace_once("index.html", "LAKESIDE SPRINT · FAST", "FULL LOOP · LAKESIDE")
+replace_once("index.html", "TECHNICAL ATTACK · COMPACT", "FULL LOOP · VILLAGE")
+replace_once("index.html", "DOWNHILL TOUGE · TECHNICAL", "FULL LOOP · DOWNHILL")
+replace_once("index.html", "MOUNTAIN ATTACK · EXPERT", "FULL LOOP · CREST")
+replace_once("index.html", "LAKESIDE TOUGE · FAST", "FULL LOOP · LAKESIDE")
+replace_once("index.html", "FOREST SPRINT · AGILITY", "FULL LOOP · CEDAR")
+for old_distance in ("1.12", "0.93", "0.76", "1.34", "1.08", "1.21", "0.99"):
+    replace_once("index.html", old_distance + " <small>KM</small>", "3.56 <small>KM</small>")
+
 replace_once(
     "src/mapMenu.ts",
     "  | { station: number, action: 'preview' | 'drive' }",

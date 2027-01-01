@@ -269,7 +269,7 @@ test('le reset de la voiture ne met pas la simulation en pause et neutralise les
 test('la lumière de jour conserve le contraste des véhicules et réduit le voile atmosphérique', async () => {
   const rendererSource = await readFile(new URL('../src/core/Renderer.js', import.meta.url), 'utf8');
   const citySource = await readFile(new URL('../src/world/ShinjukuWorld.js', import.meta.url), 'utf8');
-  assert.ok(rendererSource.includes('this.renderer.toneMappingExposure = 0.40 + day * 0.04 + dusk * 0.02 - wet * 0.02'));
+  assert.ok(rendererSource.includes('this.renderer.toneMappingExposure = 0.53 + day * 0.045 + dusk * 0.025 - wet * 0.02'));
   assert.ok(rendererSource.includes('0.000006 + night * 0.000028 + wet * 0.000014'));
   assert.ok(rendererSource.includes('this.sun.intensity = 0.03 + day * 0.42 + dusk * 0.14;'));
   assert.ok(rendererSource.includes('this.bloomPass.threshold = Math.max(0.82'));

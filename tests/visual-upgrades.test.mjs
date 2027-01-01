@@ -103,7 +103,7 @@ test('la météo humide pilote l’étalonnage cinéma du monde réel', async ()
   assert.ok(game.includes("const wet=this.weather==='rain'?.72:0"));
   assert.ok(game.includes('this.renderer.updateLighting({time:this.time,wetness:wet,city:this.city})'));
   assert.ok(renderer.includes('this.gradePass.uniforms.wetness.value = wet'));
-  assert.ok(renderer.includes('this.scene.environmentIntensity = 0.26 + day * 0.06 + night * 0.10 + wet * 0.05;'));
+  assert.ok(renderer.includes('this.scene.environmentIntensity = 0.36 + day * 0.08 + night * 0.14 + wet * 0.06;'));
 });
 
 test('la fumée de pneus possède une transparence indépendante et une vraie courbe de dissipation', async () => {
@@ -180,7 +180,7 @@ test('la qualité Auto se base sur les ressources mesurées et la capture QA vé
   assert.equal(renderer.includes('const chromeOS ='), false);
   assert.ok(browser.includes('width: 960, height: 540'));
   assert.ok(browser.includes("selectOption('high')"));
-  assert.ok(browser.includes('high-LOD tiles settle'));
+  assert.ok(browser.includes('streetAssetsReady = await page.waitForFunction'));
   assert.ok(html.includes('Auto selon le matériel'));
 });
 
@@ -714,7 +714,7 @@ test('la vitrine cadre la voiture à gauche du panneau et conserve une marge aut
 test('la lumière du jour préserve le contraste des chaussées et des carrosseries', async () => {
   const renderer = await read('src/core/Renderer.js');
   assert.ok(renderer.includes('this.sun.intensity = 0.03 + day * 0.42 + dusk * 0.14;'));
-  assert.ok(renderer.includes('this.hemi.intensity = 0.08 + day * 0.25;'));
+  assert.ok(renderer.includes('this.hemi.intensity = 0.18 + day * 0.25;'));
   assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.40 + day * 0.04 + dusk * 0.02 - wet * 0.02;'));
   assert.ok(renderer.includes('this.scene.fog.density = 0.000006 + night * 0.000028 + wet * 0.000014;'));
   assert.ok(renderer.includes('skyUniforms.turbidity.value = 0.34 + wet * 0.95 + dusk * 0.42;'));

@@ -153,7 +153,7 @@ test('la présentation et la scène de conduite démarrent de nuit avec une mét
   assert.match(html,/option value="night" selected/);
   assert.ok(game.includes("this.timeMode='night';this.time=22.3"));
   assert.ok(game.includes("this.weatherMode='auto'"));
-  assert.ok(renderer.includes('night * 0.18 + wet * 0.025'));
+  assert.ok(renderer.includes('night * 0.27 + wet * 0.035'));
 });
 
 

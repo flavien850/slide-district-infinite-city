@@ -326,11 +326,6 @@ map_menu.write_text(map_source, encoding="utf-8")
 
 replace_once(
     "src/main.ts",
-    "import { installGaragePreview, showMap, type MapChoice } from './mapMenu.ts'",
-    "import { showMap, type MapChoice } from './mapMenu.ts'"
-)
-replace_once(
-    "src/main.ts",
     """const title = document.querySelector('h1')!,
   subtitle = document.querySelector('#subtitle')!""",
     """const title = document.querySelector('h1')!,

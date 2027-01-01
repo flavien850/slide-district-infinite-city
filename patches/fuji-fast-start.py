@@ -98,18 +98,16 @@ replace_once(
 # the existing warm-up path to avoid stutters in timed events.
 replace_once(
     "src/main.ts",
-    """  sky.position.copy(camera.position)
-  // Metal also specializes pipelines by sample count on first draw.
-  // Exercise the single-sample path before switching quality in motion.
-  const warmup = new T.WebGLRenderTarget(16, 16, filmFormat(renderer))""",
-    """  sky.position.copy(camera.position)
-  // Free Roam starts as soon as the real scene is ready. Let Three compile
-  // full-quality shaders during the first visible frame instead of blocking
-  // behind an extra off-screen pass over the entire city.
+    """async function prepareDrive() {
+  positionCamera()
+  selectScenery()""",
+    """async function prepareDrive() {
+  // Free Roam should reach its first real frame immediately. That frame
+  // performs camera fitting, culling, shadows, reflections and full-quality
+  // shader compilation once, instead of duplicating that work here first.
   if (freeRoam) return
-  // Metal also specializes pipelines by sample count on first draw.
-  // Exercise the single-sample path before switching quality in motion.
-  const warmup = new T.WebGLRenderTarget(16, 16, filmFormat(renderer))"""
+  positionCamera()
+  selectScenery()"""
 )
 
 # Also warm assets on direct game URLs (for example #drift), not only the

@@ -671,11 +671,19 @@ try {
     return true;
   });
   if(!clickDispatch)throw new Error('Le bouton RECOMMENCER est absent ou désactivé : '+JSON.stringify(restartButtonState));
-  await page.waitForFunction(()=>window.__slideDistrictRestartClickCaptured===true,null,{timeout:3000});
-  report.pauseRestartClickCaptured=true;
-  await page.waitForFunction(()=>window.__slideDistrictRestartTrace!==null,null,{timeout:3000});
-  const restartInvocation=await page.evaluate(()=>window.__slideDistrictRestartTrace);
-  report.pauseRestartInvocation=safeJSON(restartInvocation);
+  // button.click() and restartSession() are synchronous. Read their captured
+  // state immediately rather than polling with requestAnimationFrame while the
+  // pause overlay is being hidden (which can throttle Playwright's RAF poll).
+  const restartState=await page.evaluate(()=>({
+    clickCaptured:Boolean(window.__slideDistrictRestartClickCaptured),
+    invocation:window.__slideDistrictRestartTrace??null,
+  }));
+  report.pauseRestartClickCaptured=restartState.clickCaptured;
+  report.pauseRestartInvocation=safeJSON(restartState.invocation);
+  const restartInvocation=restartState.invocation;
+  if(!restartState.clickCaptured){
+    throw new Error('Le clic DOM n’a pas atteint le bouton RECOMMENCER : '+JSON.stringify(restartState));
+  }
   if(!restartInvocation?.result){
     throw new Error('Le bouton RECOMMENCER n’a pas terminé Game.restartSession() : '+JSON.stringify(restartInvocation));
   }

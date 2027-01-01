@@ -473,6 +473,10 @@ test('la QA Pause attend la fin du démarrage et vérifie le clic réel sur Reco
   assert.ok(smoke.includes("button?.addEventListener('click'"));
   assert.ok(smoke.includes('report.pauseRestartButtonState=safeJSON(restartButtonState)'));
   assert.ok(smoke.includes('button.click();'));
+  assert.ok(smoke.includes('const restartState=await page.evaluate(()=>({'));
+  assert.ok(smoke.includes('clickCaptured:Boolean(window.__slideDistrictRestartClickCaptured)'));
+  assert.ok(smoke.includes('invocation:window.__slideDistrictRestartTrace??null'));
+  assert.ok(!smoke.includes('waitForFunction(()=>window.__slideDistrictRestartClickCaptured===true'));
   assert.ok(smoke.includes('loadingStart:this.loadingStart'));
 });
 
@@ -728,7 +732,7 @@ test('le smoke redémarre via le vrai événement DOM après la fin du chargemen
   assert.ok(smoke.includes("button?.addEventListener('click'"));
   assert.ok(smoke.includes('window.__slideDistrictRestartClickCaptured=true'));
   assert.ok(smoke.includes('button.click();'));
-  assert.ok(smoke.includes('window.__slideDistrictRestartClickCaptured===true'));
+  assert.ok(smoke.includes('clickCaptured:Boolean(window.__slideDistrictRestartClickCaptured)'));
   assert.ok(smoke.includes('game?.started&&!game.loadingStart&&!game.paused&&game.world?.ready'));
   assert.ok(smoke.includes('loadingStart:this.loadingStart'));
 });

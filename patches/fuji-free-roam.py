@@ -500,10 +500,6 @@ test('free-roam map lookup finds a route reference beyond the local route bins',
 browser_path = ROOT / "scripts/browser-smoke.mjs"
 browser = browser_path.read_text(encoding="utf-8")
 qa_anchor = """  await page.locator('[data-menu-tab="events"]').click()
-  const eventLabels = await page.locator('[data-circuit]').allTextContents()
-  check('all eight event cards advertise complete 3.56 km loops',
-    eventLabels.length === 8 && eventLabels.every(label => label.includes('FULL LOOP') && label.includes('3.56')))
-  check('Free Roam action is visible in the menu', await page.locator('#free-roam').isVisible())
   await page.screenshot({ path: 'browser-menu.png', fullPage: false })
   report.status = 'passed'"""
 qa_insert = """  await page.locator('[data-menu-tab="events"]').click()

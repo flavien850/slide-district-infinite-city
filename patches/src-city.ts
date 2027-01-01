@@ -6,7 +6,6 @@ import {
   cityBuildings,
   cityFences,
   cityRamp,
-  isConstructionZone
 } from "./city-layout.ts"
 
 type RoadPath = { points: [number, number][], width: number }

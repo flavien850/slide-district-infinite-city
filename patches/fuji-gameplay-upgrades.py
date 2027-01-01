@@ -434,9 +434,32 @@ browser = browser_path.read_text(encoding="utf-8")
 qa_anchor = """  check('garage tab opens', await page.locator('[data-menu-page="garage"]').evaluate(el => el.classList.contains('active')))
   await page.locator('[data-build="rally"]').click()"""
 qa_insert = """  check('garage tab opens', await page.locator('[data-menu-page="garage"]').evaluate(el => el.classList.contains('active')))
-  await page.locator('.garage-3d-preview').waitFor({ state: 'visible', timeout: 30000 })
+  const preview = page.locator('.garage-3d-preview')
+  await preview.waitFor({ state: 'attached', timeout: 30000 })
+  const visibility = await preview.evaluate(el => {
+    const chain = []
+    let node = el
+    while (node) {
+      const css = getComputedStyle(node)
+      const rect = node.getBoundingClientRect()
+      chain.push({
+        tag: node.tagName,
+        id: node.id,
+        className: typeof node.className === 'string' ? node.className : '',
+        display: css.display,
+        visibility: css.visibility,
+        opacity: css.opacity,
+        rect: [Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height)]
+      })
+      node = node.parentElement
+    }
+    return chain
+  })
+  report.previewVisibility = visibility
+  if (!(await preview.isVisible()))
+    throw new Error('Garage preview is attached but hidden: ' + JSON.stringify(visibility))
   check('interactive 3D vehicle preview is rendered',
-    await page.locator('.garage-3d-preview').evaluate(el => el.width > 0 && el.height > 0))
+    await preview.evaluate(el => el.width > 0 && el.height > 0))
   await page.locator('[data-build="rally"]').click()"""
 if browser.count(qa_anchor) != 1:
     raise SystemExit("scripts/browser-smoke.mjs: garage preview QA anchor missing")

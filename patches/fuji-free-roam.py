@@ -162,7 +162,7 @@ replace_pattern(
     ? terrainSlope
     : dir.y * (dir.x * Math.sin(car.cameraYaw) - dir.z * Math.cos(car.cameraYaw))
   car.cameraGrade += (incline - car.cameraGrade) * step * 5
-  return lateral
+  return hit
 }"""
 )
 
@@ -341,7 +341,9 @@ replace_once(
       lap.record(input)
       lap.advance(car, hit)
       if (lap.finished) {
-        reportLap(lap, round++)
+        const track = selectedCircuit()
+        if (track.id === 'north-shore') reportLap(lap, round++)
+        else reportSprint(lap, round++, track.id, track.name)
         lap = lap.next(car)
       }
     }"""
@@ -402,14 +404,6 @@ replace_once(
     "close({ station: track.fullLap ? station : track.start, action: 'drive' })",
     "close({ station: track.start, action: 'drive' })"
 )
-replace_once(
-    "src/main.ts",
-    """        if (track.fullLap) reportLap(lap, round++)
-        else reportSprint(lap, round++, track.id, track.name)""",
-    """        if (track.id === 'north-shore') reportLap(lap, round++)
-        else reportSprint(lap, round++, track.id, track.name)"""
-)
-
 # Legacy tests used to expect exactly one full lap. Align their assertions
 # with the expanded list while keeping event-specific records separate.
 replace_once(

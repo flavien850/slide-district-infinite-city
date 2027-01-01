@@ -304,9 +304,9 @@ window.addEventListener('keydown', e => {
 
 replace_once(
     "src/main.ts",
-    "    input = drivingInput(keys, pad)",
-    """    input = drivingInput(keys, pad)
-    if (freeRoam) {
+    "  input = drivingInput(keys, pad)",
+    """  input = drivingInput(keys, pad)
+  if (freeRoam) {
       document.body.dataset.fujiDebugInputThrottle = String(input.throttle)
       document.body.dataset.fujiDebugInputKeys = [...keys].join(',')
       document.body.dataset.fujiDebugElapsed = String(freeRoamElapsed)

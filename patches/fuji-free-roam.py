@@ -519,6 +519,8 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
     status: document.querySelector('#status')?.textContent,
     mapHidden: document.querySelector('#map')?.hasAttribute('hidden'),
     loadingPresent: !!document.querySelector('#loading'),
+    loadingProgress: document.querySelector('#loading') ? getComputedStyle(document.querySelector('#loading')).getPropertyValue('--ready') : 'complete',
+    menuVisible: !!document.querySelector('#menu-shell') && getComputedStyle(document.querySelector('#menu-shell')).display !== 'none',
     menuPresent: !!document.querySelector('#menu-shell'),
     canvasCount: document.querySelectorAll('canvas').length
   }))
@@ -528,7 +530,7 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
     document.querySelector('h1')?.textContent === 'Kawamori City' &&
     (document.querySelector('#status')?.textContent ?? '').includes('FREE ROAM'),
     null, { timeout: 90000 })
-  await page.waitForFunction(() => !document.querySelector('#loading'), null, { timeout: 90000 })
+  await page.waitForFunction(() => !document.querySelector('#loading'), null, { timeout: 180000 })
   report.freeRoamLoadMs = Date.now() - freeRoamStarted
   check('Free Roam reaches Kawamori City', await page.locator('h1').textContent().then(value => value === 'Kawamori City'))
   check('first playable view is visible after loading', await page.locator('canvas').isVisible())

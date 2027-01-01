@@ -96,6 +96,8 @@ export function isConstructionZone(x: number, z: number) {
 // Regrade the open saddle into a gentle urban bench. The fade keeps the
 // existing Fuji road and countryside heights intact at every approach.
 export function cityGround(x: number, z: number, natural: number) {
+  // Leave the surveyed main loop untouched where it enters the city.
+  if (x > 900 && x < 1000 && z > 692) return natural
   const edge = Math.min(x - 820, 1087 - x, z - 551, 715 - z)
   const blend = smooth(edge, 0, 25)
   if (blend <= 0) return natural
@@ -115,7 +117,7 @@ export function cityRampHeight(x: number, z: number) {
   return rise * progress * shoulder
 }
 
-function resolveRect(x: number, z: number, yaw: number, building: CityBuilding, padding: number) {
+function resolveRect(x: number, z: number, building: CityBuilding, padding: number) {
   const dx = x - building.x, dz = z - building.z
   const c = Math.cos(building.yaw), s = Math.sin(building.yaw)
   const u = dx * c - dz * s
@@ -159,7 +161,7 @@ export function resolveCityCollision(x: number, z: number, yaw: number) {
   const padding = 2.25
   for (let pass = 0; pass < 3; pass++) {
     for (const building of cityBuildings) {
-      const correction = resolveRect(px, pz, yaw, building, padding)
+      const correction = resolveRect(px, pz, building, padding)
       if (!correction) continue
       px += correction.x
       pz += correction.z

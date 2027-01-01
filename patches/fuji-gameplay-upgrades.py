@@ -366,7 +366,10 @@ const showGarage = () => {
     void loadGarageShowcase(showroom, garagePreviewEvents.signal)
 }
 document.querySelector<HTMLButtonElement>('[data-menu-tab="garage"]')?.addEventListener('click', showGarage, { signal: garagePreviewEvents.signal })
-window.addEventListener('pagehide', () => garagePreviewEvents.abort(), { once: true })
+const releaseGaragePreview = () => garagePreviewEvents.abort()
+document.querySelector<HTMLButtonElement>('#free-roam')?.addEventListener('click', releaseGaragePreview, { once: true })
+document.querySelector<HTMLButtonElement>('#play')?.addEventListener('click', releaseGaragePreview, { once: true })
+window.addEventListener('pagehide', releaseGaragePreview, { once: true })
 let first: MapChoice | undefined"""
 )
 

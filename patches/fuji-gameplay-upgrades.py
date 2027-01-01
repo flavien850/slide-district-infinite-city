@@ -357,12 +357,6 @@ document.querySelector<HTMLButtonElement>('[data-menu-tab="garage"]')?.addEventL
 window.addEventListener('pagehide', () => garagePreviewEvents.abort(), { once: true })
 let first: MapChoice | undefined"""
 )
-replace_once(
-    "src/start.ts",
-    "const { startGame } = await loadMain()",
-    "const { startGame } = await import('./main.ts')"
-)
-
 
 with (ROOT / "src/style.css").open("a", encoding="utf-8") as file:
     file.write("""

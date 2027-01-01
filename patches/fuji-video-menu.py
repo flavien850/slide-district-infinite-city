@@ -85,6 +85,18 @@ installVideoMenuArrows()
 const garagePreviewEvents = new AbortController()"""
 )
 
+# Start with the garage, which matches the reference recording.
+replace_once(
+    "src/start.ts",
+    """document.querySelector<HTMLButtonElement>('[data-menu-tab="garage"]')?.addEventListener('click', showGarage, { signal: garagePreviewEvents.signal })
+const releaseGaragePreview = () => garagePreviewEvents.abort()""",
+    """const garageTab = document.querySelector<HTMLButtonElement>('[data-menu-tab="garage"]')
+garageTab?.addEventListener('click', showGarage, { signal: garagePreviewEvents.signal })
+if (garageTab && !garageTab.classList.contains('active')) garageTab.click()
+else showGarage()
+const releaseGaragePreview = () => garagePreviewEvents.abort()"""
+)
+
 # A hidden showroom canvas must stop drawing while the event overview is open.
 replace_once(
     "src/mapMenu.ts",
@@ -334,7 +346,7 @@ css = r"""
     linear-gradient(180deg, rgba(3,7,15,.35), transparent 24%, transparent 60%, rgba(3,7,15,.92)),
     linear-gradient(90deg, rgba(3,7,15,.18), transparent 45%, rgba(3,7,15,.18));
 }
-.menu-showcase .showcase-image { opacity: 0; }
+.menu-showcase .showcase-image { opacity: .16; }
 .menu-showcase .garage-3d-preview {
   position: absolute !important;
   inset: 0 !important;

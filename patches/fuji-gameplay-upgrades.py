@@ -15,7 +15,7 @@ def replace_once(path_name, old, new):
 # Keep the Fuji GP as a full lap, but make the seven other events genuinely
 # timed sections with their own start, distance and record.
 segment_data = {
-    "cedar-switchbacks": (1120, "TOUGE SPRINT · TECHNICAL", "Épingles rapides et transitions techniques dans le secteur des cèdres."),
+    "cedar-sprint": (1120, "TOUGE SPRINT · TECHNICAL", "Épingles rapides et transitions techniques dans le secteur des cèdres."),
     "lakefront-run": (930, "LAKESIDE SPRINT · FAST", "Un sprint rythmé le long du lac, avec une sortie rapide."),
     "village-drift": (760, "TECHNICAL ATTACK · COMPACT", "Un secteur court et serré autour du village."),
     "shrine-descent": (1340, "DOWNHILL TOUGE · TECHNICAL", "Une descente technique depuis les abords du sanctuaire."),
@@ -27,7 +27,6 @@ circuits_path = ROOT / "src/circuits.ts"
 circuits = circuits_path.read_text(encoding="utf-8")
 blocks = re.split(r"(?=  \{\n    id: ')", circuits)
 seen = set()
-track_ids = []
 updated = []
 for block in blocks:
     match = re.search(r"id: '([^']+)'", block)
@@ -35,7 +34,6 @@ for block in blocks:
         updated.append(block)
         continue
     track_id = match.group(1)
-    track_ids.append(track_id)
     if track_id == "north-shore":
         block, count = re.subn(r"distance: [^,\n]+,", "distance: length * meters,", block, count=1)
         if count != 1:
@@ -57,7 +55,7 @@ for block in blocks:
         seen.add(track_id)
     updated.append(block)
 if seen != set(segment_data):
-    raise SystemExit("Missing circuit definitions: " + ", ".join(sorted(set(segment_data) - seen)) + "; generated IDs: " + ", ".join(track_ids))
+    raise SystemExit("Missing circuit definitions: " + ", ".join(sorted(set(segment_data) - seen)))
 circuits = "".join(updated)
 if circuits.count("fullLap: true") != 1 or circuits.count("fullLap: false") != 7:
     raise SystemExit("Expected one full GP and seven timed sectors")
@@ -316,7 +314,7 @@ test('Fuji has one full GP and seven separate timed touge sectors', () => {
   assert.equal(new Set(circuits.map(track => track.id)).size, 8)
   assert.equal(circuits.filter(track => track.fullLap).length, 1)
   const distances = new Map(circuits.map(track => [track.id, track.distance]))
-  assert.equal(distances.get('cedar-switchbacks'), 1120)
+  assert.equal(distances.get('cedar-sprint'), 1120)
   assert.equal(distances.get('lakefront-run'), 930)
   assert.equal(distances.get('village-drift'), 760)
   assert.equal(distances.get('shrine-descent'), 1340)

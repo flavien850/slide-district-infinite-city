@@ -86,14 +86,9 @@ export class TrafficSystem {
       validModels.filter(Boolean).forEach(item => disposeAssetRoot(item.scene));
       return;
     }
-    this.templates = validModels.filter(Boolean);
-    this.cars.forEach((car, index) => this.applyTemplate(car, index));
-    if (this.disposed) {
-      validModels.forEach((item) => disposeAssetRoot(item.scene));
-      return;
-    }
-    this.ownedTemplates.push(...validModels.map(item => item.scene));
-    this.templates = [...validModels];
+    const loadedModels = validModels.filter(Boolean);
+    this.ownedTemplates.push(...loadedModels.map(item => item.scene));
+    this.templates = loadedModels;
     this.cars.forEach((car, index) => this.applyTemplate(car, index));
     if (validModels.length) this.diagnostics.done('traffic-models', 'Voitures de circulation 3D', `${validModels.length}/${selectedModels.length} modèles 3D chargés (voitures, bus, taxi, fourgon et moto selon la qualité).`);
     else this.diagnostics.fallback('traffic-models', 'Voitures de circulation 3D', 'Les modèles externes ne répondent pas ; les véhicules légers restent actifs.');

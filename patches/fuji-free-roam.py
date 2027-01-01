@@ -403,6 +403,34 @@ replace_once(
     }"""
 )
 
+
+# Each event starts at its own selected sector, while all keep a complete lap.
+replace_once(
+    "src/mapMenu.ts",
+    "close({ station: track.fullLap ? station : track.start, action: 'drive' })",
+    "close({ station: track.start, action: 'drive' })"
+)
+replace_once(
+    "src/main.ts",
+    """        if (track.fullLap) reportLap(lap, round++)
+        else reportSprint(lap, round++, track.id, track.name)""",
+    """        if (track.id === 'north-shore') reportLap(lap, round++)
+        else reportSprint(lap, round++, track.id, track.name)"""
+)
+
+# Legacy tests used to expect exactly one full lap. Align their assertions
+# with the expanded list while keeping event-specific records separate.
+replace_once(
+    "test/fuji-enhancements.test.ts",
+    "Fuji event list exposes one full GP and three timed mountain sectors",
+    "Fuji event list exposes eight complete mountain laps"
+)
+replace_once(
+    "test/fuji-enhancements.test.ts",
+    "assert.equal(circuits.filter(track => track.fullLap).length, 1)",
+    "assert.equal(circuits.filter(track => track.fullLap).length, circuits.length)"
+)
+
 # Give the new button the same compact styling on desktop and mobile.
 with (ROOT / "src/style.css").open("a", encoding="utf-8") as file:
     file.write("""

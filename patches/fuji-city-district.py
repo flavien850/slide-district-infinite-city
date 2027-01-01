@@ -62,8 +62,8 @@ replace_once(
 # batches all of its repeated details into the same renderer as Fuji.
 replace_once(
     "src/places.ts",
-    "import { ivy } from './creeper.ts'",
-    "import { ivy } from './creeper.ts'\nimport { city } from './city.ts'"
+    "import { lane } from './road.ts'",
+    "import { lane } from './road.ts'\nimport { city } from './city.ts'"
 )
 replace_once(
     "src/places.ts",

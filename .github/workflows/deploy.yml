@@ -49,6 +49,9 @@ jobs:
       - name: Add regression and browser QA scripts
         run: python3 patches/fuji-night-qa.py fuji-drift
 
+      - name: Add full-lap circuits and Free Roam
+        run: python3 patches/fuji-free-roam.py fuji-drift
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

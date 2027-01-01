@@ -500,6 +500,10 @@ test('free-roam map lookup finds a route reference beyond the local route bins',
 browser_path = ROOT / "scripts/browser-smoke.mjs"
 browser = browser_path.read_text(encoding="utf-8")
 qa_anchor = """  await page.locator('[data-menu-tab="events"]').click()
+  const eventLabels = await page.locator('[data-circuit]').allTextContents()
+  check('all eight event cards advertise complete 3.56 km loops',
+    eventLabels.length === 8 && eventLabels.every(label => label.includes('FULL LOOP') && label.includes('3.56')))
+  check('Free Roam action is visible in the menu', await page.locator('#free-roam').isVisible())
   await page.screenshot({ path: 'browser-menu.png', fullPage: false })
   report.status = 'passed'"""
 qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
@@ -508,6 +512,28 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
     eventLabels.length === 8 && eventLabels.every(label => label.includes('FULL LOOP') && label.includes('3.56')))
   check('Free Roam action is visible in the menu', await page.locator('#free-roam').isVisible())
   await page.screenshot({ path: 'browser-menu.png', fullPage: false })
+
+  const freeRoamStarted = Date.now()
+  await page.locator('#free-roam').click()
+  await page.waitForFunction(() =>
+    document.body.classList.contains('free-roam') &&
+    document.querySelector('h1')?.textContent === 'Kawamori City' &&
+    (document.querySelector('#status')?.textContent ?? '').includes('FREE ROAM'),
+    null, { timeout: 90000 })
+  await page.waitForFunction(() => !document.querySelector('#loading'), null, { timeout: 90000 })
+  report.freeRoamLoadMs = Date.now() - freeRoamStarted
+  check('Free Roam reaches Kawamori City', await page.locator('h1').textContent().then(value => value === 'Kawamori City'))
+  check('first playable view is visible after loading', await page.locator('canvas').isVisible())
+  await page.screenshot({ path: 'browser-city.png', fullPage: false })
+
+  const before = Number((await page.locator('#lap-distance').textContent()).match(/\\d+/)?.[0] ?? 0)
+  await page.keyboard.down('KeyW')
+  await delay(2400)
+  await page.keyboard.up('KeyW')
+  await delay(350)
+  const after = Number((await page.locator('#lap-distance').textContent()).match(/\\d+/)?.[0] ?? 0)
+  check('car accelerates and moves in Free Roam', after > before)
+  check('no uncaught JavaScript errors during city drive', report.pageErrors.length === 0)
   report.status = 'passed'"""
 if browser.count(qa_anchor) != 1:
     raise SystemExit("scripts/browser-smoke.mjs: could not find unique final QA anchor")

@@ -1,7 +1,5 @@
 .DS_Store
-Thumbs.db
-*.log
-node_modules/
+fuji-drift/
 dist/
-.vscode/
-.idea/
+node_modules/
+*.log

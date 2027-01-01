@@ -1,30 +1,52 @@
-# Night Drive Hub
+# Fuji Drift — North Shore Edition
 
-Le dépôt publie un écran d'accueil qui lance deux jeux de conduite dans le navigateur :
-
-- **Fuji Drift** : circuit de montagne au pied du mont Fuji.
-- **Raphael Drive** : conduite libre dans une ville néon, garage et défis.
+Ce dépôt publie **Fuji Drift uniquement**. Le jeu reste basé sur le moteur original TypeScript + Three.js et conserve son paysage détaillé du mont Fuji, ses matériaux, son éclairage, ses reflets, ses effets et ses paramètres de rendu.
 
 ## Jouer
 
-Après le déploiement GitHub Pages, ouvre :
-
 https://flavien850.github.io/slide-district-infinite-city/
 
-Choisis un jeu avec son bouton. Le bouton « Retour au choix des jeux » arrête le jeu affiché et revient au menu.
+Le site affiche directement Fuji Drift : il n'y a plus de menu de choix entre plusieurs jeux.
 
-## Publication
+## Améliorations de cette édition
 
-Le workflow `.github/workflows/deploy.yml` télécharge les sources publiques, applique les réglages nécessaires à l'hébergement statique, construit les deux jeux, assemble le site et publie le résultat dans la branche `gh-pages`.
+- Menu de course réorganisé en sections **Race / Garage / Tuning / Settings**, inspiré de l'organisation des menus de jeux de drift, sans reprendre les villes ni les graphismes de Night for Drift.
+- Quatre épreuves : North Shore GP (boucle complète), Cedar Switchback, Lakefront Run et Village Drift. Les trois sprints utilisent des secteurs du réseau routier existant ; ils ne prétendent pas être de nouvelles routes 3D.
+- Garage avec quatre préparations R34 : Street Spec, Drift Spec, Time Attack et Touge Club. Elles utilisent le modèle R34 détaillé du projet source, avec peintures, pièces aérodynamiques procédurales et comportements mécaniques distincts ; ce ne sont pas quatre modèles 3D indépendants.
+- Réglages persistants de puissance, adhérence, direction et freinage, appliqués aussi à la voiture en cours de session.
+- Nettoyage des ressources GPU lorsque le kit carrosserie est changé, pour éviter d'accumuler des géométries et matériaux dans le garage.
+- Les records des sprints sont conservés localement dans le navigateur. Le classement vérifié d'origine reste réservé à la boucle complète.
 
-Sources originales :
-- Fuji Drift : https://github.com/diffusionstudio/fuji-drift
-- Raphael Drive : https://github.com/raphaelaxiom/raphael-drive
+## Comment fonctionne le dépôt
 
-Les projets sources sont conservés séparément pour éviter de mélanger leurs dépendances et ressources. Les deux dépôts déclarent une licence MIT. Les versions utilisées sont récupérées depuis leur branche `main` à chaque publication.
+Le projet source original est fourni par [diffusionstudio/fuji-drift](https://github.com/diffusionstudio/fuji-drift), sous licence MIT. Pour éviter de copier des centaines de mégaoctets de modèles 3D et de textures dans l'API GitHub, le workflow récupère cette version amont épinglée, reconstitue le patch à partir des fragments base64 de `patches/`, lance les tests, compile le jeu et publie le résultat dans la branche `gh-pages`.
 
-## Modifications futures
+### Modifier le jeu
 
-Pour modifier le code des jeux de façon durable dans ton propre espace GitHub, crée une copie (fork) de chaque dépôt source, puis remplace les deux URL de clonage dans le workflow par celles de tes copies. Les fichiers d'accueil et de publication de ce hub sont déjà modifiables directement ici.
+Les modifications de cette édition sont réunies dans les fragments `patches/fuji-enhancements.part*.b64` (base64 d'un patch gzip). Pour lire le patch source :
 
-Le dépôt conserve également l'historique de son ancien jeu ; le site publié utilise maintenant Night Drive Hub.
+```bash
+cat patches/fuji-enhancements.part*.b64 | base64 -d | gzip -dc > fuji-enhancements.patch
+```
+
+Le patch contient les changements du menu, des quatre configurations R34, des épreuves, des réglages et des tests. Pour retrouver le code source amont localement :
+
+```bash
+git clone https://github.com/diffusionstudio/fuji-drift.git fuji-drift
+cd fuji-drift
+git checkout 1423094572624e815fd35fd1c2f613bd3a3d7a18
+cat ../slide-district-infinite-city/patches/fuji-enhancements.part*.b64 | base64 -d | gzip -dc | patch -p1
+npm ci
+npm test
+npm run dev
+```
+
+Le workflow de publication est `.github/workflows/deploy.yml`. Il publie uniquement le client web statique ; les tableaux de scores en ligne qui nécessitent un serveur ne sont pas exécutés par GitHub Pages. Les records des trois épreuves sprint sont locaux au navigateur.
+
+## Limites à connaître
+
+Les quatre préparations utilisent le même modèle 3D détaillé de R34 fourni par le projet Fuji Drift, mais changent la peinture, le kit aérodynamique et le comportement de conduite. Les trois nouvelles épreuves sont des départs/arrivées sur des portions du réseau routier existant ; elles ne sont pas trois nouvelles routes modélisées indépendamment. Les graphismes de la ville de Night for Drift ne sont pas repris.
+
+## Licence
+
+Le code de Fuji Drift amont est distribué sous MIT. Les notices et crédits amont sont conservés dans le projet téléchargé au moment de la compilation.

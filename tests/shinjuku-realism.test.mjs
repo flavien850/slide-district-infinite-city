@@ -45,3 +45,30 @@ test('les anciennes sources Mint ne sont plus référencées dans le catalogue d
   assert.doesNotMatch(cars, /mint\.gg/);
   assert.doesNotMatch(installer, /mint\.gg/);
 });
+
+
+test('Shinjuku place la végétation et les lampadaires au premier plan des trottoirs', () => {
+  const assets = read('src/world/ShinjukuStreetAssets.js');
+  assert.match(assets, /side \* \(14\.4 \+ \(index % 2\) \* \.65\)/);
+  assert.match(assets, /side \* 11\.35/);
+  assert.match(assets, /shinjuku-warm-practical-street-lighting/);
+  assert.match(assets, /new THREE\.PointLight\(0xffd4a3, 118, 44, 2\)/);
+  assert.match(assets, /this\.lightCount = distances\.length \* 2/);
+});
+
+test('la nuit conserve un éclairage ambiant lisible sans supprimer le contraste', () => {
+  const renderer = read('src/core/Renderer.js');
+  assert.match(renderer, /this\.hemi\.intensity = 0\.18 \+ day \* 0\.25/);
+  assert.match(renderer, /this\.fill\.intensity = 0\.08 \+ night \* 0\.27/);
+  assert.match(renderer, /toneMappingExposure = 0\.53/);
+  assert.match(renderer, /scene\.environmentIntensity = 0\.36/);
+});
+
+test('la QA Chromium attend les modèles détaillés et mesure la vie 3D de Shinjuku', () => {
+  const smoke = read('scripts/browser-smoke.mjs');
+  assert.match(smoke, /streetAssetsReady = await page\.waitForFunction/);
+  assert.match(smoke, /instanceBatches/);
+  assert.match(smoke, /practicalLights/);
+  assert.match(smoke, /Vie 3D haute définition/);
+  assert.match(smoke, /scene\.streetLife\.peopleModels < 2/);
+});

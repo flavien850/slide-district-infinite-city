@@ -279,11 +279,13 @@ export class GameRenderer {
     this.sun.intensity = 0.03 + day * 0.42 + dusk * 0.14;
     this.sun.color.setRGB(1, 0.84 + day * 0.10, 0.72 + day * 0.18);
     this.sun.position.copy(this.skySunPosition).multiplyScalar(180);
-    this.hemi.intensity = 0.08 + day * 0.25;
-    this.hemi.color.set(0x9acfff); this.hemi.groundColor.set(0x282b33);
-    this.fill.intensity = 0.04 + night * 0.18 + wet * 0.025;
-    this.renderer.toneMappingExposure = 0.40 + day * 0.04 + dusk * 0.02 - wet * 0.02;
-    this.scene.environmentIntensity = 0.26 + day * 0.06 + night * 0.10 + wet * 0.05;
+    // Urban night scenes need a readable ambient floor: street fixtures and
+    // vehicle lamps should shape the contrast, not leave every facade crushed.
+    this.hemi.intensity = 0.18 + day * 0.25;
+    this.hemi.color.set(0xa6cfff); this.hemi.groundColor.set(0x36323a);
+    this.fill.intensity = 0.08 + night * 0.27 + wet * 0.035;
+    this.renderer.toneMappingExposure = 0.53 + day * 0.045 + dusk * 0.025 - wet * 0.02;
+    this.scene.environmentIntensity = 0.36 + day * 0.08 + night * 0.14 + wet * 0.06;
     if (this.gradePass) {
       this.gradePass.uniforms.amount.value = night * 0.62 + dusk * 0.34 + wet * 0.16;
       this.gradePass.uniforms.wetness.value = wet;

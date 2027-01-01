@@ -92,6 +92,7 @@ export class ShinjukuStreetAssets {
     this.disposed = false;
     this.hasVegetation = false;
     this.hasStreetFurniture = false;
+    this.lightCount = 0;
     this.root = new THREE.Group();
     this.root.name = 'shinjuku-cc0-high-detail-street-life';
     this.root.position.set(this.anchor.x, this.anchor.y, this.anchor.z);
@@ -124,8 +125,13 @@ export class ShinjukuStreetAssets {
     const tree = this.models.get('tree');
     if (tree) {
       const placements = [];
-      for (let index = 0, distance = -112; distance <= 128; distance += 40, index++) {
-        for (const side of [-1, 1]) placements.push({ x: side * (20.2 + (index % 2) * 1.2), y: 0, z: distance, yaw: side * Math.PI * .5, scale: .92 + (index % 3) * .075 });
+      // Keep cherry trees on the outer sidewalk edge, in front of the
+      // building row. The former 20 m offset hid almost every canopy behind facades.
+      for (let index = 0, distance = -108; distance <= 108; distance += 30, index++) {
+        for (const side of [-1, 1]) placements.push({
+          x: side * (14.4 + (index % 2) * .65), y: 0, z: distance,
+          yaw: side * Math.PI * .5, scale: .94 + (index % 3) * .08,
+        });
       }
       this.addInstances(tree, placements, 'shinjuku-sakura-trees');
       this.hasVegetation = true;
@@ -134,7 +140,14 @@ export class ShinjukuStreetAssets {
     const lamp = this.models.get('lamp');
     if (lamp) {
       const placements = [];
-      for (const distance of [-104, -34, 36, 106]) for (const side of [-1, 1]) placements.push({ x: side * 18.2, y: 0, z: distance, yaw: side * Math.PI * .5, scale: 1 });
+      // Lamps sit beside the curb where their silhouettes and light pools are
+      // actually visible from the driving camera.
+      for (const distance of [-90, -54, -18, 18, 54, 90]) {
+        for (const side of [-1, 1]) placements.push({
+          x: side * 11.35, y: 0, z: distance,
+          yaw: side * Math.PI * .5, scale: 1,
+        });
+      }
       this.addInstances(lamp, placements, 'shinjuku-real-street-lamps', true);
     }
     const vending = this.models.get('vending');
@@ -146,36 +159,64 @@ export class ShinjukuStreetAssets {
     ], 'shinjuku-drink-vending-machines');
     const bench = this.models.get('bench');
     if (bench) this.addInstances(bench, [
-      { x: -14.1, y: 0, z: -28, yaw: Math.PI * .5, scale: 1 },
-      { x: 14.1, y: 0, z: 48, yaw: -Math.PI * .5, scale: 1 },
-      { x: -14.1, y: 0, z: 102, yaw: Math.PI * .5, scale: 1 },
+      { x: -14.2, y: 0, z: -70, yaw: Math.PI * .5, scale: 1 },
+      { x: 14.2, y: 0, z: -10, yaw: -Math.PI * .5, scale: 1 },
+      { x: -14.2, y: 0, z: 54, yaw: Math.PI * .5, scale: 1 },
+      { x: 14.2, y: 0, z: 112, yaw: -Math.PI * .5, scale: 1 },
     ], 'shinjuku-detailed-benches');
     const recycling = this.models.get('recycling');
     if (recycling) this.addInstances(recycling, [
-      { x: 13.4, y: 0, z: -60, yaw: -Math.PI * .5, scale: 1 },
-      { x: -13.4, y: 0, z: 82, yaw: Math.PI * .5, scale: 1 },
+      { x: 13.4, y: 0, z: -76, yaw: -Math.PI * .5, scale: 1 },
+      { x: -13.4, y: 0, z: -8, yaw: Math.PI * .5, scale: 1 },
+      { x: 13.4, y: 0, z: 62, yaw: -Math.PI * .5, scale: 1 },
+      { x: -13.4, y: 0, z: 120, yaw: Math.PI * .5, scale: 1 },
     ], 'shinjuku-recycling-stations');
     const shelter = this.models.get('shelter');
-    if (shelter) this.addInstances(shelter, [{ x: 14.4, y: 0, z: 152, yaw: -Math.PI * .5, scale: 1 }], 'shinjuku-glass-bus-shelter');
+    if (shelter) this.addInstances(shelter, [
+      { x: 14.45, y: 0, z: -104, yaw: -Math.PI * .5, scale: 1 },
+      { x: -14.45, y: 0, z: 104, yaw: Math.PI * .5, scale: 1 },
+    ], 'shinjuku-glass-bus-shelters');
     const car = this.models.get('car');
     if (car) this.addInstances(car, [
-      { x: -10.8, y: 0, z: 26, yaw: 0, scale: 1 },
-      { x: 10.8, y: 0, z: 94, yaw: Math.PI, scale: 1 },
+      { x: -11.2, y: 0, z: -78, yaw: 0, scale: 1 },
+      { x: 11.2, y: 0, z: -14, yaw: Math.PI, scale: 1 },
+      { x: -11.2, y: 0, z: 54, yaw: 0, scale: 1 },
+      { x: 11.2, y: 0, z: 116, yaw: Math.PI, scale: 1 },
     ], 'shinjuku-parked-detailed-cars', true);
     const bookshop = this.models.get('bookshop');
-    if (bookshop) this.addScene(bookshop, { x: -16, y: 0, z: 36, yaw: Math.PI * .5, scale: 1 }, 'shinjuku-bookshop-facade');
+    if (bookshop) {
+      this.addScene(bookshop, { x: -17.5, y: 0, z: -76, yaw: Math.PI * .5, scale: 1 }, 'shinjuku-bookshop-facade-west-a');
+      this.addScene(bookshop, { x: 17.5, y: 0, z: -4, yaw: -Math.PI * .5, scale: 1 }, 'shinjuku-bookshop-facade-east');
+      this.addScene(bookshop, { x: -17.5, y: 0, z: 88, yaw: Math.PI * .5, scale: 1 }, 'shinjuku-bookshop-facade-west-b');
+    }
     const alley = this.models.get('alley');
-    if (alley) this.addScene(alley, { x: -30, y: 0, z: 78, yaw: -Math.PI * .5, scale: 1 }, 'shinjuku-izakaya-night-alley');
+    if (alley) {
+      this.addScene(alley, { x: -22.5, y: 0, z: 76, yaw: -Math.PI * .5, scale: 1 }, 'shinjuku-izakaya-night-alley-west');
+      this.addScene(alley, { x: 22.5, y: 0, z: -78, yaw: Math.PI * .5, scale: 1 }, 'shinjuku-izakaya-night-alley-east');
+    }
     const school = this.models.get('school');
-    if (school) this.addScene(school, { x: 30, y: 0, z: 142, yaw: Math.PI * .5, scale: 1 }, 'shinjuku-japanese-city-landmark');
+    if (school) this.addScene(school, { x: 23, y: 0, z: 126, yaw: Math.PI * .5, scale: 1 }, 'shinjuku-japanese-city-landmark');
     const apartment = this.models.get('apartment');
-    if (apartment) this.addScene(apartment, { x: -35, y: 0, z: -64, yaw: Math.PI * .5, scale: .82 }, 'shinjuku-lit-residential-tower');
+    if (apartment) {
+      this.addScene(apartment, { x: -24, y: 0, z: -104, yaw: Math.PI * .5, scale: .82 }, 'shinjuku-lit-residential-tower-west');
+      this.addScene(apartment, { x: 24, y: 0, z: 30, yaw: -Math.PI * .5, scale: .82 }, 'shinjuku-lit-residential-tower-east');
+    }
     const shopFacade = this.models.get('shopFacade');
-    if (shopFacade) this.addScene(shopFacade, { x: -19, y: 0, z: -2, yaw: Math.PI * .5, scale: 1 }, 'shinjuku-neon-shop-facade');
+    if (shopFacade) {
+      this.addScene(shopFacade, { x: -18.5, y: 0, z: -34, yaw: Math.PI * .5, scale: 1 }, 'shinjuku-neon-shop-facade-west');
+      this.addScene(shopFacade, { x: 18.5, y: 0, z: 48, yaw: -Math.PI * .5, scale: 1 }, 'shinjuku-neon-shop-facade-east-a');
+      this.addScene(shopFacade, { x: -18.5, y: 0, z: 116, yaw: Math.PI * .5, scale: 1 }, 'shinjuku-neon-shop-facade-west-b');
+    }
     const ac = this.models.get('ac');
-    if (ac) this.addInstances(ac, [{ x: -20.1, y: 0, z: -18, yaw: Math.PI * .5, scale: 1 }, { x: -20.1, y: 0, z: 54, yaw: Math.PI * .5, scale: 1 }, { x: 20.1, y: 0, z: 112, yaw: -Math.PI * .5, scale: 1 }], 'shinjuku-wall-mounted-air-conditioners');
+    if (ac) this.addInstances(ac, [
+      { x: -18.2, y: 0, z: -18, yaw: Math.PI * .5, scale: 1 },
+      { x: -18.2, y: 0, z: 54, yaw: Math.PI * .5, scale: 1 },
+      { x: 18.2, y: 0, z: -88, yaw: -Math.PI * .5, scale: 1 },
+      { x: 18.2, y: 0, z: 112, yaw: -Math.PI * .5, scale: 1 },
+    ], 'shinjuku-wall-mounted-air-conditioners');
 
     this.addRoadMarkings();
+    this.addStreetIllumination();
     const propCount = ['lamp','vending','bench','recycling','shelter','car','bookshop','alley','school','apartment','shopFacade','ac'].filter((key) => this.models.has(key)).length;
     this.hasStreetFurniture = propCount >= 4;
     const count = this.models.size;
@@ -215,6 +256,29 @@ export class ShinjukuStreetAssets {
       group.add(instances);
     }
     this.root.add(group);
+  }
+
+  addStreetIllumination() {
+    const group = new THREE.Group();
+    group.name = 'shinjuku-warm-practical-street-lighting';
+    const glowMaterial = new THREE.MeshBasicMaterial({ color: 0xffe1b8, toneMapped: false });
+    const glowGeometry = new THREE.SphereGeometry(0.13, 10, 8);
+    const distances = [-62, 0, 62];
+    for (const distance of distances) {
+      for (const side of [-1, 1]) {
+        const light = new THREE.PointLight(0xffd4a3, 118, 44, 2);
+        light.name = 'shinjuku-street-light-pool-' + side + '-' + distance;
+        light.position.set(side * 11.35, 5.95, distance);
+        light.castShadow = false;
+        group.add(light);
+        const emitter = new THREE.Mesh(glowGeometry, glowMaterial);
+        emitter.name = 'shinjuku-street-lamp-emitter-' + side + '-' + distance;
+        emitter.position.copy(light.position);
+        group.add(emitter);
+      }
+    }
+    this.root.add(group);
+    this.lightCount = distances.length * 2;
   }
 
   addRoadMarkings() {

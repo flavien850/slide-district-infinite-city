@@ -706,8 +706,17 @@ try {
   await page.waitForFunction(() => Boolean(window.slideDistrict?.started), null, { timeout: 25000 });
   const realWorldAvailable = await page.waitForFunction(() => Boolean(window.slideDistrict?.world?.realDataReady), null, { timeout: 36000 }).then(() => true).catch(() => false);
   report.realWorldAvailable = realWorldAvailable;
-  // Let high-LOD tiles settle before inspecting the final image.
-  await page.waitForTimeout(2200);
+  // Wait for real local GLB street assets and rigged pedestrians before
+  // capturing the scene. The fixed 2.2 s sleep photographed fallback facades
+  // while the higher-detail Japanese district was still loading.
+  const streetAssetsReady = await page.waitForFunction(() => {
+    const world = window.slideDistrict?.world;
+    const assets = world?.streetAssets;
+    const people = world?.pedestrians;
+    return Boolean(assets && assets.models?.size >= 10 && assets.hasVegetation
+      && assets.hasStreetFurniture && people?.loaded && (people.models?.length ?? 0) >= 2);
+  }, null, { timeout: 30000 }).then(() => true).catch(() => false);
+  await page.waitForTimeout(900);
   const scene = await page.evaluate(() => {
     const game = window.slideDistrict;
     const canvas = document.querySelector('#game');
@@ -731,6 +740,32 @@ try {
         return {present:Boolean(group),name:group?.name??null,children:group?.children?.length??0,
           meshes,colliders:game.world.nightDressingColliders?.length??0};
       })(),
+      streetLife: (() => {
+        const assets=game.world.streetAssets,people=game.world.pedestrians,traffic=game.traffic;
+        let batches=0,instances=0,meshCount=0,groups=[];
+        assets?.root?.traverse(object=>{
+          if(object.isInstancedMesh){batches++;instances+=object.count;}
+          if(object.isMesh)meshCount++;
+          if(object.name && object.children?.length)groups.push(object.name);
+        });
+        return {
+          modelCount:assets?.models?.size??0,modelIds:[...(assets?.models?.keys?.()??[])],
+          vegetation:Boolean(assets?.hasVegetation),streetFurniture:Boolean(assets?.hasStreetFurniture),
+          instanceBatches:batches,instances,meshes:meshCount,rootChildren:assets?.root?.children?.length??0,
+          practicalLights:assets?.lightCount??0,
+          pedestrians:people?.people?.length??0,peopleModels:people?.models?.length??0,
+          highDetailPeople:people?.highDetailModels?.length??0,peopleAnimated:Boolean(people?.loaded),
+          trafficCars:traffic?.cars?.length??0,trafficModels:traffic?.templates?.length??0,
+          groups:groups.slice(0,40),
+        };
+      })(),
+      nightLighting: {
+        exposure: game.renderer.renderer.toneMappingExposure,
+        ambient: game.renderer.scene.children.find(object=>object.isHemisphereLight)?.intensity ?? null,
+        fill: game.renderer.scene.children.find(object=>object.isDirectionalLight && object !== game.renderer.sun)?.intensity ?? null,
+        pointLights: game.renderer.scene.children.filter(object=>object.isPointLight).length,
+      },
+      streetAssetsReady,
       roadRenderSamples: (() => {
         const root=game.world.layers?.get('roads')?.tiles?.group, samples=[];
         root?.traverse(object=>{
@@ -800,7 +835,21 @@ try {
   if (scene.realDataReady && (!scene.nightDressing.present || scene.nightDressing.meshes < 60 || scene.nightDressing.colliders < 8)) {
     throw new Error('Le quartier nocturne Shinjuku n’a pas conservé ses façades, enseignes et collisions : ' + JSON.stringify(scene.nightDressing));
   }
+  if (scene.realDataReady && (!scene.streetAssetsReady || scene.streetLife.modelCount < 10
+    || !scene.streetLife.vegetation || !scene.streetLife.streetFurniture
+    || scene.streetLife.pedestrians < 16 || scene.streetLife.peopleModels < 2
+    || scene.streetLife.practicalLights < 6 || scene.streetLife.instances < 34)) {
+    throw new Error('La vie 3D haute définition de Shinjuku est incomplète : ' + JSON.stringify({
+      ready:scene.streetAssetsReady,streetLife:scene.streetLife,
+    }));
+  }
   if (scene.realDataReady) {
+    report.journeys.push({
+      name:'Vie 3D haute définition · arbres, mobilier, foule et éclairage réel',
+      status:'passed',
+      observed:scene.streetLife.modelCount+' modèles CC0 · '+scene.streetLife.instances+' instances 3D · '
+        +scene.streetLife.pedestrians+' passants animés · '+scene.streetLife.practicalLights+' éclairages locaux.'
+    });
     report.journeys.push({
       name:'Décor japonais de nuit · façades, enseignes, voitures et mobilier conservés',
       status:'passed',

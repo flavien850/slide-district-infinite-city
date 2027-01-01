@@ -204,7 +204,7 @@ replace_once(
   const lateral = dx * right.x + dz * right.z
   const halfTrack = 0.74 / meters
   const road = nearby(car.x, car.z)
-  const free = T.MathUtils.smoothstep(road.d, 4, 9)
+  const free = T.MathUtils.smoothstep(road.d, 8.5, 15)
   const roadLeft = roadProfile(car.s, lateral - halfTrack)
   const roadRight = roadProfile(car.s, lateral + halfTrack)
   const centerTerrain = ground(car.x, car.z, road)

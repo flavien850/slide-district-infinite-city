@@ -74,7 +74,7 @@ try {
     args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--use-angle=swiftshader']
   })
   page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-  page.on('pageerror', error => report.pageErrors.push(String(error)))
+  page.on('pageerror', error => report.pageErrors.push(error.stack || String(error)))
   page.on('console', message => {
     if (message.type() === 'error') report.consoleErrors.push(message.text())
   })

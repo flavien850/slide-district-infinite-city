@@ -95,7 +95,7 @@ jobs:
 
       - name: Exercise the garage, events and tuning in Chromium
         working-directory: fuji-drift
-        continue-on-error: true
+        continue-on-error: false
         run: node scripts/browser-smoke.mjs
 
       - name: Upload browser QA report

@@ -160,6 +160,19 @@ replace_once(
     "  const center = new T.Vector3(car.x, lerp(roadCenter, centerTerrain, free), car.z)",
     "  const center = new T.Vector3(car.x, lerp(roadCenter, centerTerrain, free) + (car.airHeight ?? 0), car.z)"
 )
+
+replace_once(
+    "src/chase.ts",
+    """  const free = T.MathUtils.smoothstep(road.d, 8.5, 15)
+  const roadLeft = roadProfile(car.s, lateral - halfTrack)""",
+    """  const free = T.MathUtils.smoothstep(road.d, 8.5, 15)
+  // Away from the surveyed loop, align the axle basis to the car itself.
+  const vehicleRight = new T.Vector3(Math.cos(car.yaw), 0, Math.sin(car.yaw))
+  const vehicleForward = new T.Vector3(Math.sin(car.yaw), 0, -Math.cos(car.yaw))
+  right.lerp(vehicleRight, free).normalize()
+  dir.lerp(vehicleForward, free).normalize()
+  const roadLeft = roadProfile(car.s, lateral - halfTrack)"""
+)
 replace_once(
     "src/chase.ts",
     "    'cameraSurge'\n  ] as const)",

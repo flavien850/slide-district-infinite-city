@@ -287,6 +287,17 @@ replace_once(
 # score, wrong-way recovery or auto-reset. The same keyboard/gamepad stays active.
 replace_once(
     "src/main.ts",
+    "let baseFov = camera.fov",
+    """(window as Window & { __fujiDebugState?: () => unknown }).__fujiDebugState = () => ({
+  mode, freeRoam, x: car.x, z: car.z, forward: car.forward, sideways: car.sideways,
+  throttle: input.throttle, brake: input.brake, keys: [...keys],
+  freeRoamDistance, freeRoamElapsed, loading: !!document.querySelector('#loading')
+})
+let baseFov = camera.fov"""
+)
+
+replace_once(
+    "src/main.ts",
     "let startStation = 0\nlet mode:",
     "let startStation = 0\nlet freeRoam = false\nlet freeRoamElapsed = 0\nlet freeRoamDistance = 0\nlet mode:"
 )
@@ -536,11 +547,16 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
   check('first playable view is visible after loading', await page.locator('canvas').isVisible())
 
   const before = Number((await page.locator('#lap-distance').textContent()).match(/\\d+/)?.[0] ?? 0)
+  report.freeRoamBeforeDrive = await page.evaluate(() => (window as any).__fujiDebugState?.())
   await page.keyboard.down('w')
+  await delay(180)
+  report.freeRoamDuringDrive = await page.evaluate(() => (window as any).__fujiDebugState?.())
   await delay(2400)
   await page.keyboard.up('w')
   await delay(350)
   const after = Number((await page.locator('#lap-distance').textContent()).match(/\\d+/)?.[0] ?? 0)
+  report.freeRoamAfterDrive = await page.evaluate(() => (window as any).__fujiDebugState?.())
+  check('W key reaches the game input layer', report.freeRoamDuringDrive?.throttle === 1)
   check('car accelerates and moves in Free Roam', after > before)
   check('no uncaught JavaScript errors during city drive', report.pageErrors.length === 0)
   try {

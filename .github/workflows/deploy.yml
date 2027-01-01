@@ -55,6 +55,9 @@ jobs:
       - name: Add Kawamori City districts and construction jump
         run: python3 patches/fuji-city-district.py fuji-drift
 
+      - name: Speed up initial scene loading
+        run: python3 patches/fuji-fast-start.py fuji-drift
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

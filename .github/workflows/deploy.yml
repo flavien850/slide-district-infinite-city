@@ -104,6 +104,7 @@ jobs:
             fuji-drift/browser-report.json
             fuji-drift/browser-menu.png
             fuji-drift/browser-menu-failed.png
+            fuji-drift/browser-city.png
           if-no-files-found: ignore
 
       - name: Assemble Fuji Drift website only

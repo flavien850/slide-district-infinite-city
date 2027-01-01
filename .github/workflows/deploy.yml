@@ -21,10 +21,9 @@ jobs:
       - name: Checkout hub
         uses: actions/checkout@v4
 
-      - name: Install Git LFS
+      - name: Prepare Git LFS
         run: |
-          sudo apt-get update
-          sudo apt-get install -y git-lfs
+          git lfs version
           git lfs install
 
       - name: Download the two game source repositories

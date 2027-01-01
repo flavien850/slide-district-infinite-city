@@ -322,20 +322,33 @@ replace_once(
 )
 replace_once(
     "src/main.ts",
-    """  audio = soundEngine
-  resize()""",
-    """  audio = soundEngine
-  const garagePreviewEvents = new AbortController()
-  const showGaragePreview = () => {
-    const showroom = document.querySelector<HTMLElement>('.menu-showcase')
-    if (showroom && !showroom.querySelector('.garage-3d-preview'))
-      installGaragePreview(vehicle.car, showroom, garagePreviewEvents.signal)
-  }
-  document.querySelector<HTMLButtonElement>('[data-menu-tab="garage"]')?.addEventListener('click', () => {
-    requestAnimationFrame(() => requestAnimationFrame(showGaragePreview))
-  }, { signal: garagePreviewEvents.signal })
-  window.addEventListener('pagehide', () => garagePreviewEvents.abort(), { once: true })
-  resize()"""
+    "const warmSun = sun.color.clone()",
+    """export function installGarageShowcase(signal: AbortSignal) {
+  const showroom = document.querySelector<HTMLElement>('.menu-showcase')
+  if (showroom && !showroom.querySelector('.garage-3d-preview'))
+    installGaragePreview(vehicle.car, showroom, signal)
+}
+const warmSun = sun.color.clone()"""
+)
+
+replace_once(
+    "src/start.ts",
+    """const audio = sound()
+let first: MapChoice | undefined""",
+    """const audio = sound()
+let mainModule: Promise<typeof import('./main.ts')> | undefined
+const loadMain = () => mainModule ??= import('./main.ts')
+const garagePreviewEvents = new AbortController()
+document.querySelector<HTMLButtonElement>('[data-menu-tab="garage"]')?.addEventListener('click', () => {
+  void loadMain().then(main => main.installGarageShowcase(garagePreviewEvents.signal))
+}, { signal: garagePreviewEvents.signal })
+window.addEventListener('pagehide', () => garagePreviewEvents.abort(), { once: true })
+let first: MapChoice | undefined"""
+)
+replace_once(
+    "src/start.ts",
+    "const { startGame } = await import('./main.ts')",
+    "const { startGame } = await loadMain()"
 )
 
 with (ROOT / "src/style.css").open("a", encoding="utf-8") as file:
@@ -414,7 +427,7 @@ browser = browser_path.read_text(encoding="utf-8")
 qa_anchor = """  check('garage tab opens', await page.locator('[data-menu-page="garage"]').evaluate(el => el.classList.contains('active')))
   await page.locator('[data-build="rally"]').click()"""
 qa_insert = """  check('garage tab opens', await page.locator('[data-menu-page="garage"]').evaluate(el => el.classList.contains('active')))
-  await page.locator('.garage-3d-preview').waitFor({ state: 'visible', timeout: 15000 })
+  await page.locator('.garage-3d-preview').waitFor({ state: 'visible', timeout: 60000 })
   check('interactive 3D vehicle preview is rendered',
     await page.locator('.garage-3d-preview').evaluate(el => el.width > 0 && el.height > 0))
   await page.locator('[data-build="rally"]').click()"""

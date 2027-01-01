@@ -43,6 +43,128 @@ export function installVideoTrackRoute() {
 anchor = "export function showMap(station: number, audio: ReturnType<typeof sound>) {"
 replace_once("src/mapMenu.ts", anchor, route_helper + "\n" + anchor)
 
+# Add a distinct event identity, color palette, prize and recommended R34 for
+# every race. The selected event drives the whole preview rather than sharing
+# one generic violet screen.
+from pathlib import Path
+import sys
+
+ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else "fuji-drift")
+profile_source = """export type CircuitProfile = {
+  theme: string
+  accent: string
+  secondary: string
+  background: string
+  tag: string
+  title: string
+  description: string
+  distance: string
+  difficulty: string
+  prize: string
+  car: string
+  carSpec: string
+  advice: string
+}
+
+export const circuitProfiles: Record<string, CircuitProfile> = {
+  'north-shore': {
+    theme: 'fuji', accent: '#a982ff', secondary: '#58bfff', background: '#081126',
+    tag: 'GRAND PRIX · MOUNT FUJI', title: 'NORTH SHORE GP',
+    description: 'La boucle complète : cèdres, lac et grands enchaînements.',
+    distance: '3.56 KM', difficulty: 'EXPERT · 4/5', prize: '25 000 ¥',
+    car: 'R34 WIDEBODY GT', carSpec: '655 HP · LARGE TRACK',
+    advice: 'Appui et stabilité pour tenir le rythme sur toute la boucle.'
+  },
+  'cedar-sprint': {
+    theme: 'cedar', accent: '#a9d879', secondary: '#e8c66c', background: '#102017',
+    tag: 'FOREST ATTACK · TECHNIQUE', title: 'CEDAR SPRINT',
+    description: 'Épingles serrées et changements d’appui au milieu des cèdres.',
+    distance: '1.12 KM', difficulty: 'TECHNIQUE · 3/5', prize: '9 500 ¥',
+    car: 'R34 RALLY SPEC', carSpec: '615 HP · GRAVEL CONTROL',
+    advice: 'Motricité progressive et précision sur les surfaces meubles.'
+  },
+  'lakefront-run': {
+    theme: 'lake', accent: '#61d8f3', secondary: '#648eff', background: '#071a2b',
+    tag: 'LAKESIDE · HIGH SPEED', title: 'LAKEFRONT RUN',
+    description: 'Un sprint rapide au bord de l’eau, avec des sorties à soigner.',
+    distance: '0.93 KM', difficulty: 'RAPIDE · 2/5', prize: '8 500 ¥',
+    car: 'R34 WIDEBODY GT', carSpec: '655 HP · LARGE TRACK',
+    advice: 'Le châssis large aide à garder de la vitesse dans les courbes.'
+  },
+  'village-drift': {
+    theme: 'village', accent: '#f27fbd', secondary: '#b67aff', background: '#210e25',
+    tag: 'VILLAGE · DRIFT ZONE', title: 'VILLAGE DRIFT',
+    description: 'Un secteur compact : petites transitions, ponts et virages serrés.',
+    distance: '0.76 KM', difficulty: 'TECHNIQUE · 4/5', prize: '10 000 ¥',
+    car: 'R34 MIDNIGHT RUNNER', carSpec: '645 HP · NIGHT DRIFT',
+    advice: 'Direction vive et moteur réactif pour enchaîner les angles.'
+  },
+  'shrine-descent': {
+    theme: 'shrine', accent: '#f0ad68', secondary: '#f4d18c', background: '#24140d',
+    tag: 'SHRINE · DOWNHILL', title: 'SHRINE DESCENT',
+    description: 'Une descente technique entre les arbres et les épingles du sanctuaire.',
+    distance: '1.34 KM', difficulty: 'EXPERT · 4/5', prize: '13 000 ¥',
+    car: 'R34 TOUGE CLUB', carSpec: '590 HP · PRECISION',
+    advice: 'Un réglage progressif pour freiner tard sans perdre la ligne.'
+  },
+  'fuji-crest-run': {
+    theme: 'crest', accent: '#8ecbff', secondary: '#d8edff', background: '#091a31',
+    tag: 'MOUNTAIN ATTACK · ELITE', title: 'FUJI CREST RUN',
+    description: 'Une attaque sur les hauteurs, avec virages aveugles et rythme soutenu.',
+    distance: '1.08 KM', difficulty: 'EXPERT · 5/5', prize: '16 000 ¥',
+    car: 'R34 WIDEBODY GT', carSpec: '655 HP · HIGH SPEED',
+    advice: 'Stabilité à haute vitesse et gros appui pour les courbes exposées.'
+  },
+  'cherry-lane-sprint': {
+    theme: 'cherry', accent: '#ff91c9', secondary: '#d5a0ff', background: '#260f25',
+    tag: 'CHERRY LANE · FLOW', title: 'CHERRY LANE SPRINT',
+    description: 'Un ruban sinueux au-dessus du lac, avec une sortie rapide.',
+    distance: '1.21 KM', difficulty: 'RAPIDE · 3/5', prize: '11 500 ¥',
+    car: 'R34 TOUGE CLUB', carSpec: '590 HP · PRECISION',
+    advice: 'Agilité et relances propres pour garder le flow entre les virages.'
+  },
+  'upper-cedar-pass': {
+    theme: 'upper-cedar', accent: '#7fd4a8', secondary: '#badf79', background: '#09231c',
+    tag: 'UPPER CEDAR · FOREST', title: 'UPPER CEDAR PASS',
+    description: 'Un passage étroit dans la forêt : trajectoires propres et peu de marge.',
+    distance: '0.99 KM', difficulty: 'TECHNIQUE · 4/5', prize: '12 000 ¥',
+    car: 'R34 RALLY SPEC', carSpec: '615 HP · AGILITY',
+    advice: 'Une auto agile et progressive pour viser les cordes sans élargir.'
+  }
+}
+"""
+profile_path = ROOT / "src/circuitProfiles.ts"
+if profile_path.exists():
+    raise SystemExit("src/circuitProfiles.ts already exists")
+profile_path.write_text(profile_source, encoding="utf-8")
+
+test_source = """import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { circuits } from '../src/circuits.ts'
+import { circuitProfiles } from '../src/circuitProfiles.ts'
+
+test('every Fuji circuit has its own menu theme, reward and recommended R34', () => {
+  const ids = circuits.map(track => track.id)
+  assert.equal(ids.length, 8)
+  assert.deepEqual(Object.keys(circuitProfiles).sort(), [...ids].sort())
+  const profiles = Object.values(circuitProfiles)
+  assert.equal(new Set(profiles.map(profile => profile.theme)).size, 8)
+  assert.equal(new Set(profiles.map(profile => profile.prize)).size, 8)
+  assert.ok(profiles.every(profile => profile.car.startsWith('R34 ')))
+  assert.ok(profiles.every(profile => profile.distance && profile.difficulty && profile.advice))
+})
+"""
+test_path = ROOT / "test" / "circuit-menu-themes.test.ts"
+if test_path.exists():
+    raise SystemExit("Refusing to overwrite test/circuit-menu-themes.test.ts")
+test_path.write_text(test_source, encoding="utf-8")
+
+replace_once(
+    "src/start.ts",
+    "import type { MapChoice } from './mapMenu.ts'",
+    "import type { MapChoice } from './mapMenu.ts'\nimport { circuitProfiles } from './circuitProfiles.ts'"
+)
+
 # Wire the route overview and reference-style carousel arrows into the menu.
 replace_once(
     "src/start.ts",
@@ -81,6 +203,79 @@ function installVideoMenuArrows() {
   nav.append(makeArrow(1, 'Menu suivant'))
 }
 installVideoMenuArrows()
+
+function installCircuitProfiles() {
+  const shell = document.querySelector<HTMLElement>('#menu-shell')
+  if (!shell) return
+
+  const panel = document.createElement('aside')
+  panel.className = 'circuit-profile'
+  panel.setAttribute('aria-live', 'polite')
+  panel.innerHTML = `
+    <div class="circuit-profile-heading">
+      <span data-profile-tag></span>
+      <span class="circuit-profile-index" data-profile-index>01 / 08</span>
+    </div>
+    <h2 data-profile-title></h2>
+    <p class="circuit-profile-description" data-profile-description></p>
+    <div class="circuit-profile-stats">
+      <div><small>DISTANCE</small><strong data-profile-distance></strong></div>
+      <div><small>DIFFICULTÉ</small><strong data-profile-difficulty></strong></div>
+      <div class="circuit-profile-prize"><small>PRIME DE COURSE</small><strong data-profile-prize></strong></div>
+    </div>
+    <div class="circuit-profile-car">
+      <div class="circuit-profile-car-mark">R34</div>
+      <div class="circuit-profile-car-copy">
+        <small>VOITURE CONSEILLÉE</small>
+        <strong data-profile-car></strong>
+        <span data-profile-car-spec></span>
+      </div>
+    </div>
+    <p class="circuit-profile-advice" data-profile-advice></p>
+  `
+  shell.append(panel)
+
+  const write = (selector: string, value: string) => {
+    const node = panel.querySelector<HTMLElement>(selector)
+    if (node) node.textContent = value
+  }
+  const applyCircuit = (id: string) => {
+    const profile = circuitProfiles[id] ?? circuitProfiles['north-shore']
+    if (!profile) return
+    shell.dataset.selectedCircuit = id
+    shell.dataset.circuitTheme = profile.theme
+    shell.style.setProperty('--circuit-accent', profile.accent)
+    shell.style.setProperty('--circuit-secondary', profile.secondary)
+    shell.style.setProperty('--circuit-bg', profile.background)
+    panel.dataset.theme = profile.theme
+    write('[data-profile-tag]', profile.tag)
+    write('[data-profile-title]', profile.title)
+    write('[data-profile-description]', profile.description)
+    write('[data-profile-distance]', profile.distance)
+    write('[data-profile-difficulty]', profile.difficulty)
+    write('[data-profile-prize]', profile.prize)
+    write('[data-profile-car]', profile.car)
+    write('[data-profile-car-spec]', profile.carSpec)
+    write('[data-profile-advice]', profile.advice)
+    const cards = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-circuit]'))
+    const position = Math.max(0, cards.findIndex(card => card.dataset.circuit === id)) + 1
+    write('[data-profile-index]', String(position).padStart(2, '0') + ' / ' + String(cards.length).padStart(2, '0'))
+  }
+
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element
+      ? event.target.closest<HTMLButtonElement>('[data-circuit]')
+      : null
+    const id = target?.dataset.circuit
+    if (id && circuitProfiles[id]) applyCircuit(id)
+  }, true)
+
+  const initial = document.querySelector<HTMLButtonElement>('[data-circuit].selected')?.dataset.circuit
+    ?? document.querySelector<HTMLButtonElement>('[data-circuit]')?.dataset.circuit
+    ?? 'north-shore'
+  applyCircuit(initial)
+}
+installCircuitProfiles()
 
 const garagePreviewEvents = new AbortController()"""
 )
@@ -357,6 +552,11 @@ browser = browser.replace(
 )
 if "await delay(1800)\n  const framesAfter" not in browser:
     raise SystemExit("scripts/browser-smoke.mjs: expected frame probe wait not found")
+qa_anchor = "  await page.locator('[data-menu-tab=\"events\"]').click()\n  await page.locator('[data-circuit=\"fuji-crest-run\"]').click()"
+qa_insert = "  await page.locator('[data-menu-tab=\"events\"]').click()\n  await page.locator('.circuit-profile').waitFor({ state: 'visible', timeout: 10000 })\n  await page.locator('[data-circuit=\"fuji-crest-run\"]').click()\n  check('Fuji Crest uses its own circuit theme',\n    await page.locator('#menu-shell').getAttribute('data-circuit-theme') === 'crest')\n  check('Fuji Crest shows its own prize and recommended car',\n    await page.locator('[data-profile-prize]').textContent() === '16 000 ¥' &&\n    (await page.locator('[data-profile-car]').textContent() || '').includes('WIDEBODY'))\n  await page.locator('[data-circuit=\"village-drift\"]').click()\n  check('Village Drift changes the theme, prize and car recommendation',\n    await page.locator('#menu-shell').getAttribute('data-circuit-theme') === 'village' &&\n    await page.locator('[data-profile-prize]').textContent() === '10 000 ¥' &&\n    (await page.locator('[data-profile-car]').textContent() || '').includes('MIDNIGHT'))\n"
+if browser.count(qa_anchor) != 1:
+    raise SystemExit("scripts/browser-smoke.mjs: circuit profile QA anchor missing")
+browser = browser.replace(qa_anchor, qa_insert, 1)
 browser_path.write_text(browser, encoding="utf-8")
 
 # Regression: the more precise road curve must keep the same eight event IDs.
@@ -746,3 +946,9 @@ with (ROOT / "src/style.css").open("a", encoding="utf-8") as file:
     file.write(css)
 
 print("Video-inspired full-screen garage/circuit menus and smoother rendering applied.")
+
+
+# Circuit-specific reward, car recommendation and visual identity panel.
+with (ROOT / "src/style.css").open("a", encoding="utf-8") as file:
+    file.write("\n\n/* Each event changes the whole moodboard, while the active card stays violet. */\n#menu-shell {\n  --circuit-accent: #a982ff;\n  --circuit-secondary: #58bfff;\n  --circuit-bg: #081126;\n}\n#menu-shell:has([data-menu-page=\"events\"].active) .menu-showcase {\n  background:\n    linear-gradient(180deg, color-mix(in srgb, var(--circuit-bg), transparent 16%), rgba(3,7,15,.78)),\n    radial-gradient(ellipse at 73% 37%, color-mix(in srgb, var(--circuit-accent), transparent 48%), transparent 48%),\n    radial-gradient(ellipse at 22% 78%, color-mix(in srgb, var(--circuit-secondary), transparent 76%), transparent 56%),\n    url('../assets/north-shore.webp') center / cover no-repeat !important;\n  transition: background .38s ease, filter .38s ease;\n}\n#menu-shell .video-track-route polyline {\n  stroke: var(--circuit-accent);\n  filter: drop-shadow(0 0 5px var(--circuit-accent)) drop-shadow(0 0 15px var(--circuit-secondary));\n  transition: stroke .3s ease, filter .3s ease;\n}\n.circuit-profile {\n  position: fixed;\n  top: 104px;\n  right: 3.2vw;\n  z-index: 8;\n  width: min(390px, 34vw);\n  padding: 18px 20px 16px;\n  color: #f7f4ff;\n  border: 1px solid color-mix(in srgb, var(--circuit-accent), transparent 34%);\n  border-left: 3px solid var(--circuit-accent);\n  border-radius: 7px;\n  background:\n    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--circuit-accent), transparent 84%), transparent 65%),\n    linear-gradient(145deg, rgba(5,9,20,.96), rgba(7,11,24,.89));\n  box-shadow: 0 15px 44px rgba(0,0,0,.4), 0 0 24px color-mix(in srgb, var(--circuit-accent), transparent 87%);\n  backdrop-filter: blur(12px) saturate(135%);\n  pointer-events: none;\n  transition: border-color .25s ease, box-shadow .25s ease;\n}\n#menu-shell:not(:has([data-menu-page=\"events\"].active)) .circuit-profile { display: none; }\n.circuit-profile-heading {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  color: var(--circuit-accent);\n  font-size: 9px;\n  font-weight: 900;\n  letter-spacing: .16em;\n}\n.circuit-profile-index { color: #9da8bc; font-variant-numeric: tabular-nums; }\n.circuit-profile h2 {\n  margin: 8px 0 3px;\n  color: #fff;\n  font-size: clamp(20px, 2vw, 27px);\n  font-style: italic;\n  font-weight: 950;\n  letter-spacing: -.025em;\n}\n.circuit-profile-description {\n  margin: 0 0 14px;\n  color: #b6c1d2;\n  font-size: 11px;\n  line-height: 1.45;\n}\n.circuit-profile-stats {\n  display: grid;\n  grid-template-columns: .82fr 1fr 1.15fr;\n  gap: 8px;\n  padding: 11px 0;\n  border-top: 1px solid rgba(197,207,230,.16);\n  border-bottom: 1px solid rgba(197,207,230,.16);\n}\n.circuit-profile-stats > div { min-width: 0; display: flex; flex-direction: column; gap: 4px; }\n.circuit-profile-stats small,\n.circuit-profile-car-copy small {\n  color: #8795ad;\n  font-size: 8px;\n  font-weight: 850;\n  letter-spacing: .12em;\n}\n.circuit-profile-stats strong {\n  color: #f3f5ff;\n  font-size: 12px;\n  font-weight: 900;\n  font-variant-numeric: tabular-nums;\n}\n.circuit-profile-stats .circuit-profile-prize strong {\n  color: var(--circuit-accent);\n  text-shadow: 0 0 13px color-mix(in srgb, var(--circuit-accent), transparent 65%);\n  font-size: 16px;\n}\n.circuit-profile-car {\n  display: flex;\n  align-items: center;\n  gap: 11px;\n  margin-top: 13px;\n  padding: 10px 11px;\n  border-radius: 5px;\n  background: linear-gradient(100deg, color-mix(in srgb, var(--circuit-accent), transparent 90%), rgba(255,255,255,.025));\n}\n.circuit-profile-car-mark {\n  display: grid;\n  place-items: center;\n  flex: 0 0 43px;\n  height: 38px;\n  border: 1px solid color-mix(in srgb, var(--circuit-accent), transparent 48%);\n  border-radius: 4px;\n  color: var(--circuit-accent);\n  font-size: 15px;\n  font-style: italic;\n  font-weight: 950;\n  letter-spacing: -.06em;\n}\n.circuit-profile-car-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }\n.circuit-profile-car-copy strong {\n  color: white;\n  font-size: 12px;\n  font-weight: 950;\n  letter-spacing: .035em;\n}\n.circuit-profile-car-copy span { color: #9eacc2; font-size: 8px; font-weight: 800; letter-spacing: .12em; }\n.circuit-profile-advice {\n  margin: 10px 0 0;\n  color: #c3cada;\n  font-size: 10px;\n  line-height: 1.45;\n}\n.circuit-profile-advice::before {\n  content: 'SETUP TIP  /  ';\n  color: var(--circuit-accent);\n  font-size: 8px;\n  font-weight: 900;\n  letter-spacing: .13em;\n}\n@media (max-width: 760px) {\n  .circuit-profile {\n    top: 72px;\n    right: 8px;\n    width: min(345px, calc(100vw - 16px));\n    padding: 11px 13px 10px;\n  }\n  .circuit-profile h2 { margin: 4px 0 2px; font-size: 19px; }\n  .circuit-profile-description { margin-bottom: 8px; font-size: 9px; }\n  .circuit-profile-stats { gap: 5px; padding: 7px 0; }\n  .circuit-profile-stats small,\n  .circuit-profile-car-copy small { font-size: 7px; }\n  .circuit-profile-stats strong { font-size: 10px; }\n  .circuit-profile-stats .circuit-profile-prize strong { font-size: 13px; }\n  .circuit-profile-car { margin-top: 8px; padding: 7px; }\n  .circuit-profile-car-mark { flex-basis: 34px; height: 31px; font-size: 12px; }\n  .circuit-profile-car-copy strong { font-size: 10px; }\n  .circuit-profile-advice { margin-top: 6px; font-size: 8px; }\n}\n@media (max-height: 720px) and (min-width: 761px) {\n  .circuit-profile { top: 82px; padding: 12px 15px; }\n  .circuit-profile-description { margin-bottom: 8px; }\n  .circuit-profile-car { margin-top: 8px; }\n  .circuit-profile-advice { margin-top: 6px; }\n}\n")
+

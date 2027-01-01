@@ -305,6 +305,13 @@ promise_insert = """  return new Promise<MapChoice>(resolve => {
 if map_source.count(promise_anchor) != 1:
     raise SystemExit("src/mapMenu.ts: promise setup anchor missing")
 map_source = map_source.replace(promise_anchor, promise_insert, 1)
+replace_once(
+    "src/mapMenu.ts",
+    "import * as T from 'three'\\nimport { Vector2 } from 'three'",
+    "import { ACESFilmicToneMapping, Box3, DirectionalLight, HemisphereLight, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer } from 'three'"
+)
+map_source = map_menu.read_text(encoding="utf-8")
+map_source = map_source.replace("T.", "")
 map_menu.write_text(map_source, encoding="utf-8")
 
 replace_once("src/main.ts",

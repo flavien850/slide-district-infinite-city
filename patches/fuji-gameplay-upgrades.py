@@ -443,6 +443,16 @@ test_path.write_text(test_source, encoding="utf-8")
 # Verify the real 3D canvas exists and is sized when the garage tab opens.
 browser_path = ROOT / "scripts" / "browser-smoke.mjs"
 browser = browser_path.read_text(encoding="utf-8")
+legacy_event_check = """  check('all eight event cards advertise complete 3.56 km loops',
+    eventLabels.length === 8 && eventLabels.every(label => label.includes('FULL LOOP') && label.includes('3.56')))"""
+updated_event_check = """  check('one full GP and seven timed touge sectors are advertised',
+    eventLabels.length === 8 &&
+    eventLabels.filter(label => label.includes('FULL LOOP') && label.includes('3.56')).length === 1 &&
+    ['1.12', '0.93', '0.76', '1.34', '1.08', '1.21', '0.99'].every(distance =>
+      eventLabels.some(label => label.includes(distance) && label.includes('KM') && !label.includes('FULL LOOP'))))"""
+if browser.count(legacy_event_check) != 1:
+    raise SystemExit("scripts/browser-smoke.mjs: legacy full-lap event assertion missing")
+browser = browser.replace(legacy_event_check, updated_event_check, 1)
 qa_anchor = """  check('garage tab opens', await page.locator('[data-menu-page="garage"]').evaluate(el => el.classList.contains('active')))
   await page.locator('[data-build="rally"]').click()"""
 qa_insert = """  check('garage tab opens', await page.locator('[data-menu-page="garage"]').evaluate(el => el.classList.contains('active')))

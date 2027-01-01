@@ -294,8 +294,23 @@ window.onkeydown = e => {
 }""",
     """window.addEventListener('keyup', e => keys.delete(e.code))
 window.addEventListener('keydown', e => {
+  document.body.dataset.fujiDebugKey = e.code
+  document.body.dataset.fujiDebugModeAtKey = mode
+  document.body.dataset.fujiDebugAllowedKey = String(driveKeys.has(e.code))
   if (mode !== 'map') handleKey(e)
+  document.body.dataset.fujiDebugKeysAtKey = [...keys].join(',')
 }, { capture: true })"""
+)
+
+replace_once(
+    "src/main.ts",
+    "    input = drivingInput(keys, pad)",
+    """    input = drivingInput(keys, pad)
+    if (freeRoam) {
+      document.body.dataset.fujiDebugInputThrottle = String(input.throttle)
+      document.body.dataset.fujiDebugInputKeys = [...keys].join(',')
+      document.body.dataset.fujiDebugElapsed = String(freeRoamElapsed)
+    }"""
 )
 
 # Split race and open-world simulation. Free Roam has no finish line, timer,
@@ -569,6 +584,13 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
   await delay(180)
   report.freeRoamDuringDrive = await page.evaluate(() => ({
     lastKey: document.body.dataset.fujiQaLastKey,
+    gameKey: document.body.dataset.fujiDebugKey,
+    modeAtKey: document.body.dataset.fujiDebugModeAtKey,
+    allowedKey: document.body.dataset.fujiDebugAllowedKey,
+    keysAtKey: document.body.dataset.fujiDebugKeysAtKey,
+    inputKeys: document.body.dataset.fujiDebugInputKeys,
+    inputThrottle: document.body.dataset.fujiDebugInputThrottle,
+    elapsed: document.body.dataset.fujiDebugElapsed,
     mode: document.body.dataset.fujiDebugMode,
     throttle: document.body.dataset.fujiDebugThrottle,
     forward: document.body.dataset.fujiDebugForward,

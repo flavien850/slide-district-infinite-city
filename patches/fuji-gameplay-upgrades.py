@@ -305,7 +305,7 @@ promise_insert = """  return new Promise<MapChoice>(resolve => {
 if map_source.count(promise_anchor) != 1:
     raise SystemExit("src/mapMenu.ts: promise setup anchor missing")
 map_source = map_source.replace(promise_anchor, promise_insert, 1)
-import_anchor = "import * as T from 'three'\\nimport { Vector2 } from 'three'"
+import_anchor = "import * as T from 'three'\nimport { Vector2 } from 'three'"
 if map_source.count(import_anchor) != 1:
     raise SystemExit("src/mapMenu.ts: explicit Three.js import anchor missing")
 map_source = map_source.replace(

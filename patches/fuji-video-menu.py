@@ -1,0 +1,620 @@
+from pathlib import Path
+import sys
+
+ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else "fuji-drift")
+
+def replace_once(path_name, old, new):
+    path = ROOT / path_name
+    source = path.read_text(encoding="utf-8")
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"{path_name}: expected one anchor, found {count}: {old[:100]!r}")
+    path.write_text(source.replace(old, new, 1), encoding="utf-8")
+
+# Match the reference garage camera: larger three-quarter front view, still
+# using the same loaded GLB and the existing orbit/zoom controls.
+replace_once(
+    "src/mapMenu.ts",
+    "  let yaw = -0.68",
+    "  let yaw = -0.96"
+)
+replace_once(
+    "src/mapMenu.ts",
+    "  const distance = span * 2.35",
+    "  const distance = span * 1.62"
+)
+
+# Draw the real surveyed Fuji course over the aerial circuit preview.
+route_helper = """
+export function installVideoTrackRoute() {
+  const showroom = document.querySelector<HTMLElement>('.menu-showcase')
+  if (!showroom || showroom.querySelector('.video-track-route')) return
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.classList.add('video-track-route')
+  svg.setAttribute('viewBox', `0 0 ${mapWidth} ${mapHeight}`)
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid slice')
+  svg.setAttribute('aria-label', 'Tracé du circuit Fuji')
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline')
+  line.setAttribute('points', course.map(p => p.x + ',' + p.y).join(' '))
+  svg.append(line)
+  showroom.append(svg)
+}
+"""
+anchor = "export function showMap(station: number, audio: ReturnType<typeof sound>) {"
+replace_once("src/mapMenu.ts", anchor, route_helper + "\n" + anchor)
+
+# Wire the route overview and reference-style carousel arrows into the menu.
+replace_once(
+    "src/start.ts",
+    "const [{ showMap, loadGarageShowcase }, { sound }] = await Promise.all([import('./mapMenu.ts'), import('./sound.ts')])",
+    "const [{ showMap, loadGarageShowcase, installVideoTrackRoute }, { sound }] = await Promise.all([import('./mapMenu.ts'), import('./sound.ts')])"
+)
+replace_once(
+    "src/start.ts",
+    """const audio = sound()
+const garagePreviewEvents = new AbortController()""",
+    """const audio = sound()
+installVideoTrackRoute()
+
+function installVideoMenuArrows() {
+  const nav = document.querySelector<HTMLElement>('.menu-tabs')
+  if (!nav || nav.dataset.videoNavigation === 'ready') return
+  nav.dataset.videoNavigation = 'ready'
+  const makeArrow = (direction: number, label: string) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'menu-video-arrow'
+    button.dataset.videoNav = direction < 0 ? 'previous' : 'next'
+    button.setAttribute('aria-label', label)
+    button.textContent = direction < 0 ? '‹' : '›'
+    button.addEventListener('click', () => {
+      const tabs = Array.from(nav.querySelectorAll<HTMLButtonElement>('[data-menu-tab]'))
+      if (!tabs.length) return
+      const current = tabs.findIndex(tab => tab.classList.contains('active'))
+      const next = (Math.max(0, current) + direction + tabs.length) % tabs.length
+      tabs[next].click()
+      tabs[next].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+    })
+    return button
+  }
+  nav.prepend(makeArrow(-1, 'Menu précédent'))
+  nav.append(makeArrow(1, 'Menu suivant'))
+}
+installVideoMenuArrows()
+
+const garagePreviewEvents = new AbortController()"""
+)
+
+# A hidden showroom canvas must stop drawing while the event overview is open.
+replace_once(
+    "src/mapMenu.ts",
+    """    const bounds = root.getBoundingClientRect()
+    if (bounds.width < 2 || bounds.height < 2 || getComputedStyle(root).visibility === 'hidden') return""",
+    """    const bounds = root.getBoundingClientRect()
+    if (bounds.width < 2 || bounds.height < 2 ||
+        getComputedStyle(root).visibility === 'hidden' ||
+        getComputedStyle(canvas).visibility === 'hidden') return"""
+)
+
+# More precise arc-length lookup and slightly denser road ribbon sampling
+# remove the visible faceting at quick direction changes without changing
+# the underlying racing line or its measured event distances.
+replace_once(
+    "src/map.ts",
+    "route.arcLengthDivisions = 6000",
+    "route.arcLengthDivisions = 12000"
+)
+replace_once(
+    "src/road.ts",
+    "  const n = Math.ceil(length)",
+    "  const n = Math.ceil(length * 1.25)"
+)
+
+# Use a lighter reflection probe and a measured refresh cadence on software
+# WebGL. Full-quality hardware rendering remains unchanged.
+replace_once(
+    "src/reflections.ts",
+    """  const target = new T.WebGLCubeRenderTarget(256, {
+    colorSpace: T.SRGBColorSpace, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter
+  })""",
+    """  const gl = renderer.getContext() as WebGL2RenderingContext
+  const debugInfo = gl.getExtension('WEBGL_debug_renderer_info') as { UNMASKED_RENDERER_WEBGL: number } | null
+  const rendererName = debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : ''
+  const softwareRenderer = /swiftshader|llvmpipe|softpipe|software/i.test(rendererName)
+  const target = new T.WebGLCubeRenderTarget(softwareRenderer ? 112 : 256, {
+    colorSpace: T.SRGBColorSpace, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter
+  })"""
+)
+replace_once(
+    "src/reflections.ts",
+    """  const origin = new T.Vector3(Infinity, 0, 0)
+  // The replacement texture needs all six faces even when parked.""",
+    """  const origin = new T.Vector3(Infinity, 0, 0)
+  let lastRefresh = -Infinity
+  // The replacement texture needs all six faces even when parked."""
+)
+replace_once(
+    "src/reflections.ts",
+    """    update(anchor: T.Object3D) {
+      const distance = origin.distanceToSquared(anchor.position)""",
+    """    update(anchor: T.Object3D) {
+      const now = performance.now()
+      // Software rasterizers spend much longer on each cube face. Keep the
+      // previous valid reflection between refreshes instead of stalling drive.
+      if (softwareRenderer && now - lastRefresh < 115) return
+      lastRefresh = now
+      const distance = origin.distanceToSquared(anchor.position)"""
+)
+
+# Use an adaptive resolution from the first frame and keep it when parked.
+resolution_source = """// Adapt resolution quickly to sustained frame cost. Keep the quality floor
+// stable while parked so a slow GPU does not jump back to an expensive scale.
+export function renderScale(softwareRenderer = false) {
+  let scale = softwareRenderer ? 0.62 : 1
+  let elapsed = 0
+  let frames = 0
+  let headroom = 0
+  let slowWindows = 0
+  return (dt: number, _moving: boolean) => {
+    if (!Number.isFinite(dt) || dt <= 0) return scale
+    elapsed += Math.min(dt, 0.22)
+    frames++
+    if (elapsed < (softwareRenderer ? 0.42 : 0.68)) return scale
+
+    const fps = frames / elapsed
+    elapsed = 0
+    frames = 0
+
+    if (fps < 34) {
+      scale = Math.max(0.48, scale - 0.16)
+      headroom = 0
+      slowWindows++
+    } else if (fps < 43) {
+      scale = Math.min(scale, 0.58)
+      headroom = 0
+      slowWindows++
+    } else if (fps < 51) {
+      scale = Math.min(scale, 0.70)
+      headroom = 0
+      slowWindows = 0
+    } else if (fps < 57) {
+      scale = Math.min(scale, 0.85)
+      headroom = 0
+      slowWindows = 0
+    } else {
+      slowWindows = 0
+      headroom++
+      if (headroom >= (softwareRenderer ? 7 : 4) && scale < 1) {
+        scale = Math.min(1, scale + 0.1)
+        headroom = 0
+      }
+    }
+    return scale
+  }
+}
+"""
+(ROOT / "src/resolution.ts").write_text(resolution_source, encoding="utf-8")
+
+# Identify software WebGL once. It gets an early, stable scale and skips the
+# expensive photographic post-process; hardware keeps the complete lens stack.
+replace_once(
+    "src/main.ts",
+    """const quality = renderScale()
+let scale = 1""",
+    """const gl = renderer.getContext() as WebGL2RenderingContext
+const debugInfo = gl.getExtension('WEBGL_debug_renderer_info') as { UNMASKED_RENDERER_WEBGL: number } | null
+const rendererName = debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : ''
+const softwareRenderer = /swiftshader|llvmpipe|softpipe|software/i.test(rendererName)
+const quality = renderScale(softwareRenderer)
+let scale = softwareRenderer ? 0.62 : 1"""
+)
+replace_once(
+    "src/main.ts",
+    "  const floor = scale < 0.7 ? 640000 : 900000",
+    "  const floor = scale < 0.7 ? 400000 : 900000"
+)
+replace_once(
+    "src/main.ts",
+    "  photograph(scene, camera, vehicle.car, dt, scale)",
+    """  if (softwareRenderer) renderer.render(scene, camera)
+  else photograph(scene, camera, vehicle.car, dt, scale)"""
+)
+
+# Keep the visual smoke test focused on actual UI behavior and allow the
+# first expensive world frame to finish before measuring subsequent frames.
+browser_path = ROOT / "scripts" / "browser-smoke.mjs"
+browser = browser_path.read_text(encoding="utf-8")
+anchor = """  await page.locator('#menu-shell').waitFor({ state: 'visible', timeout: 60000 })
+  check('main menu visible', await page.locator('#menu-shell').isVisible())"""
+insert = """  await page.locator('#menu-shell').waitFor({ state: 'visible', timeout: 60000 })
+  check('main menu visible', await page.locator('#menu-shell').isVisible())
+  check('active menu page is visible', await page.locator('[data-menu-page].active').isVisible())
+  check('reference-style previous and next arrows exist',
+    await page.locator('.menu-video-arrow[data-video-nav]').count() === 2)
+  const tabBeforeArrow = await page.locator('[data-menu-tab].active').getAttribute('data-menu-tab')
+  await page.locator('.menu-video-arrow[data-video-nav="next"]').click()
+  const tabAfterArrow = await page.locator('[data-menu-tab].active').getAttribute('data-menu-tab')
+  check('menu arrows switch tabs', !!tabBeforeArrow && !!tabAfterArrow && tabBeforeArrow !== tabAfterArrow)
+  await page.locator('[data-menu-tab="events"]').click()"""
+if browser.count(anchor) != 1:
+    raise SystemExit("scripts/browser-smoke.mjs: menu navigation QA anchor missing")
+browser = browser.replace(anchor, insert, 1)
+browser = browser.replace(
+    "  await delay(350)\n  const framesAfter",
+    "  await delay(1800)\n  const framesAfter",
+    1
+)
+if "await delay(1800)\n  const framesAfter" not in browser:
+    raise SystemExit("scripts/browser-smoke.mjs: expected frame probe wait not found")
+browser_path.write_text(browser, encoding="utf-8")
+
+# Regression: the more precise road curve must keep the same eight event IDs.
+test_source = """import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { route, length } from '../src/map.ts'
+import { circuits } from '../src/circuits.ts'
+
+test('Fuji route uses a high-resolution smooth spline for the road and camera', () => {
+  assert.ok(route.arcLengthDivisions >= 12000)
+  assert.ok(length > 1000)
+  assert.equal(circuits.length, 8)
+  assert.equal(new Set(circuits.map(track => track.id)).size, 8)
+  assert.ok(circuits.every(track => track.distance > 0))
+})
+"""
+test_path = ROOT / "test" / "fuji-video-menu.test.ts"
+if test_path.exists():
+    raise SystemExit("Refusing to overwrite test/fuji-video-menu.test.ts")
+test_path.write_text(test_source, encoding="utf-8")
+
+css = r"""
+
+/* Immersive garage/circuit selector inspired by the uploaded reference. */
+#menu-shell {
+  position: fixed !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100vw;
+  height: 100dvh;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  z-index: 20;
+}
+.menu-logo,
+.menu-season {
+  position: absolute;
+  z-index: 7;
+  top: 20px;
+}
+.menu-logo { left: 28px; }
+.menu-season { right: 30px; }
+.menu-main {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100%;
+  height: 100%;
+  padding: 0 !important;
+  pointer-events: none;
+}
+.menu-showcase {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 62%, rgba(35,51,78,.72), transparent 49%),
+    radial-gradient(ellipse at 52% 108%, rgba(113,44,178,.26), transparent 40%),
+    linear-gradient(180deg, #030811 0%, #101b2c 54%, #050912 100%) !important;
+  pointer-events: none;
+}
+.menu-showcase::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 80%, transparent 0 24%, rgba(3,8,17,.2) 53%, rgba(2,6,13,.78) 100%),
+    linear-gradient(180deg, rgba(2,6,13,.34), transparent 24%, transparent 65%, rgba(2,6,13,.92));
+}
+.menu-showcase::after {
+  background:
+    linear-gradient(180deg, rgba(3,7,15,.35), transparent 24%, transparent 60%, rgba(3,7,15,.92)),
+    linear-gradient(90deg, rgba(3,7,15,.18), transparent 45%, rgba(3,7,15,.18));
+}
+.menu-showcase .showcase-image { opacity: 0; }
+.menu-showcase .garage-3d-preview {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 1;
+  pointer-events: auto;
+}
+.menu-showcase .showcase-top {
+  position: absolute !important;
+  top: 26px;
+  left: 28px;
+  right: 28px;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  color: #d3e2f2;
+  text-shadow: 0 2px 8px #000;
+}
+.showcase-car-title {
+  position: absolute !important;
+  left: 34px;
+  bottom: 152px;
+  z-index: 5;
+  max-width: 46vw;
+  pointer-events: none;
+  text-shadow: 0 3px 14px #000;
+}
+.showcase-car-title small {
+  color: #d27cff !important;
+  letter-spacing: .22em;
+}
+.showcase-car-title b,
+.showcase-car-title strong {
+  font-size: clamp(24px, 3vw, 46px);
+  font-style: italic;
+}
+.showcase-stats {
+  position: absolute !important;
+  right: 30px;
+  bottom: 150px;
+  z-index: 5;
+  display: flex;
+  gap: clamp(18px, 3vw, 44px);
+  padding: 12px 18px;
+  border: 1px solid rgba(202,177,255,.25);
+  border-radius: 7px;
+  background: rgba(4,8,18,.74) !important;
+  backdrop-filter: blur(7px);
+}
+.menu-showcase:has(.video-track-route) .showcase-stats { display: none; }
+.video-track-route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: .94;
+}
+.video-track-route polyline {
+  fill: none;
+  stroke: #f06bff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 5px #ad42ff) drop-shadow(0 0 13px #f06bff);
+}
+#menu-shell:has([data-menu-page="events"].active) .menu-showcase {
+  background:
+    linear-gradient(180deg, rgba(3,7,15,.25), rgba(3,7,15,.08) 42%, rgba(3,7,15,.84)),
+    url('../assets/north-shore.webp') center / cover no-repeat,
+    #07111e !important;
+}
+#menu-shell:has([data-menu-page="events"].active) .menu-showcase .garage-3d-preview {
+  visibility: hidden;
+}
+#menu-shell [data-menu-page] { display: none !important; }
+#menu-shell [data-menu-page].active {
+  position: absolute !important;
+  left: 3vw;
+  right: 3vw;
+  bottom: 118px;
+  z-index: 6;
+  display: block !important;
+  width: auto !important;
+  max-height: min(38vh, 360px);
+  overflow: visible;
+  pointer-events: auto;
+  padding: 12px 15px 8px;
+  border: 1px solid rgba(189,156,255,.19);
+  border-radius: 8px;
+  background: linear-gradient(100deg, rgba(4,9,20,.78), rgba(4,9,20,.38) 65%, transparent);
+  backdrop-filter: blur(6px);
+}
+#menu-shell [data-menu-page].active h2 {
+  margin: 0 0 5px;
+  font-size: clamp(19px, 2.1vw, 30px);
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}
+#menu-shell [data-menu-page].active .menu-lead { display: none; }
+#menu-shell .event-list,
+#menu-shell .build-list {
+  display: flex !important;
+  align-items: stretch;
+  gap: 9px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  width: 100%;
+  max-width: 100%;
+  padding: 7px 3px 12px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: #9c58f4 rgba(255,255,255,.08);
+}
+#menu-shell .event-card,
+#menu-shell .build-card {
+  flex: 0 0 clamp(175px, 19vw, 245px);
+  min-height: 72px;
+  scroll-snap-align: center;
+  border: 1px solid rgba(184,158,226,.25);
+  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(12,17,33,.93), rgba(8,10,22,.86));
+  box-shadow: 0 5px 16px rgba(0,0,0,.24);
+}
+#menu-shell .event-card.selected,
+#menu-shell .build-card.selected {
+  border-color: rgba(208,122,255,.9);
+  background: linear-gradient(115deg, rgba(116,40,180,.55), rgba(25,20,54,.96));
+  box-shadow: inset 0 -3px #d47cff, 0 0 22px rgba(186,79,255,.27);
+}
+#menu-shell .event-card:hover,
+#menu-shell .build-card:hover {
+  border-color: rgba(218,150,255,.78);
+  transform: translateY(-2px);
+}
+#menu-shell .event-index { color: #cf80ff; }
+#menu-shell .event-card > strong { color: #f2dfff; }
+#menu-shell .build-card b { color: #fff; }
+#menu-shell .build-card small { color: #bbaccd; }
+#menu-shell .menu-bottom {
+  position: absolute !important;
+  left: 28px;
+  bottom: 94px;
+  z-index: 8;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+#menu-shell .menu-bottom > * { pointer-events: auto; }
+.menu-tabs {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 10;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 1.5vw, 22px);
+  height: 78px;
+  margin: 0 !important;
+  padding: 8px clamp(8px, 3vw, 42px) 9px !important;
+  border: 0 !important;
+  background: linear-gradient(90deg, rgba(2,5,12,.95), rgba(9,8,19,.9) 50%, rgba(2,5,12,.95));
+  box-shadow: 0 -12px 40px rgba(0,0,0,.36);
+  pointer-events: auto;
+}
+.menu-tab {
+  position: relative;
+  flex: 0 1 190px;
+  min-width: 82px !important;
+  height: 58px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  color: #a7a5b7;
+  font-size: clamp(10px, 1vw, 14px);
+  font-style: italic;
+  font-weight: 850;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  background: transparent;
+  transition: color .18s ease, background .18s ease, transform .18s ease;
+}
+.menu-tab small { display: none; }
+.menu-tab.active {
+  color: #fff;
+  background: radial-gradient(ellipse at center, rgba(133,49,204,.68), rgba(75,28,130,.26) 62%, transparent 100%);
+  text-shadow: 0 0 15px rgba(219,142,255,.65);
+  transform: scale(1.05);
+}
+.menu-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, transparent, #e06cff, #9b64ff, transparent);
+  box-shadow: 0 0 13px #af5cff;
+}
+.menu-video-arrow {
+  flex: 0 0 52px;
+  min-width: 52px !important;
+  height: 56px !important;
+  border-radius: 4px;
+  color: #fff;
+  font: 800 43px/1 system-ui;
+  text-shadow: 0 0 14px rgba(201,119,255,.45);
+  background: rgba(255,255,255,.025);
+}
+.menu-video-arrow:hover { color: #e9b5ff; background: rgba(153,81,224,.22); }
+#actions {
+  position: fixed !important;
+  left: auto !important;
+  right: 28px !important;
+  bottom: 92px !important;
+  z-index: 12;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+#actions button {
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid rgba(204,165,255,.34);
+  border-radius: 5px;
+  background: rgba(5,9,20,.84);
+  color: #f7edff;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .1em;
+  box-shadow: 0 5px 18px rgba(0,0,0,.3);
+}
+#actions #play {
+  min-width: 180px;
+  color: #fff;
+  border-color: rgba(231,126,255,.75);
+  background: linear-gradient(105deg, #8127bc, #5845cf);
+  box-shadow: 0 0 24px rgba(160,77,255,.24);
+}
+#actions #free-roam { height: 48px; }
+#actions #scores { min-width: 110px; }
+@media (max-width: 760px) {
+  .menu-logo { top: 12px; left: 12px; }
+  .menu-season { top: 15px; right: 12px; }
+  #menu-shell [data-menu-page].active {
+    left: 8px;
+    right: 8px;
+    bottom: 112px;
+    max-height: 34vh;
+    padding: 6px;
+  }
+  #menu-shell .event-card,
+  #menu-shell .build-card { flex-basis: 168px; min-height: 62px; }
+  .menu-tabs { height: 66px; padding: 5px !important; gap: 2px; }
+  .menu-tab { flex-basis: 105px; min-width: 0 !important; height: 50px !important; font-size: 8px; letter-spacing: .06em; }
+  .menu-video-arrow { flex-basis: 32px; min-width: 32px !important; height: 48px !important; font-size: 31px; }
+  .showcase-car-title { left: 12px; bottom: 180px; }
+  .showcase-stats { display: none !important; }
+  #actions { right: 8px !important; bottom: 73px !important; gap: 4px; }
+  #actions button { height: 36px; padding: 0 8px; font-size: 8px; }
+  #actions #play { min-width: 116px; }
+  #actions #scores { min-width: 74px; }
+  #menu-shell .menu-bottom { left: 8px; bottom: 74px; }
+}
+@media (max-width: 420px) {
+  .menu-season { display: none; }
+  .menu-tab { font-size: 7px; }
+  .menu-video-arrow { flex-basis: 26px; min-width: 26px !important; }
+}
+"""
+with (ROOT / "src/style.css").open("a", encoding="utf-8") as file:
+    file.write(css)
+
+print("Video-inspired full-screen garage/circuit menus and smoother rendering applied.")

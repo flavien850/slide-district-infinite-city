@@ -74,7 +74,7 @@ const STORAGE_KEY = 'fuji-circuit-v1'""", """    id: 'village-drift',
 
 const STORAGE_KEY = 'fuji-circuit-v1'""")
 
-replace_once("src/vehicleSetup.ts", "aero: 'street' | 'drift' | 'timeattack' | 'touge'", "aero: 'street' | 'drift' | 'timeattack' | 'touge' | 'rally' | 'widebody'")
+replace_once("src/vehicleSetup.ts", "aero: 'street' | 'drift' | 'timeattack' | 'touge'", "aero: 'street' | 'drift' | 'timeattack' | 'touge' | 'rally' | 'widebody' | 'night'")
 replace_once("src/vehicleSetup.ts", """    id: 'touge', name: 'R34 Touge Club', subtitle: 'PEARL WHITE · PRECISION',
     paint: 0xd7e2ee, accent: 0xff8b46, aero: 'touge',
     power: 0.985, grip: 1.055, steering: 1.045, brake: 1.035,
@@ -98,7 +98,7 @@ type TuneKey""", """    id: 'touge', name: 'R34 Touge Club', subtitle: 'PEARL WH
   },
   {
     id: 'night-run', name: 'R34 Midnight Runner', subtitle: 'MIDNIGHT VIOLET · NEON',
-    paint: 0x35264f, accent: 0x4de8f2, aero: 'drift',
+    paint: 0x35264f, accent: 0x4de8f2, aero: 'night',
     power: 1.075, grip: 0.965, steering: 1.095, brake: 1.005,
     powerLabel: '645 HP', handlingLabel: 'NIGHT DRIFT',
     description: 'Une configuration vive, à la carrosserie sombre et aux accents néon discrets.'

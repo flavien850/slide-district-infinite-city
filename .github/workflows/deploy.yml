@@ -49,17 +49,6 @@ jobs:
       - name: Add regression and browser QA scripts
         run: python3 patches/fuji-night-qa.py fuji-drift
 
-      - name: Inspect route, race and free-roam source
-        run: |
-          set -euo pipefail
-          for file in src/circuits.ts src/competition.ts src/main.ts src/mapMenu.ts index.html src/driving.ts src/chase.ts; do
-            if [ -f "fuji-drift/$file" ]; then
-              echo "===== SOURCE_BEGIN:$file ====="
-              cat "fuji-drift/$file"
-              echo "===== SOURCE_END:$file ====="
-            fi
-          done
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

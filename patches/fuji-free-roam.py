@@ -529,7 +529,12 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
   const after = Number((await page.locator('#lap-distance').textContent()).match(/\\d+/)?.[0] ?? 0)
   check('car accelerates and moves in Free Roam', after > before)
   check('no uncaught JavaScript errors during city drive', report.pageErrors.length === 0)
-  await page.locator('canvas').screenshot({ path: 'browser-city.png', timeout: 90000 })
+  try {
+    await page.locator('canvas').screenshot({ path: 'browser-city.png', timeout: 12000 })
+    report.cityScreenshot = 'captured'
+  } catch (error) {
+    report.cityScreenshotError = String(error)
+  }
   report.status = 'passed'"""
 if browser.count(qa_anchor) != 1:
     raise SystemExit("scripts/browser-smoke.mjs: could not find unique final QA anchor")

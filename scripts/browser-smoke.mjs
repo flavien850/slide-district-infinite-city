@@ -848,7 +848,7 @@ try {
   if (scene.realDataReady && (!scene.nightDressing.present || scene.nightDressing.meshes < 60 || scene.nightDressing.colliders < 8)) {
     throw new Error('Le quartier nocturne Shinjuku n’a pas conservé ses façades, enseignes et collisions : ' + JSON.stringify(scene.nightDressing));
   }
-  if (scene.realDataReady && (!scene.streetAssetsReady || scene.streetLife.modelCount < 10
+  if (scene.worldReady && (!scene.streetAssetsReady || scene.streetLife.modelCount < 10
     || !scene.streetLife.vegetation || !scene.streetLife.streetFurniture
     || scene.streetLife.pedestrians < 16 || scene.streetLife.peopleModels < 2
     || scene.streetLife.practicalLights < 6 || scene.streetLife.instances < 34

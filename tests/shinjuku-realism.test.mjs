@@ -89,3 +89,19 @@ test('la foule conserve une limite de densité compatible avec une fréquence fl
   const world = read('src/world/ShinjukuWorld.js');
   assert.match(world, /Math\.min\(22, Math\.max\(12, this\.quality\?\.pedestrians \?\? 16\)\)/);
 });
+
+
+test('la vie urbaine détaillée démarre aussi sur la rue de secours jouable', () => {
+  const world = read('src/world/ShinjukuWorld.js');
+  assert.match(world, /if\(!this\.ready\|\|this\.disposed\|\|!readyAt\|\|performance\.now\(\)-readyAt<1800\)return/);
+  assert.match(world, /if\(!this\.streetLifeStarted\)this\.startStreetLife\(\)/);
+  assert.match(world, /this\.readySince = performance\.now\(\)/);
+  assert.match(world, /this\.reanchorStreetLife\(realSpawn\)/);
+});
+
+test('la foule et les accessoires suivent le déplacement du spawn provisoire vers la chaussée PLATEAU', () => {
+  const world = read('src/world/ShinjukuWorld.js');
+  assert.match(world, /streetAssets\?\.root\?\.position\.add/);
+  assert.match(world, /this\.pedestrians\.centerX\+=dx/);
+  assert.match(world, /person\.root\.position\.add/);
+});

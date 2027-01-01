@@ -67,6 +67,7 @@ export class ShinjukuWorld {
     this.nightDressingGroup = null;
     this.nightDressingColliders = [];
     this.realDataReadyAt = 0;
+    this.readySince = 0;
     this.proceduralVegetationGroup = null;
     this.proceduralFurnitureGroup = null;
     this.pedestrians = null;
@@ -243,6 +244,8 @@ export class ShinjukuWorld {
     for (const entry of this.orthoTiles.values()) entry.mesh.position.y = this.orthoGroundY;
     this.realDataReady = true;
     this.realDataReadyAt = now;
+    this.readySince = now;
+    this.reanchorStreetLife(realSpawn);
     this.usingFallback = false;
     this.ready = true;
     this.chunks.set('shinjuku-2025-real-tiles', true);
@@ -942,6 +945,7 @@ export class ShinjukuWorld {
       this.createFallbackStartStreet();
       this.spawnPoint = { x: 0, z: 0, yaw: 0 };
       this.ready = true;
+      this.readySince = performance.now();
       this.usingFallback = true;
       const details = missing.map((id) => {
         const issue = this.failedLayers.get(id);
@@ -1208,8 +1212,34 @@ export class ShinjukuWorld {
     geometries.forEach(geometry=>geometry.dispose());materials.forEach(material=>material.dispose());textures.forEach(texture=>texture.dispose());
   }
 
+  reanchorStreetLife(anchor) {
+    if (!this.streetLifeStarted || !this.streetLifeAnchor || !anchor) return;
+    const previous=this.streetLifeAnchor;
+    const dx=(anchor.x??0)-(previous.x??0);
+    const dy=(anchor.y??0)-(previous.y??0);
+    const dz=(anchor.z??0)-(previous.z??0);
+    if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)>0.001){
+      this.streetAssets?.root?.position.add(new THREE.Vector3(dx,dy,dz));
+      if(this.pedestrians){
+        this.pedestrians.centerX+=dx;
+        this.pedestrians.centerZ+=dz;
+        this.pedestrians.groundY=anchor.y??0;
+        this.pedestrians.people.forEach(person=>{
+          person.x+=dx;person.z+=dz;
+          if(person.root)person.root.position.add(new THREE.Vector3(dx,dy,dz));
+        });
+      }
+    }
+    this.streetLifeAnchor={...anchor};
+  }
+
   updateSupplementalStreetLife() {
-    if(!this.realDataReady||this.disposed||performance.now()-this.realDataReadyAt<1800)return;
+    // Start the high-detail city life on the playable fallback street too.
+    // Previously this method required realDataReady, so a valid fallback start
+    // could remain a row of empty facades while PLATEAU was still streaming.
+    const readyAt=this.readySince||this.realDataReadyAt;
+    if(!this.ready||this.disposed||!readyAt||performance.now()-readyAt<1800)return;
+    if(!this.streetLifeStarted)this.startStreetLife();
     // A few streamed tiles do not cover the whole visible district. Keep the local street dressing until the official layers have useful coverage.
     if(this.streetAssets?.hasVegetation || this.loadedModels.vegetation>=10){this.disposeSupplementalGroup(this.proceduralVegetationGroup);this.proceduralVegetationGroup=null;}
     else if(!this.proceduralVegetationGroup)this.createProceduralVegetation();
@@ -1221,6 +1251,7 @@ export class ShinjukuWorld {
     if (this.disposed || this.streetLifeStarted) return false;
     this.streetLifeStarted = true;
     const anchor = this.spawnPoint ?? { x: 0, y: 0, z: 0, yaw: 0 };
+    this.streetLifeAnchor = { ...anchor };
     const crowdSize = Math.min(22, Math.max(12, this.quality?.pedestrians ?? 16));
     this.pedestrians = new PedestrianSystem(this.scene, crowdSize, { groundY: anchor.y ?? 0, centerX: anchor.x ?? 0, centerZ: anchor.z ?? 0, renderer: this.renderer });
     this.streetAssets = new ShinjukuStreetAssets(this.scene, anchor, {
@@ -1420,7 +1451,7 @@ export class ShinjukuWorld {
     this.disposeSupplementalGroup(this.proceduralFurnitureGroup);
     this.proceduralVegetationGroup=null;this.proceduralFurnitureGroup=null;
     this.pedestrians?.dispose();this.pedestrians=null;
-    this.streetAssets?.dispose();this.streetAssets=null;
+    this.streetAssets?.dispose();this.streetAssets=null;this.streetLifeAnchor=null;
     for (const layer of this.layers.values()) {
       this.scene.remove(layer.tiles.group);
       layer.tiles.dispose();

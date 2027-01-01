@@ -520,7 +520,6 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
   report.freeRoamLoadMs = Date.now() - freeRoamStarted
   check('Free Roam reaches Kawamori City', await page.locator('h1').textContent().then(value => value === 'Kawamori City'))
   check('first playable view is visible after loading', await page.locator('canvas').isVisible())
-  await page.screenshot({ path: 'browser-city.png', fullPage: false })
 
   const before = Number((await page.locator('#lap-distance').textContent()).match(/\\d+/)?.[0] ?? 0)
   await page.keyboard.down('w')
@@ -530,6 +529,7 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
   const after = Number((await page.locator('#lap-distance').textContent()).match(/\\d+/)?.[0] ?? 0)
   check('car accelerates and moves in Free Roam', after > before)
   check('no uncaught JavaScript errors during city drive', report.pageErrors.length === 0)
+  await page.locator('canvas').screenshot({ path: 'browser-city.png', timeout: 90000 })
   report.status = 'passed'"""
 if browser.count(qa_anchor) != 1:
     raise SystemExit("scripts/browser-smoke.mjs: could not find unique final QA anchor")

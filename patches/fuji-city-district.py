@@ -282,11 +282,10 @@ qa_insert = """  check('Free Roam action is visible in the menu', await page.loc
   await page.locator('#free-roam').click()
   await page.waitForFunction(() =>
     document.body.classList.contains('free-roam') &&
-    document.querySelector('h1')?.textContent === 'Kawamori City' &&
-    (document.querySelector('#status')?.textContent ?? '').includes('FREE ROAM'),
-    null, { timeout: 90000 })
+    document.querySelector('h1')?.textContent === 'Kawamori City',
+    null, { timeout: 30000 })
   check('Free Roam starts inside Kawamori City', await page.locator('h1').textContent().then(value => value === 'Kawamori City'))
-  check('Free Roam launches without a race HUD', await page.locator('#status').textContent().then(value => value?.includes('FREE ROAM') ?? false))
+  check('Free Roam hides the race HUD', await page.locator('#lap-hud').evaluate(el => getComputedStyle(el).display === 'none'))
   report.status = 'passed'"""
 if browser.count(qa_anchor) != 1:
     raise SystemExit("scripts/browser-smoke.mjs: could not find the Free Roam browser check")

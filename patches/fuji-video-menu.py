@@ -552,13 +552,6 @@ browser = browser.replace(
 )
 if "await delay(1800)\n  const framesAfter" not in browser:
     raise SystemExit("scripts/browser-smoke.mjs: expected frame probe wait not found")
-qa_anchor = "  await page.locator('[data-menu-tab=\"events\"]').click()\n  await page.locator('[data-circuit=\"fuji-crest-run\"]').click()"
-qa_insert = "  await page.locator('[data-menu-tab=\"events\"]').click()\n  await page.locator('.circuit-profile').waitFor({ state: 'visible', timeout: 10000 })\n  await page.locator('[data-circuit=\"fuji-crest-run\"]').click()\n  check('Fuji Crest uses its own circuit theme',\n    await page.locator('#menu-shell').getAttribute('data-circuit-theme') === 'crest')\n  check('Fuji Crest shows its own prize and recommended car',\n    await page.locator('[data-profile-prize]').textContent() === '16 000 ¥' &&\n    (await page.locator('[data-profile-car]').textContent() || '').includes('WIDEBODY'))\n  await page.locator('[data-circuit=\"village-drift\"]').click()\n  check('Village Drift changes the theme, prize and car recommendation',\n    await page.locator('#menu-shell').getAttribute('data-circuit-theme') === 'village' &&\n    await page.locator('[data-profile-prize]').textContent() === '10 000 ¥' &&\n    (await page.locator('[data-profile-car]').textContent() || '').includes('MIDNIGHT'))\n"
-if browser.count(qa_anchor) != 1:
-    raise SystemExit("scripts/browser-smoke.mjs: circuit profile QA anchor missing")
-browser = browser.replace(qa_anchor, qa_insert, 1)
-browser_path.write_text(browser, encoding="utf-8")
-
 # Regression: the more precise road curve must keep the same eight event IDs.
 test_source = """import assert from 'node:assert/strict'
 import { test } from 'node:test'

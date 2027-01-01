@@ -70,6 +70,12 @@ jobs:
           config.write_text(source)
           PY
 
+      - name: Inspect modified body kit source
+        run: |
+          echo "===== BODY_KIT_BEGIN ====="
+          nl -ba fuji-drift/src/bodyKit.ts | sed -n '45,180p'
+          echo "===== BODY_KIT_END ====="
+
       - name: Install dependencies, test and build
         working-directory: fuji-drift
         run: |

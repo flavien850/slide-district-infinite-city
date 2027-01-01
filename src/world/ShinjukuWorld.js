@@ -1221,7 +1221,7 @@ export class ShinjukuWorld {
     if (this.disposed || this.streetLifeStarted) return false;
     this.streetLifeStarted = true;
     const anchor = this.spawnPoint ?? { x: 0, y: 0, z: 0, yaw: 0 };
-    const crowdSize = Math.min(28, Math.max(12, this.quality?.pedestrians ?? 16));
+    const crowdSize = Math.min(22, Math.max(12, this.quality?.pedestrians ?? 16));
     this.pedestrians = new PedestrianSystem(this.scene, crowdSize, { groundY: anchor.y ?? 0, centerX: anchor.x ?? 0, centerZ: anchor.z ?? 0, renderer: this.renderer });
     this.streetAssets = new ShinjukuStreetAssets(this.scene, anchor, {
       renderer: this.renderer,

@@ -55,7 +55,7 @@ export class PedestrianSystem {
       const candidates=[{url:item.localUrl,id:`pedestrian-${item.id}-local`,late:false},{url:item.url,id:`pedestrian-${item.id}-remote`,late:true}];
       for(const candidate of candidates){
         const gltf=await loadGLTFWithStatus(this.loader,candidate.url,candidate.id,`Personnage 3D · ${item.id}`,{
-          timeoutMs:candidate.late?12000:6000,
+          timeoutMs:candidate.late?18000:25000,
           onLateSuccess:candidate.late?late=>disposeGLTFScene(late.scene):null,
         });
         if(gltf)return {...item,gltf};
@@ -106,8 +106,8 @@ export class PedestrianSystem {
     loadDiagnostics.start('pedestrian-close-lod','Personnages proches haute définition','Chargement des LOD0 uniquement pour les passants proches.');
     const loaded=await Promise.all(details.map(async item=>{
       const candidates=[
-        {url:item.detailLocalUrl,id:`pedestrian-${item.id}-lod0-local`,label:`Personnage détaillé ${item.id} · local`,timeoutMs:4500},
-        {url:item.detailUrl,id:`pedestrian-${item.id}-lod0-online`,label:`Personnage détaillé ${item.id} · LOD0`,timeoutMs:10000},
+        {url:item.detailLocalUrl,id:`pedestrian-${item.id}-lod0-local`,label:`Personnage détaillé ${item.id} · local`,timeoutMs:12000},
+        {url:item.detailUrl,id:`pedestrian-${item.id}-lod0-online`,label:`Personnage détaillé ${item.id} · LOD0`,timeoutMs:16000},
       ];
       for(const candidate of candidates){
         const gltf=await loadGLTFWithStatus(this.loader,candidate.url,candidate.id,candidate.label,{timeoutMs:candidate.timeoutMs,onLateSuccess:late=>this.registerHighDetail(item.id,late)});

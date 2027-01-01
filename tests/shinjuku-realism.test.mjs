@@ -72,3 +72,20 @@ test('la QA Chromium attend les modèles détaillés et mesure la vie 3D de Shin
   assert.match(smoke, /Vie 3D haute définition/);
   assert.match(smoke, /scene\.streetLife\.peopleModels < 2/);
 });
+
+
+test('les modèles de Shinjuku chargent en parallèle avec un délai adapté au transfert GLB', () => {
+  const assets = read('src/world/ShinjukuStreetAssets.js');
+  const people = read('src/world/PedestrianSystem.js');
+  const traffic = read('src/world/TrafficSystem.js');
+  assert.match(assets, /Promise\.all\(ASSETS\.map/);
+  assert.match(assets, /timeoutMs: 35000/);
+  assert.match(people, /timeoutMs:candidate\.late\?18000:25000/);
+  assert.match(traffic, /Promise\.all\(selectedModels\.map/);
+  assert.match(traffic, /timeoutMs: kind === 'local' \? 22000 : 16000/);
+});
+
+test('la foule conserve une limite de densité compatible avec une fréquence fluide', () => {
+  const world = read('src/world/ShinjukuWorld.js');
+  assert.match(world, /Math\.min\(22, Math\.max\(12, this\.quality\?\.pedestrians \?\? 16\)\)/);
+});

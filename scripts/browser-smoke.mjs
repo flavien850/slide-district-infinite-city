@@ -707,15 +707,15 @@ try {
   const realWorldAvailable = await page.waitForFunction(() => Boolean(window.slideDistrict?.world?.realDataReady), null, { timeout: 36000 }).then(() => true).catch(() => false);
   report.realWorldAvailable = realWorldAvailable;
   // Wait for real local GLB street assets and rigged pedestrians before
-  // capturing the scene. The fixed 2.2 s sleep photographed fallback facades
-  // while the higher-detail Japanese district was still loading.
+  // capturing the scene. The old 30 s ceiling was shorter than the combined
+  // PLATEAU + GLB transfer/parse time on a cold Chromium cache.
   const streetAssetsReady = await page.waitForFunction(() => {
     const world = window.slideDistrict?.world;
     const assets = world?.streetAssets;
     const people = world?.pedestrians;
     return Boolean(assets && assets.models?.size >= 10 && assets.hasVegetation
       && assets.hasStreetFurniture && people?.loaded && (people.models?.length ?? 0) >= 2);
-  }, null, { timeout: 30000 }).then(() => true).catch(() => false);
+  }, null, { timeout: 90000 }).then(() => true).catch(() => false);
   await page.waitForTimeout(900);
   const scene = await page.evaluate(() => {
     const game = window.slideDistrict;
@@ -763,7 +763,7 @@ try {
         exposure: game.renderer.renderer.toneMappingExposure,
         ambient: game.renderer.scene.children.find(object=>object.isHemisphereLight)?.intensity ?? null,
         fill: game.renderer.scene.children.find(object=>object.isDirectionalLight && object !== game.renderer.sun)?.intensity ?? null,
-        pointLights: game.renderer.scene.children.filter(object=>object.isPointLight).length,
+        pointLights: (() => { let count=0; game.renderer.scene.traverse(object=>{if(object.isPointLight)count++;}); return count; })(),
       },
       roadRenderSamples: (() => {
         const root=game.world.layers?.get('roads')?.tiles?.group, samples=[];
@@ -838,7 +838,8 @@ try {
   if (scene.realDataReady && (!scene.streetAssetsReady || scene.streetLife.modelCount < 10
     || !scene.streetLife.vegetation || !scene.streetLife.streetFurniture
     || scene.streetLife.pedestrians < 16 || scene.streetLife.peopleModels < 2
-    || scene.streetLife.practicalLights < 6 || scene.streetLife.instances < 34)) {
+    || scene.streetLife.practicalLights < 6 || scene.streetLife.instances < 34
+    || scene.streetLife.trafficModels < 4)) {
     throw new Error('La vie 3D haute définition de Shinjuku est incomplète : ' + JSON.stringify({
       ready:scene.streetAssetsReady,streetLife:scene.streetLife,
     }));

@@ -67,29 +67,27 @@ export class TrafficSystem {
     this.diagnostics.start('traffic-models', 'Voitures de circulation 3D', 'Les voitures procédurales roulent immédiatement ; les modèles détaillés arrivent en arrière-plan.');
     const selectedModels = this.qualityName === 'ÉCONOMIE' ? MODEL_URLS.slice(0, 6)
       : this.qualityName === 'ÉQUILIBRÉ' ? MODEL_URLS.slice(0, 8) : MODEL_URLS;
-    const validModels = [];
-    // Download two models at a time instead of opening ten heavy GLB requests
-    // together. Fallback traffic stays active while the batches arrive.
-    for (let offset = 0; offset < selectedModels.length; offset += 2) {
-      if (this.disposed) { validModels.forEach(item => disposeAssetRoot(item.scene)); return; }
-      const batch = await Promise.all(selectedModels.slice(offset, offset + 2).map(async (source, localIndex) => {
-        const index = offset + localIndex;
-        for (const [kind, url] of [['local', source.local], ['remote', source.remote]]) {
-          const gltf = await loadGLTFWithStatus(this.loader, url, `traffic-model-${index + 1}-${kind}`, `Trafic ${source.kind} · modèle ${index + 1} (${kind})`, {
-            timeoutMs: kind === 'local' ? 5500 : 10500,
-            onLateSuccess: kind === 'remote' ? late => disposeAssetRoot(late.scene) : null,
-          });
-          if (gltf) return { scene: gltf.scene, length: source.length, kind: source.kind };
-          if (this.disposed) return null;
-        }
-        return null;
-      }));
-      validModels.push(...batch.filter(Boolean));
-      if (this.disposed) { validModels.forEach(item => disposeAssetRoot(item.scene)); return; }
-      this.templates = [...validModels];
-      this.cars.forEach((car, index) => this.applyTemplate(car, index));
-      await new Promise(resolve => requestAnimationFrame(() => resolve()));
+    // Local LOD1 cars are intentionally fetched as one bounded batch: the
+    // old 5.5 s timeout was shorter than real GLB transfer/parse on Chromium,
+    // leaving most of the city with primitive traffic after a false timeout.
+    const validModels = await Promise.all(selectedModels.map(async (source, index) => {
+      if (this.disposed) return null;
+      for (const [kind, url] of [['local', source.local], ['remote', source.remote]]) {
+        const gltf = await loadGLTFWithStatus(this.loader, url, `traffic-model-${index + 1}-${kind}`, `Trafic ${source.kind} · modèle ${index + 1} (${kind})`, {
+          timeoutMs: kind === 'local' ? 22000 : 16000,
+          onLateSuccess: late => disposeAssetRoot(late.scene),
+        });
+        if (gltf) return { scene: gltf.scene, length: source.length, kind: source.kind };
+        if (this.disposed) return null;
+      }
+      return null;
+    }));
+    if (this.disposed) {
+      validModels.filter(Boolean).forEach(item => disposeAssetRoot(item.scene));
+      return;
     }
+    this.templates = validModels.filter(Boolean);
+    this.cars.forEach((car, index) => this.applyTemplate(car, index));
     if (this.disposed) {
       validModels.forEach((item) => disposeAssetRoot(item.scene));
       return;

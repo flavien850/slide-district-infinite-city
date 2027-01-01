@@ -103,7 +103,7 @@ export class ShinjukuStreetAssets {
 
   async loadOne(asset) {
     const gltf = await loadGLTFWithStatus(this.loader, MODEL_BASE + asset.file, 'shinjuku-asset-' + asset.key, asset.label, {
-      timeoutMs: 15000, onLateSuccess: (late) => disposeWholeScene(late.scene),
+      timeoutMs: 35000, onLateSuccess: (late) => disposeWholeScene(late.scene),
     });
     if (!gltf?.scene) return null;
     const merged = mergeStaticScene(gltf.scene);
@@ -113,14 +113,17 @@ export class ShinjukuStreetAssets {
 
   async load() {
     loadDiagnostics.start('shinjuku-real-street-assets', 'Architecture japonaise et mobilier 3D', 'Chargement local des modèles CC0 détaillés, puis instanciation des objets répétés.');
-    const loaded = [];
-    for (let offset = 0; offset < ASSETS.length; offset += 2) {
-      const batch = await Promise.all(ASSETS.slice(offset, offset + 2).map(async (asset) => [asset.key, await this.loadOne(asset)]));
-      loaded.push(...batch);
-      if (this.disposed) { loaded.forEach(([, model]) => { if (model) this.disposeWholeModel(model); }); return; }
-      for (const [key, model] of batch) if (model) this.models.set(key, model);
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+    // These are small, local CC0 GLBs. Fetch them concurrently so the city does
+    // not wait through seven serial timeout windows before anything is placed.
+    const loaded = await Promise.all(ASSETS.map(async (asset) => [
+      asset.key,
+      this.disposed ? null : await this.loadOne(asset),
+    ]));
+    if (this.disposed) {
+      loaded.forEach(([, model]) => { if (model) this.disposeWholeModel(model); });
+      return;
     }
+    for (const [key, model] of loaded) if (model) this.models.set(key, model);
 
     const tree = this.models.get('tree');
     if (tree) {

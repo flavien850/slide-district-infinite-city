@@ -351,6 +351,21 @@ replace_once(
 
 replace_once(
     "src/start.ts",
+    """  first = await menu
+  preload.abort()
+  document.body.append(loading)""",
+    """  first = await menu
+  preload.abort()
+  if (first && !('key' in first) && 'action' in first && first.action === 'free-roam') {
+    document.body.classList.add('free-roam')
+    document.querySelector('h1')!.textContent = 'Kawamori City'
+    document.querySelector<HTMLElement>('#subtitle')!.textContent = 'FREE ROAM · CITY & MOUNT FUJI'
+    document.querySelector<HTMLElement>('#status')!.textContent = 'FREE ROAM · LOADING CITY'
+  }
+  document.body.append(loading)"""
+)
+replace_once(
+    "src/start.ts",
     "const [{ showMap }, { sound }] = await Promise.all([import('./mapMenu.ts'), import('./sound.ts')])",
     "const [{ showMap, loadGarageShowcase }, { sound }] = await Promise.all([import('./mapMenu.ts'), import('./sound.ts')])"
 )

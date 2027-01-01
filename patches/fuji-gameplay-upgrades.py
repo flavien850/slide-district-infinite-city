@@ -73,6 +73,28 @@ replace_once(
     "assert.equal(circuits.filter(track => track.fullLap).length, circuits.length)",
     "assert.equal(circuits.filter(track => track.fullLap).length, 1)"
 )
+# The Free Roam regression used to require every event to be a full loop.
+# Keep its distinct starts check, but assert one GP and seven timed sectors.
+replace_once(
+    "test/fuji-free-roam.test.ts",
+    "all eight Fuji events are complete laps with distinct start sectors",
+    "Fuji has one full GP and seven timed sectors with distinct starts"
+)
+replace_once(
+    "test/fuji-free-roam.test.ts",
+    "import { length, meters, nearby } from '../src/map.ts'",
+    "import { nearby } from '../src/map.ts'"
+)
+replace_once(
+    "test/fuji-free-roam.test.ts",
+    "assert.ok(circuits.every(track => track.fullLap))",
+    "assert.equal(circuits.filter(track => track.fullLap).length, 1)"
+)
+replace_once(
+    "test/fuji-free-roam.test.ts",
+    "assert.ok(circuits.every(track => Math.abs(track.distance - length * meters) < 0.001))",
+    "assert.ok(circuits.every(track => Number.isFinite(track.distance) && track.distance > 0))"
+)
 
 # Make the event cards accurately describe the distance and format again.
 menu_path = ROOT / "index.html"

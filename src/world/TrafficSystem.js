@@ -70,7 +70,7 @@ export class TrafficSystem {
     // Local LOD1 cars are intentionally fetched as one bounded batch: the
     // old 5.5 s timeout was shorter than real GLB transfer/parse on Chromium,
     // leaving most of the city with primitive traffic after a false timeout.
-    const validModels = await Promise.all(selectedModels.map(async (source, index) => {
+    const loadedModels = await Promise.all(selectedModels.map(async (source, index) => {
       if (this.disposed) return null;
       for (const [kind, url] of [['local', source.local], ['remote', source.remote]]) {
         const gltf = await loadGLTFWithStatus(this.loader, url, `traffic-model-${index + 1}-${kind}`, `Trafic ${source.kind} · modèle ${index + 1} (${kind})`, {
@@ -82,13 +82,13 @@ export class TrafficSystem {
       }
       return null;
     }));
+    const validModels = loadedModels.filter(Boolean);
     if (this.disposed) {
-      validModels.filter(Boolean).forEach(item => disposeAssetRoot(item.scene));
+      validModels.forEach((item) => disposeAssetRoot(item.scene));
       return;
     }
-    const loadedModels = validModels.filter(Boolean);
-    this.ownedTemplates.push(...loadedModels.map(item => item.scene));
-    this.templates = loadedModels;
+    this.ownedTemplates.push(...validModels.map(item => item.scene));
+    this.templates = [...validModels];
     this.cars.forEach((car, index) => this.applyTemplate(car, index));
     if (validModels.length) this.diagnostics.done('traffic-models', 'Voitures de circulation 3D', `${validModels.length}/${selectedModels.length} modèles 3D chargés (voitures, bus, taxi, fourgon et moto selon la qualité).`);
     else this.diagnostics.fallback('traffic-models', 'Voitures de circulation 3D', 'Les modèles externes ne répondent pas ; les véhicules légers restent actifs.');

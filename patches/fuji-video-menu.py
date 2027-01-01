@@ -127,12 +127,14 @@ replace_once(
 replace_once(
     "src/driving.ts",
     """export function drive(car: Car, input: Input, freeRoam = false) {
+  const previousX = car.x, previousZ = car.z
   const road = freeRoam ? nearby(car.x, car.z) : undefined
   const station = freeRoam && road ? road.s : car.s
   const { dir, p, right } = frame(station)
   if (freeRoam && road) car.s = wrap(road.s)""",
     """export function drive(car: Car, input: Input, freeRoam = false) {
   if (!Number.isFinite(car.s)) car.s = 0
+  const previousX = car.x, previousZ = car.z
   const road = freeRoam ? nearby(car.x, car.z) : undefined
   const station = freeRoam && road && Number.isFinite(road.s) ? wrap(road.s) : car.s
   const { dir, p, right } = frame(station)

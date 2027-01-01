@@ -447,6 +447,32 @@ replace_once(
 )
 
 
+# Make sure entering or resetting Free Roam owns a live renderer loop. In the
+# initial menu handoff, the first animation frame can otherwise be the only
+# frame observed before Chromium releases focus to the game canvas.
+replace_once(
+    "src/main.ts",
+    """  canvas.focus({ preventScroll: true })
+  simulate(0)
+}""",
+    """  canvas.focus({ preventScroll: true })
+  simulate(0)
+  restartFrames()
+}"""
+)
+replace_once(
+    "src/main.ts",
+    """function renderFrame(now: number) {""",
+    """function renderFrame(now: number) {
+  document.body.dataset.fujiDebugFrames = String((Number(document.body.dataset.fujiDebugFrames) || 0) + 1)"""
+)
+replace_once(
+    "src/main.ts",
+    """function simulate(dt: number) {""",
+    """function simulate(dt: number) {
+  document.body.dataset.fujiDebugSimulations = String((Number(document.body.dataset.fujiDebugSimulations) || 0) + 1)"""
+)
+
 # Each event starts at its own selected sector, while all keep a complete lap.
 replace_once(
     "src/mapMenu.ts",
@@ -570,6 +596,15 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
   report.freeRoamLoadMs = Date.now() - freeRoamStarted
   check('Free Roam reaches Kawamori City', await page.locator('h1').textContent().then(value => value === 'Kawamori City'))
   check('first playable view is visible after loading', await page.locator('canvas').isVisible())
+
+  const framesBefore = await page.evaluate(() => Number(document.body.dataset.fujiDebugFrames || 0))
+  const simulationsBefore = await page.evaluate(() => Number(document.body.dataset.fujiDebugSimulations || 0))
+  await delay(350)
+  const framesAfter = await page.evaluate(() => Number(document.body.dataset.fujiDebugFrames || 0))
+  const simulationsAfter = await page.evaluate(() => Number(document.body.dataset.fujiDebugSimulations || 0))
+  report.freeRoamFrameProbe = { framesBefore, framesAfter, simulationsBefore, simulationsAfter }
+  check('Free Roam renderer continues to render', framesAfter > framesBefore)
+  check('Free Roam simulation continues to tick', simulationsAfter > simulationsBefore)
 
   await page.locator('canvas').focus()
   report.freeRoamKeyboardFocus = await page.evaluate(() => ({

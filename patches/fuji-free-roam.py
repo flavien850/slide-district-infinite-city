@@ -541,10 +541,19 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
   check('Free Roam reaches Kawamori City', await page.locator('h1').textContent().then(value => value === 'Kawamori City'))
   check('first playable view is visible after loading', await page.locator('canvas').isVisible())
 
+  await page.locator('canvas').focus()
+  report.freeRoamKeyboardFocus = await page.evaluate(() => ({
+    tag: document.activeElement?.tagName,
+    className: (document.activeElement as HTMLElement | null)?.className
+  }))
+  await page.evaluate(() => window.addEventListener('keydown', event => {
+    document.body.dataset.fujiQaLastKey = event.code
+  }, { once: true }))
   const before = Number((await page.locator('#lap-distance').textContent()).match(/\\d+/)?.[0] ?? 0)
   await page.keyboard.down('w')
   await delay(180)
   report.freeRoamDuringDrive = await page.evaluate(() => ({
+    lastKey: document.body.dataset.fujiQaLastKey,
     mode: document.body.dataset.fujiDebugMode,
     throttle: document.body.dataset.fujiDebugThrottle,
     forward: document.body.dataset.fujiDebugForward,

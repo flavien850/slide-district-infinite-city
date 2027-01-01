@@ -511,6 +511,18 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
 
   const freeRoamStarted = Date.now()
   await page.locator('#free-roam').click()
+  await delay(2500)
+  report.afterFreeRoamClick = await page.evaluate(() => ({
+    bodyClass: document.body.className,
+    title: document.querySelector('h1')?.textContent,
+    subtitle: document.querySelector('#subtitle')?.textContent,
+    status: document.querySelector('#status')?.textContent,
+    mapHidden: document.querySelector('#map')?.hasAttribute('hidden'),
+    loadingPresent: !!document.querySelector('#loading'),
+    menuPresent: !!document.querySelector('#menu-shell'),
+    canvasCount: document.querySelectorAll('canvas').length
+  }))
+  try { await page.screenshot({ path: 'browser-after-free-roam-click.png', fullPage: false }) } catch {}
   await page.waitForFunction(() =>
     document.body.classList.contains('free-roam') &&
     document.querySelector('h1')?.textContent === 'Kawamori City' &&

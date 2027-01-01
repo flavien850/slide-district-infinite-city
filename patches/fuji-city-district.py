@@ -202,11 +202,6 @@ replace_once(
 )
 replace_once(
     "src/main.ts",
-    "    'cameraSurge'\n  ] as const) {",
-    "    'cameraSurge',\n    'airHeight'\n  ] as const) {"
-)
-replace_once(
-    "src/main.ts",
     """    const drift = driftLabel()
     readout(status, drift || ('FREE ROAM · ' + surface(s)))""",
     """    const drift = driftLabel()

@@ -4,7 +4,6 @@ import { ground } from "./map.ts"
 import { elevation } from "./buildings.ts"
 import {
   cityBuildings,
-  cityDistrictAt,
   cityFences,
   cityRamp,
   isConstructionZone

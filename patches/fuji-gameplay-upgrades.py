@@ -27,6 +27,7 @@ circuits_path = ROOT / "src/circuits.ts"
 circuits = circuits_path.read_text(encoding="utf-8")
 blocks = re.split(r"(?=  \{\n    id: ')", circuits)
 seen = set()
+track_ids = []
 updated = []
 for block in blocks:
     match = re.search(r"id: '([^']+)'", block)
@@ -34,6 +35,7 @@ for block in blocks:
         updated.append(block)
         continue
     track_id = match.group(1)
+    track_ids.append(track_id)
     if track_id == "north-shore":
         block, count = re.subn(r"distance: [^,\n]+,", "distance: length * meters,", block, count=1)
         if count != 1:
@@ -55,7 +57,7 @@ for block in blocks:
         seen.add(track_id)
     updated.append(block)
 if seen != set(segment_data):
-    raise SystemExit("Missing circuit definitions: " + ", ".join(sorted(set(segment_data) - seen)))
+    raise SystemExit("Missing circuit definitions: " + ", ".join(sorted(set(segment_data) - seen)) + "; generated IDs: " + ", ".join(track_ids))
 circuits = "".join(updated)
 if circuits.count("fullLap: true") != 1 or circuits.count("fullLap: false") != 7:
     raise SystemExit("Expected one full GP and seven timed sectors")

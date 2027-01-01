@@ -75,6 +75,12 @@ jobs:
           echo "===== BODY_KIT_BEGIN ====="
           nl -ba fuji-drift/src/bodyKit.ts | sed -n '45,180p'
           echo "===== BODY_KIT_END ====="
+          echo "===== VEHICLE_SETUP_BEGIN ====="
+          nl -ba fuji-drift/src/vehicleSetup.ts | sed -n '1,180p'
+          echo "===== VEHICLE_SETUP_END ====="
+          echo "===== ENHANCEMENT_TEST_BEGIN ====="
+          nl -ba fuji-drift/test/fuji-enhancements.test.ts | sed -n '1,100p'
+          echo "===== ENHANCEMENT_TEST_END ====="
 
       - name: Install dependencies, test and build
         working-directory: fuji-drift

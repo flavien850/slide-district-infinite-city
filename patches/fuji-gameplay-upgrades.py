@@ -192,7 +192,7 @@ replace_once("src/mapMenu.ts",
 # replace_once edits the file on disk; reload it before applying the helper.
 map_source = map_menu.read_text(encoding="utf-8")
 helper = r"""
-function installGaragePreview(source: T.Object3D, root: HTMLElement, signal: AbortSignal) {
+export function installGaragePreview(source: T.Object3D, root: HTMLElement, signal: AbortSignal) {
   const canvas = document.createElement('canvas')
   canvas.className = 'garage-3d-preview'
   canvas.setAttribute('aria-label', 'Aperçu 3D du véhicule')
@@ -296,22 +296,11 @@ function installGaragePreview(source: T.Object3D, root: HTMLElement, signal: Abo
 anchor = "export function showMap(station: number, audio: ReturnType<typeof sound>) {"
 if map_source.count(anchor) != 1:
     raise SystemExit("src/mapMenu.ts: showMap signature anchor missing")
-map_source = map_source.replace(anchor, helper + "\nexport function showMap(station: number, audio: ReturnType<typeof sound>, showcaseCar?: T.Object3D) {", 1)
+map_source = map_source.replace(anchor, helper + "\nexport function showMap(station: number, audio: ReturnType<typeof sound>) {", 1)
 promise_anchor = """  return new Promise<MapChoice>(resolve => {
     const events = new AbortController()
     const options = { signal: events.signal }"""
-promise_insert = """  return new Promise<MapChoice>(resolve => {
-    const events = new AbortController()
-    const options = { signal: events.signal }
-    const ensureGaragePreview = () => {
-      const showroom = document.querySelector<HTMLElement>('.menu-showcase')
-      if (showcaseCar && showroom && !showroom.querySelector('.garage-3d-preview'))
-        installGaragePreview(showcaseCar, showroom, events.signal)
-    }
-    ensureGaragePreview()
-    document.querySelector<HTMLButtonElement>('[data-menu-tab="garage"]')?.addEventListener('click', () => {
-      requestAnimationFrame(() => requestAnimationFrame(ensureGaragePreview))
-    }, options)"""
+promise_insert = promise_anchor
 if map_source.count(promise_anchor) != 1:
     raise SystemExit("src/mapMenu.ts: promise setup anchor missing")
 map_source = map_source.replace(promise_anchor, promise_insert, 1)
@@ -326,9 +315,28 @@ map_source = map_source.replace(
 map_source = map_source.replace("T.", "")
 map_menu.write_text(map_source, encoding="utf-8")
 
-replace_once("src/main.ts",
-             "const choice = await showMap(s, audio)",
-             "const choice = await showMap(s, audio, vehicle.car)")
+replace_once(
+    "src/main.ts",
+    "import { showMap, type MapChoice } from './mapMenu.ts'",
+    "import { installGaragePreview, showMap, type MapChoice } from './mapMenu.ts'"
+)
+replace_once(
+    "src/main.ts",
+    """  audio = soundEngine
+  resize()""",
+    """  audio = soundEngine
+  const garagePreviewEvents = new AbortController()
+  const showGaragePreview = () => {
+    const showroom = document.querySelector<HTMLElement>('.menu-showcase')
+    if (showroom && !showroom.querySelector('.garage-3d-preview'))
+      installGaragePreview(vehicle.car, showroom, garagePreviewEvents.signal)
+  }
+  document.querySelector<HTMLButtonElement>('[data-menu-tab="garage"]')?.addEventListener('click', () => {
+    requestAnimationFrame(() => requestAnimationFrame(showGaragePreview))
+  }, { signal: garagePreviewEvents.signal })
+  window.addEventListener('pagehide', () => garagePreviewEvents.abort(), { once: true })
+  resize()"""
+)
 
 with (ROOT / "src/style.css").open("a", encoding="utf-8") as file:
     file.write("""

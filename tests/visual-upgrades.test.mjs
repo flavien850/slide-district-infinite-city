@@ -28,7 +28,7 @@ test('le trafic gère bus, taxi, fourgon et moto avec des échelles adaptées', 
   const source = await read('src/world/TrafficSystem.js');
   for (const token of ['traffic-family-sedan.glb','traffic-electric-gt.glb','traffic-supercar.glb','traffic-suv.glb','yellow-taxi-cab.glb','electric-delivery-van.glb','city-transit-bus.glb','blue-sport-bike.glb']) assert.ok(source.includes(token),token);
   for (const token of ["kind:'taxi'","kind:'van'","kind:'bus'","kind:'motorcycle'",'length:7.7','length:2.25']) assert.ok(source.includes(token),token);
-  assert.ok(source.includes('offset += 2'), 'chargement par lots');
+  assert.ok(source.includes('Promise.all(selectedModels.map'), 'chargement parallèle des modèles détaillés');
 });
 
 test('le changement de qualité met à jour le bloom sans conserver une ancienne intensité', async () => {

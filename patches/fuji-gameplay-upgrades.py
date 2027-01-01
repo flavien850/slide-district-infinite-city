@@ -61,6 +61,19 @@ if circuits.count("fullLap: true") != 1 or circuits.count("fullLap: false") != 7
     raise SystemExit("Expected one full GP and seven timed sectors")
 circuits_path.write_text(circuits, encoding="utf-8")
 
+# The earlier Free Roam patch rewrote the legacy expectation to eight full
+# laps. Restore the intended one-GP/seven-sprint test to match this format.
+replace_once(
+    "test/fuji-enhancements.test.ts",
+    "Fuji event list exposes eight complete mountain laps",
+    "Fuji event list exposes one full GP and seven timed sectors"
+)
+replace_once(
+    "test/fuji-enhancements.test.ts",
+    "assert.equal(circuits.filter(track => track.fullLap).length, circuits.length)",
+    "assert.equal(circuits.filter(track => track.fullLap).length, 1)"
+)
+
 # Make the event cards accurately describe the distance and format again.
 menu_path = ROOT / "index.html"
 menu = menu_path.read_text(encoding="utf-8")

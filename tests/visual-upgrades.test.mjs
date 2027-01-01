@@ -715,7 +715,7 @@ test('la lumière du jour préserve le contraste des chaussées et des carrosser
   const renderer = await read('src/core/Renderer.js');
   assert.ok(renderer.includes('this.sun.intensity = 0.03 + day * 0.42 + dusk * 0.14;'));
   assert.ok(renderer.includes('this.hemi.intensity = 0.18 + day * 0.25;'));
-  assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.40 + day * 0.04 + dusk * 0.02 - wet * 0.02;'));
+  assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.53 + day * 0.045 + dusk * 0.025 - wet * 0.02;'));
   assert.ok(renderer.includes('this.scene.fog.density = 0.000006 + night * 0.000028 + wet * 0.000014;'));
   assert.ok(renderer.includes('skyUniforms.turbidity.value = 0.34 + wet * 0.95 + dusk * 0.42;'));
   assert.ok(renderer.includes('skyUniforms.mieDirectionalG.value = 0.62;'));
@@ -766,7 +766,7 @@ test('le ciel et l’éclairage de jour gardent du contraste sans halo blanc exc
   const renderer = await read('src/core/Renderer.js');
   assert.ok(renderer.includes('skyUniforms.rayleigh.value = 0.24 + day * 0.06;'));
   assert.ok(renderer.includes('skyUniforms.mieCoefficient.value = 0.00004 + wet * 0.00048 + dusk * 0.00022;'));
-  assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.40 + day * 0.04 + dusk * 0.02 - wet * 0.02;'));
+  assert.ok(renderer.includes('this.renderer.toneMappingExposure = 0.53 + day * 0.045 + dusk * 0.025 - wet * 0.02;'));
   assert.ok(renderer.includes('this.scene.fog.density = 0.000006 + night * 0.000028 + wet * 0.000014;'));
   assert.ok(renderer.includes('skyUniforms.turbidity.value = 0.34 + wet * 0.95 + dusk * 0.42;'));
   assert.ok(renderer.includes('skyUniforms.mieDirectionalG.value = 0.62;'));

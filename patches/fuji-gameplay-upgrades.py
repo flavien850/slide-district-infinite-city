@@ -189,6 +189,8 @@ map_source = map_menu.read_text(encoding="utf-8")
 replace_once("src/mapMenu.ts",
              "import { Vector2 } from 'three'",
              "import * as T from 'three'\nimport { Vector2 } from 'three'")
+# replace_once edits the file on disk; reload it before applying the helper.
+map_source = map_menu.read_text(encoding="utf-8")
 helper = r"""
 function installGaragePreview(source: T.Object3D, root: HTMLElement, signal: AbortSignal) {
   const canvas = document.createElement('canvas')

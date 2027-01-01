@@ -28,7 +28,7 @@ replace_once(
 )
 replace_once(
     "src/bodyKit.ts",
-    "  group.traverse(object => {",
+    "  group.traverse(object => {\n    if (object instanceof T.Mesh) {\n      object.layers.enable(1)",
     """  if (setup.aero === 'rally') {
     const lampMetal = new T.MeshPhysicalMaterial({
       color: 0xc9d2d7, metalness: 0.72, roughness: 0.26,

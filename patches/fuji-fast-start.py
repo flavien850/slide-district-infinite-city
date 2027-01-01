@@ -18,8 +18,9 @@ replace_once(
     """  const queue = urls.values()
   async function next() {""",
     """  const queue = urls.values()
-  const network = (navigator as Navigator & { connection?: { effectiveType?: string; saveData?: boolean } }).connection
-  const cores = navigator.hardwareConcurrency || 4
+  const network = typeof navigator === 'undefined' ? undefined :
+    (navigator as Navigator & { connection?: { effectiveType?: string; saveData?: boolean } }).connection
+  const cores = typeof navigator === 'undefined' ? 4 : navigator.hardwareConcurrency || 4
   const workers = network?.saveData || /(^|-)2g$/.test(network?.effectiveType ?? '')
     ? 3 : Math.min(6, Math.max(4, cores))
   async function next() {"""

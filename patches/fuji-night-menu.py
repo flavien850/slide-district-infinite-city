@@ -61,7 +61,9 @@ replace_once(
     }
   }
 
-  group.traverse(object => {"""
+  group.traverse(object => {
+    if (object instanceof T.Mesh) {
+      object.layers.enable(1)"""
 )
 
 replace_once("index.html", "OPEN ROAD SERIES", "NEON TOUGE SERIES")

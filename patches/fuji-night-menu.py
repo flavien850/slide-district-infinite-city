@@ -28,6 +28,15 @@ replace_once(
 )
 replace_once(
     "src/bodyKit.ts",
+    """if (setup.aero === 'drift') {
+    // A restrained neon blade under each sill: visible at low camera angles,
+    // never a large light source that washes out the original environment.""",
+    """if (setup.aero === 'drift' || setup.aero === 'night') {
+    // A restrained neon blade under each sill: visible at low camera angles,
+    // never a large light source that washes out the original environment."""
+)
+replace_once(
+    "src/bodyKit.ts",
     "  group.traverse(object => {\n    if (object instanceof T.Mesh) {\n      object.layers.enable(1)",
     """  if (setup.aero === 'rally') {
     const lampMetal = new T.MeshPhysicalMaterial({

@@ -1,7 +1,7 @@
 import * as T from "three"
 import { Grid, Props, V, color } from "./geometry.ts"
 import { ground } from "./map.ts"
-import { elevation, roof } from "./buildings.ts"
+import { elevation } from "./buildings.ts"
 import {
   cityBuildings,
   cityDistrictAt,

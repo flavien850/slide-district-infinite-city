@@ -380,16 +380,8 @@ replace_once(
 )
 replace_once(
     "src/main.ts",
-    """  else if (choice.action === 'preview') preview(choice.station)
-  else {
-    s = choice.station
-    startDriving()
-  }""",
-    """  else if (choice.action === 'preview') preview(choice.station)
-  else {
-    s = choice.station
-    startDriving(false, choice.action === 'free-roam')
-  }"""
+    "s = choice.station\\n    startDriving()",
+    "s = choice.station\\n    startDriving(false, choice.action === 'free-roam')"
 )
 replace_once(
     "src/main.ts",

@@ -654,12 +654,6 @@ try {
     const style=button?getComputedStyle(button):null;
     const rect=button?.getBoundingClientRect();
     window.__slideDistrictRestartClickCaptured=false;
-    window.__slideDistrictRestartDocumentClick=false;
-    document.addEventListener('click',(event)=>{
-      if(event.target===button||event.target?.closest?.('#pause #restart-session')===button){
-        window.__slideDistrictRestartDocumentClick=true;
-      }
-    },{capture:true,once:true});
     return {
       exists:Boolean(button),disabled:Boolean(button?.disabled),
       ariaDisabled:button?.getAttribute('aria-disabled')??null,
@@ -677,7 +671,7 @@ try {
     return true;
   });
   if(!clickDispatch)throw new Error('Le bouton RECOMMENCER est absent ou désactivé : '+JSON.stringify(restartButtonState));
-  await page.waitForFunction(()=>window.__slideDistrictRestartDocumentClick===true,null,{timeout:3000});
+  await page.waitForFunction(()=>window.__slideDistrictRestartClickCaptured===true,null,{timeout:3000});
   report.pauseRestartClickCaptured=true;
   await page.waitForFunction(()=>window.__slideDistrictRestartTrace!==null,null,{timeout:3000});
   const restartInvocation=await page.evaluate(()=>window.__slideDistrictRestartTrace);

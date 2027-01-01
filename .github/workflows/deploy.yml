@@ -40,16 +40,14 @@ jobs:
           gzip -t /tmp/fuji-enhancements.patch.gz
           gzip -dc /tmp/fuji-enhancements.patch.gz | (cd fuji-drift && patch --batch -p1)
 
-      - name: Inspect generated game source for the next update
-        run: |
-          set -euo pipefail
-          for file in index.html src/mapMenu.ts src/circuits.ts src/vehicleSetup.ts src/bodyKit.ts src/style.css src/chase.ts src/skyline.ts; do
-            if [ -f "fuji-drift/$file" ]; then
-              echo "===== SOURCE_BEGIN:$file ====="
-              cat "fuji-drift/$file"
-              echo "===== SOURCE_END:$file ====="
-            fi
-          done
+      - name: Add mountain events and R34 setups
+        run: python3 patches/fuji-night-update.py fuji-drift
+
+      - name: Apply Night Touge menu and 3D aero packages
+        run: python3 patches/fuji-night-menu.py fuji-drift
+
+      - name: Add regression and browser QA scripts
+        run: python3 patches/fuji-night-qa.py fuji-drift
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -78,6 +76,26 @@ jobs:
           npm ci --no-audit --no-fund
           npm test
           npm run build
+
+      - name: Install Chromium for browser QA
+        working-directory: fuji-drift
+        run: npx playwright install --with-deps chromium
+
+      - name: Exercise the garage, events and tuning in Chromium
+        working-directory: fuji-drift
+        continue-on-error: true
+        run: node scripts/browser-smoke.mjs
+
+      - name: Upload browser QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slide-district-browser-qa
+          path: |
+            fuji-drift/browser-report.json
+            fuji-drift/browser-menu.png
+            fuji-drift/browser-menu-failed.png
+          if-no-files-found: ignore
 
       - name: Assemble Fuji Drift website only
         run: |

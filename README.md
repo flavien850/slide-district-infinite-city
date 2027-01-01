@@ -11,8 +11,8 @@ Le site affiche directement Fuji Drift : il n'y a plus de menu de choix entre pl
 ## Améliorations de cette édition
 
 - Menu de course réorganisé en sections **Race / Garage / Tuning / Settings**, inspiré de l'organisation des menus de jeux de drift, sans reprendre les villes ni les graphismes de Night for Drift.
-- Quatre épreuves : North Shore GP (boucle complète), Cedar Switchback, Lakefront Run et Village Drift. Les trois sprints utilisent des secteurs du réseau routier existant ; ils ne prétendent pas être de nouvelles routes 3D.
-- Garage avec quatre préparations R34 : Street Spec, Drift Spec, Time Attack et Touge Club. Elles utilisent le modèle R34 détaillé du projet source, avec peintures, pièces aérodynamiques procédurales et comportements mécaniques distincts ; ce ne sont pas quatre modèles 3D indépendants.
+- Huit épreuves : North Shore GP, Cedar Switchback, Lakefront Run, Village Drift, Shrine Descent, Fuji Crest Run, Cherry Lane Sprint et Upper Cedar Pass. Les sprints utilisent des secteurs du réseau routier existant ; ce sont de nouveaux défis chronométrés, pas de nouvelles routes 3D.
+- Garage avec sept préparations R34 : Street Spec, Drift Spec, Time Attack, Touge Club, Rally Spec, Midnight Runner et Widebody GT. Les nouveaux packs rallye et widebody ajoutent des éléments 3D procéduraux (éclairage, protections, ailes et pièces latérales) avec leurs propres peintures et réglages. Elles partagent toujours le modèle de base R34 ; ce ne sont pas sept carrosseries indépendantes.
 - Réglages persistants de puissance, adhérence, direction et freinage, appliqués aussi à la voiture en cours de session.
 - Nettoyage des ressources GPU lorsque le kit carrosserie est changé, pour éviter d'accumuler des géométries et matériaux dans le garage.
 - Les records des sprints sont conservés localement dans le navigateur. Le classement vérifié d'origine reste réservé à la boucle complète.
@@ -29,7 +29,7 @@ Les modifications de cette édition sont réunies dans les fragments `patches/fu
 cat patches/fuji-enhancements.part*.b64 | base64 -d | gzip -dc > fuji-enhancements.patch
 ```
 
-Le patch contient les changements du menu, des quatre configurations R34, des épreuves, des réglages et des tests. Pour retrouver le code source amont localement :
+Le patch initial est complété par trois scripts : `patches/fuji-night-update.py` ajoute les nouveaux événements et profils de conduite, `patches/fuji-night-menu.py` applique le nouveau style et les kits 3D, et `patches/fuji-night-qa.py` ajoute les tests de contenu et le contrôle Chromium. Pour retrouver le code source amont localement :
 
 ```bash
 git clone https://github.com/diffusionstudio/fuji-drift.git fuji-drift
@@ -45,7 +45,7 @@ Le workflow de publication est `.github/workflows/deploy.yml`. Il publie uniquem
 
 ## Limites à connaître
 
-Les quatre préparations utilisent le même modèle 3D détaillé de R34 fourni par le projet Fuji Drift, mais changent la peinture, le kit aérodynamique et le comportement de conduite. Les trois nouvelles épreuves sont des départs/arrivées sur des portions du réseau routier existant ; elles ne sont pas trois nouvelles routes modélisées indépendamment. Les graphismes de la ville de Night for Drift ne sont pas repris.
+Les sept préparations utilisent le même modèle 3D détaillé de R34 fourni par le projet Fuji Drift, avec des kits, peintures et comportements différents. Pour proposer de vraies carrosseries indépendantes (S15, RX-7, Supra, etc.), il faudra intégrer de nouveaux modèles 3D sous licence compatible ; je ne les présente pas comme déjà disponibles. Les nouveaux sprints sont des parcours chronométrés sur le réseau routier Fuji existant, pas de nouvelles routes 3D. Le style des menus s'inspire des codes des jeux de drift, mais les graphismes et villes de Night for Drift ne sont pas repris.
 
 ## Licence
 

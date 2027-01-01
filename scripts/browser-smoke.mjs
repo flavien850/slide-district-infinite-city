@@ -765,7 +765,6 @@ try {
         fill: game.renderer.scene.children.find(object=>object.isDirectionalLight && object !== game.renderer.sun)?.intensity ?? null,
         pointLights: game.renderer.scene.children.filter(object=>object.isPointLight).length,
       },
-      streetAssetsReady,
       roadRenderSamples: (() => {
         const root=game.world.layers?.get('roads')?.tiles?.group, samples=[];
         root?.traverse(object=>{
@@ -807,6 +806,7 @@ try {
       car: {id:game.car?.id,imported:game.car?.imported,triangles:game.car?.triangleCount??0},
     };
   });
+  scene.streetAssetsReady = streetAssetsReady;
   report.world = safeJSON(scene);
   if (!scene.started || scene.mode !== 'freestyle' || scene.track !== 'shinjuku-real'
       || scene.timeMode !== 'night' || !scene.worldReady

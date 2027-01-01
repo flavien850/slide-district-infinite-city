@@ -382,8 +382,10 @@ replace_once(
 )
 replace_once(
     "src/main.ts",
-    "s = choice.station\\n    startDriving()",
-    "s = choice.station\\n    startDriving(false, choice.action === 'free-roam')"
+    """s = choice.station
+    startDriving()""",
+    """s = choice.station
+    startDriving(false, choice.action === 'free-roam')"""
 )
 replace_once(
     "src/main.ts",

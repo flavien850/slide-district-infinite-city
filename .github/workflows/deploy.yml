@@ -57,7 +57,7 @@ jobs:
           needle = "  build: { outDir: 'dist/client' },"
           if needle not in source:
               raise SystemExit('Could not find the original Fuji Drift Vite build configuration')
-          source = source.replace(needle, "  base: './',\\n" + needle, 1)
+          source = source.replace(needle, "  base: './',\n" + needle, 1)
           config.write_text(source)
           PY
 

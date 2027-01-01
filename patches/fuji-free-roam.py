@@ -447,6 +447,51 @@ replace_once(
 )
 
 
+# Free Roam uses a browser-owned RAF loop instead of Three.js's managed
+# animation loop. This keeps input polling and scene rendering continuous on
+# software WebGL backends after the large open-world scene finishes loading.
+replace_once(
+    "src/main.ts",
+    """function restartFrames() {
+  if (mode === 'map') return
+  last = performance.now()
+  renderer.setAnimationLoop(renderFrame)
+}""",
+    """let freeRoamFrameId = 0
+function stopFreeRoamFrames() {
+  if (freeRoamFrameId) cancelAnimationFrame(freeRoamFrameId)
+  freeRoamFrameId = 0
+}
+function restartFrames() {
+  if (mode === 'map') return
+  last = performance.now()
+  if (freeRoam) {
+    renderer.setAnimationLoop(null)
+    stopFreeRoamFrames()
+    const tick = (now: number) => {
+      freeRoamFrameId = 0
+      if (mode !== 'drive' || !freeRoam) return
+      renderFrame(now)
+      freeRoamFrameId = requestAnimationFrame(tick)
+    }
+    freeRoamFrameId = requestAnimationFrame(tick)
+    return
+  }
+  stopFreeRoamFrames()
+  renderer.setAnimationLoop(renderFrame)
+}"""
+)
+replace_once(
+    "src/main.ts",
+    """async function overview() {
+  change('map')
+  renderer.setAnimationLoop(null)""",
+    """async function overview() {
+  stopFreeRoamFrames()
+  change('map')
+  renderer.setAnimationLoop(null)"""
+)
+
 # Make sure entering or resetting Free Roam owns a live renderer loop. In the
 # initial menu handoff, the first animation frame can otherwise be the only
 # frame observed before Chromium releases focus to the game canvas.

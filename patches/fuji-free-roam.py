@@ -283,6 +283,21 @@ replace_once(
     marker.addEventListener('click', e => choose(station, e.pointerType), options)"""
 )
 
+# Keep keyboard controls on additive listeners. A UI component may assign
+# window.onkeydown while switching out of the map; addEventListener cannot be
+# overwritten by such assignments and keeps the canvas-driving keys active.
+replace_once(
+    "src/main.ts",
+    """window.onkeyup = (e) => keys.delete(e.code)
+window.onkeydown = e => {
+  if (mode !== 'map') handleKey(e)
+}""",
+    """window.addEventListener('keyup', e => keys.delete(e.code))
+window.addEventListener('keydown', e => {
+  if (mode !== 'map') handleKey(e)
+}, { capture: true })"""
+)
+
 # Split race and open-world simulation. Free Roam has no finish line, timer,
 # score, wrong-way recovery or auto-reset. The same keyboard/gamepad stays active.
 replace_once(

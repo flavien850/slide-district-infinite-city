@@ -24,6 +24,15 @@ test('garage exposes seven R34 builds including rally and widebody aero', () => 
 """
 (ROOT / "test/fuji-night-update.test.ts").write_text(test_source, encoding="utf-8")
 
+# Refresh expectations in the earlier enhancement tests now that content has grown.
+legacy_test = ROOT / "test/fuji-enhancements.test.ts"
+legacy_source = legacy_test.read_text(encoding="utf-8")
+legacy_source, circuits_count = legacy_source.replace("circuits.length, 4", "circuits.length, 8"), legacy_source.count("circuits.length, 4")
+legacy_source, builds_count = legacy_source.replace("vehicleSetups.length, 4", "vehicleSetups.length, 7"), legacy_source.count("vehicleSetups.length, 4")
+if circuits_count != 1 or builds_count != 1:
+    raise SystemExit(f"Expected one legacy count assertion for each list; found {circuits_count} circuits and {builds_count} builds")
+legacy_test.write_text(legacy_source, encoding="utf-8")
+
 browser_test = """import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'

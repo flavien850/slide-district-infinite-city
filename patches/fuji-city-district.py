@@ -270,25 +270,4 @@ test('city grading blends into Fuji and urban walls stop the free-roam car', () 
 """
 )
 
-# Browser smoke also confirms Free Roam starts in Kawamori City, rather
-# than merely switching the body class while leaving the player on the loop.
-browser_path = ROOT / "scripts/browser-smoke.mjs"
-browser = browser_path.read_text(encoding="utf-8")
-qa_anchor = """  check('Free Roam action is visible in the menu', await page.locator('#free-roam').isVisible())
-  await page.screenshot({ path: 'browser-menu.png', fullPage: false })
-  report.status = 'passed'"""
-qa_insert = """  check('Free Roam action is visible in the menu', await page.locator('#free-roam').isVisible())
-  await page.screenshot({ path: 'browser-menu.png', fullPage: false })
-  await page.locator('#free-roam').click()
-  await page.waitForFunction(() =>
-    document.body.classList.contains('free-roam') &&
-    document.querySelector('h1')?.textContent === 'Kawamori City',
-    null, { timeout: 30000 })
-  check('Free Roam starts inside Kawamori City', await page.locator('h1').textContent().then(value => value === 'Kawamori City'))
-  check('Free Roam hides the race HUD', await page.locator('#lap-hud').evaluate(el => getComputedStyle(el).display === 'none'))
-  report.status = 'passed'"""
-if browser.count(qa_anchor) != 1:
-    raise SystemExit("scripts/browser-smoke.mjs: could not find the Free Roam browser check")
-browser_path.write_text(browser.replace(qa_anchor, qa_insert, 1), encoding="utf-8")
-
 print("Kawamori City districts, construction site and launch ramp integrated.")

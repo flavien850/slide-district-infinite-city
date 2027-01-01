@@ -338,6 +338,11 @@ map_menu.write_text(map_source, encoding="utf-8")
 
 replace_once(
     "src/main.ts",
+    "loading.style.setProperty('--ready', String(.07 + .77 * fraction))",
+    "loading.style.setProperty('--ready', String(fraction))"
+)
+replace_once(
+    "src/main.ts",
     """const title = document.querySelector('h1')!,
   subtitle = document.querySelector('#subtitle')!""",
     """const title = document.querySelector('h1')!,

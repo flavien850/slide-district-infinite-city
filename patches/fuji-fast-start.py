@@ -92,6 +92,26 @@ replace_once(
   ])"""
 )
 
+# Free Roam uses a large, detailed city scene. Do not hold the first
+# playable frame behind a second off-screen shader warm-up render: compile the
+# same full-quality materials on the first real frame instead. Race starts keep
+# the existing warm-up path to avoid stutters in timed events.
+replace_once(
+    "src/main.ts",
+    """  sky.position.copy(camera.position)
+  // Metal also specializes pipelines by sample count on first draw.
+  // Exercise the single-sample path before switching quality in motion.
+  const warmup = new T.WebGLRenderTarget(16, 16, filmFormat(renderer))""",
+    """  sky.position.copy(camera.position)
+  // Free Roam starts as soon as the real scene is ready. Let Three compile
+  // full-quality shaders during the first visible frame instead of blocking
+  // behind an extra off-screen pass over the entire city.
+  if (freeRoam) return
+  // Metal also specializes pipelines by sample count on first draw.
+  // Exercise the single-sample path before switching quality in motion.
+  const warmup = new T.WebGLRenderTarget(16, 16, filmFormat(renderer))"""
+)
+
 # Also warm assets on direct game URLs (for example #drift), not only the
 # default map menu. On the menu path, cancel speculative queue scheduling
 # once the player makes a selection; in-flight downloads remain reusable.

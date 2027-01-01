@@ -183,9 +183,9 @@ replace_once(
     """  const limit = renderer.capabilities.maxTextureSize
   const { tiles, lookup, extent } = shadowTiles()""",
     """  const limit = renderer.capabilities.maxTextureSize
-  const gl = renderer.getContext()
-  const debugInfo = gl.getExtension('WEBGL_debug_renderer_info') as { UNMASKED_RENDERER_WEBGL: number } | null
-  const gpuName = debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : ""
+  const gl = typeof renderer.getContext === 'function' ? renderer.getContext() : undefined
+  const debugInfo = gl?.getExtension?.('WEBGL_debug_renderer_info') as { UNMASKED_RENDERER_WEBGL: number } | null
+  const gpuName = gl && debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : ""
   if (/swiftshader|llvmpipe|softpipe|software/i.test(gpuName)) {
     resolution = 1536
     size = tile * 2 * drivingSpan / resolution
@@ -195,6 +195,10 @@ replace_once(
 replace_once(
     "src/ambientOcclusion.ts",
     "  const scale = renderer.capabilities.maxTextureSize >= 2 * width ? 2 : 1",
-    "  const gl = renderer.getContext()\\n  const debugInfo = gl.getExtension('WEBGL_debug_renderer_info') as { UNMASKED_RENDERER_WEBGL: number } | null\\n  const gpuName = debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : ''\\n  const softwareRenderer = /swiftshader|llvmpipe|softpipe|software/i.test(gpuName)\\n  const scale = !softwareRenderer && renderer.capabilities.maxTextureSize >= 2 * width ? 2 : 1"
+    """  const gl = typeof renderer.getContext === 'function' ? renderer.getContext() : undefined
+  const debugInfo = gl?.getExtension?.('WEBGL_debug_renderer_info') as { UNMASKED_RENDERER_WEBGL: number } | null
+  const gpuName = gl && debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : ''
+  const softwareRenderer = /swiftshader|llvmpipe|softpipe|software/i.test(gpuName)
+  const scale = !softwareRenderer && renderer.capabilities.maxTextureSize >= 2 * width ? 2 : 1"""
 )
 print("Faster startup request overlap and bounded texture decoding applied.")

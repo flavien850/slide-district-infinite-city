@@ -322,6 +322,18 @@ replace_once(
 )
 replace_once(
     "src/main.ts",
+    """const title = document.querySelector('h1')!,
+  subtitle = document.querySelector('#subtitle')!""",
+    """const title = document.querySelector('h1')!,
+  subtitle = document.querySelector<HTMLElement>('#subtitle') ?? (() => {
+    const element = document.createElement('div')
+    element.id = 'subtitle'
+    document.querySelector('#map')?.append(element)
+    return element
+  })()"""
+)
+replace_once(
+    "src/main.ts",
     "const warmSun = sun.color.clone()",
     """export function installGarageShowcase(signal: AbortSignal) {
   const showroom = document.querySelector<HTMLElement>('.menu-showcase')

@@ -197,6 +197,18 @@ export function installGaragePreview(source: T.Object3D, root: HTMLElement, sign
   canvas.className = 'garage-3d-preview'
   canvas.setAttribute('aria-label', 'Aperçu 3D du véhicule')
   canvas.tabIndex = 0
+  // The driving canvas is intentionally hidden while #map is open. Override
+  // that page-level canvas rule only for this dedicated showroom canvas.
+  Object.assign(canvas.style, {
+    display: 'block',
+    position: 'absolute',
+    inset: '0',
+    width: '100%',
+    height: '100%',
+    zIndex: '1',
+    touchAction: 'none',
+    cursor: 'grab'
+  })
   let renderer: T.WebGLRenderer
   try {
     renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })

@@ -22,12 +22,12 @@ export type CityBuilding = {
 
 export const cityDistricts: CityDistrict[] = [
   { id: "residential", name: "HILLSIDE RESIDENCES", minX: 830, maxX: 920, minZ: 570, maxZ: 692 },
-  { id: "downtown", name: "KAWAMORI CENTRAL", minX: 918, maxX: 986, minZ: 566, maxZ: 665 },
+  { id: "downtown", name: "KAWAMORI CENTRAL", minX: 918, maxX: 986, minZ: 566, maxZ: 690 },
   { id: "garages", name: "MOTOR WORKS", minX: 980, maxX: 1053, minZ: 590, maxZ: 661 },
   { id: "construction", name: "CONSTRUCTION SITE", minX: 998, maxX: 1084, minZ: 647, maxZ: 707 }
 ]
 
-export const citySpawn = { x: 948, z: 703, yaw: 0 }
+export const citySpawn = { x: 948, z: 684, yaw: 0 }
 
 export const cityRamp = {
   id: "north-yard-launch",
@@ -48,15 +48,15 @@ export const cityBuildings: CityBuilding[] = [
   { id: "residence-05", kind: "residence", x: 887, z: 603, width: 16, depth: 13, height: 9.2, yaw: 0.03, floors: 3, tint: 0xe0d6ca },
   { id: "residence-06", kind: "residence", x: 914, z: 603, width: 13, depth: 12, height: 7.4, yaw: -0.04, floors: 2, tint: 0xcacfc9 },
   // Central shopping streets and mid-rise buildings.
-  { id: "central-01", kind: "midrise", x: 932, z: 590, width: 17, depth: 13, height: 15.5, yaw: -0.04, floors: 4, tint: 0xc5c7c5 },
-  { id: "central-02", kind: "shop", x: 968, z: 590, width: 17, depth: 13, height: 10.1, yaw: 0.02, floors: 3, tint: 0xd8d0c0 },
-  { id: "central-03", kind: "shop", x: 932, z: 632, width: 17, depth: 13, height: 9.6, yaw: -0.03, floors: 3, tint: 0xd4c9ba },
-  { id: "central-04", kind: "midrise", x: 968, z: 632, width: 17, depth: 13, height: 16.2, yaw: 0.03, floors: 4, tint: 0xc7d0cf },
+  { id: "central-01", kind: "midrise", x: 932, z: 573, width: 17, depth: 13, height: 15.5, yaw: -0.04, floors: 4, tint: 0xc5c7c5 },
+  { id: "central-02", kind: "shop", x: 968, z: 573, width: 17, depth: 13, height: 10.1, yaw: 0.02, floors: 3, tint: 0xd8d0c0 },
+  { id: "central-03", kind: "shop", x: 932, z: 644, width: 17, depth: 13, height: 9.6, yaw: -0.03, floors: 3, tint: 0xd4c9ba },
+  { id: "central-04", kind: "midrise", x: 968, z: 644, width: 17, depth: 13, height: 16.2, yaw: 0.03, floors: 4, tint: 0xc7d0cf },
   // Independent garages and parts workshops along the east connector.
   { id: "garage-01", kind: "garage", x: 1002, z: 618, width: 18, depth: 13, height: 6.8, yaw: 0.03, floors: 1, tint: 0x9ba5a5 },
   { id: "garage-02", kind: "garage", x: 1035, z: 618, width: 18, depth: 13, height: 7.4, yaw: -0.05, floors: 1, tint: 0xb0a79b },
-  { id: "workshop-01", kind: "workshop", x: 1002, z: 642, width: 17, depth: 11, height: 7.1, yaw: 0.02, floors: 1, tint: 0x9ea5a4 },
-  { id: "workshop-02", kind: "workshop", x: 1040, z: 642, width: 18, depth: 11, height: 7.3, yaw: -0.04, floors: 1, tint: 0xa59c90 }
+  { id: "workshop-01", kind: "workshop", x: 1002, z: 635, width: 17, depth: 11, height: 7.1, yaw: 0.02, floors: 1, tint: 0x9ea5a4 },
+  { id: "workshop-02", kind: "workshop", x: 1040, z: 635, width: 18, depth: 11, height: 7.3, yaw: -0.04, floors: 1, tint: 0xa59c90 }
 ]
 
 export const cityFences = [

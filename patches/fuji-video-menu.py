@@ -941,6 +941,94 @@ with (ROOT / "src/style.css").open("a", encoding="utf-8") as file:
 print("Video-inspired full-screen garage/circuit menus and smoother rendering applied.")
 
 
+# Add a low-frequency watchdog only as a fallback for browsers whose
+# software WebGL compositor stops delivering RAF callbacks. Normal RAF frames
+# reset the timestamp, so this timer stays idle on healthy 60 Hz renderers.
+replace_once(
+    "src/main.ts",
+    """let freeRoamFrameId = 0
+function stopFreeRoamFrames() {
+  if (freeRoamFrameId) cancelAnimationFrame(freeRoamFrameId)
+  freeRoamFrameId = 0
+}""",
+    """let freeRoamFrameId = 0
+let freeRoamWatchdogId = 0
+let lastFreeRoamFrameAt = 0
+function stopFreeRoamFrames() {
+  if (freeRoamFrameId) cancelAnimationFrame(freeRoamFrameId)
+  if (freeRoamWatchdogId) window.clearInterval(freeRoamWatchdogId)
+  freeRoamFrameId = 0
+  freeRoamWatchdogId = 0
+}"""
+)
+replace_once(
+    "src/main.ts",
+    """    freeRoamFrameId = requestAnimationFrame(tick)
+    return
+  }
+  stopFreeRoamFrames()""",
+    """    lastFreeRoamFrameAt = performance.now()
+    freeRoamFrameId = requestAnimationFrame(tick)
+    freeRoamWatchdogId = window.setInterval(() => {
+      if (mode !== 'drive') {
+        stopFreeRoamFrames()
+        return
+      }
+      if (document.visibilityState !== 'visible') return
+      const now = performance.now()
+      // Only take over after RAF has been silent for 100 ms. Healthy browsers
+      // keep using the normal frame loop; software GL gets a stable fallback.
+      if (now - lastFreeRoamFrameAt < 100) return
+      lastFreeRoamFrameAt = now
+      document.body.dataset.fujiDebugRafWatchdogFrames =
+        String((Number(document.body.dataset.fujiDebugRafWatchdogFrames) || 0) + 1)
+      try {
+        renderFrame(now)
+      } catch (error) {
+        document.body.dataset.fujiDebugRafWatchdogError = String(error)
+        console.error('Free Roam watchdog render failed', error)
+      }
+    }, 16)
+    return
+  }
+  stopFreeRoamFrames()"""
+)
+replace_once(
+    "src/main.ts",
+    """      freeRoamFrameId = 0
+      document.body.dataset.fujiDebugRafTicks =""",
+    """      freeRoamFrameId = 0
+      lastFreeRoamFrameAt = performance.now()
+      document.body.dataset.fujiDebugRafTicks ="""
+)
+replace_once(
+    "scripts/browser-smoke.mjs",
+    """  const rafState = await page.evaluate(() => ({
+    ticks: Number(document.body.dataset.fujiDebugRafTicks || 0),
+    mode: document.body.dataset.fujiDebugRafMode || '',
+    freeRoam: document.body.dataset.fujiDebugRafFreeRoam || '',
+    bodyClass: document.body.className,
+    visibility: document.visibilityState
+  }))""",
+    """  const rafState = await page.evaluate(() => ({
+    ticks: Number(document.body.dataset.fujiDebugRafTicks || 0),
+    watchdogFrames: Number(document.body.dataset.fujiDebugRafWatchdogFrames || 0),
+    watchdogError: document.body.dataset.fujiDebugRafWatchdogError || '',
+    mode: document.body.dataset.fujiDebugRafMode || '',
+    freeRoam: document.body.dataset.fujiDebugRafFreeRoam || '',
+    bodyClass: document.body.className,
+    visibility: document.visibilityState
+  }))"""
+)
+replace_once(
+    "scripts/browser-smoke.mjs",
+    """  check('Free Roam renderer continues to render', framesAfter > framesBefore)
+  check('Free Roam simulation continues to tick', simulationsAfter > simulationsBefore)""",
+    """  check('Free Roam renderer continues to render', framesAfter > framesBefore)
+  check('Free Roam watchdog has no render errors', !rafState.watchdogError)
+  check('Free Roam simulation continues to tick', simulationsAfter > simulationsBefore)"""
+)
+
 # Keep the open-world RAF alive for the entire driving mode. The menu's
 # free-roam flag may be reinitialized by a recovery path, but that must never
 # terminate rendering while the actual mode remains "drive".

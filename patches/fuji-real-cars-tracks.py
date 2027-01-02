@@ -463,8 +463,9 @@ removed_unused_imports = 0
 for imported in reversed(list(legacy_import.finditer(chase_existing))):
     local_names = imported_local_names(imported.group(1))
     rest = chase_existing[:imported.start()] + chase_existing[imported.end():]
+    code_only = re.sub(r"//[^\n]*|/\*[\s\S]*?\*/", "", rest)
     if local_names and all(
-        not re.search(r"\b" + re.escape(name) + r"\b", rest)
+        not re.search(r"\b" + re.escape(name) + r"\b", code_only)
         for name in local_names
     ):
         chase_existing = rest

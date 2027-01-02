@@ -641,7 +641,7 @@ event_subtitles = {
 }
 for track_id, subtitle in event_subtitles.items():
     event_pattern = re.compile(
-        r'(<button\\b[^>]*data-circuit="' + re.escape(track_id) + r'"[^>]*>[\\s\\S]*?<small>)[^<]*(</small>)',
+        r'(<button\b[^>]*data-circuit="' + re.escape(track_id) + r'"[^>]*>[\s\S]*?<small>)[^<]*(</small>)',
         re.I
     )
     index_source, changed = event_pattern.subn(lambda match: match.group(1) + subtitle + match.group(2), index_source, count=1)

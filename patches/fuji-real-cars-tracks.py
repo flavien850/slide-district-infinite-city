@@ -422,19 +422,32 @@ export function createVehicleModel(id: Exclude<CarModelId, 'r34'> | string): T.G
 """
 (ROOT / "src/vehicleModels.ts").write_text(vehicle_models, encoding="utf-8")
 
-# Remove the now-obsolete bodyKit import; the custom loader manages model bodies.
+# The custom loader no longer references every legacy setup helper. Strip
+# named import declarations only when none of their imported symbols is used.
 chase_path = ROOT / "src/chase.ts"
 chase_existing = chase_path.read_text(encoding="utf-8")
-chase_existing, removed_body_import = re.subn(
-    r"^import .* from './bodyKit\.ts'\n",
-    "",
-    chase_existing,
-    count=1,
-    flags=re.M
+named_import = re.compile(
+    r"^import\\s+\\{([^}]*)\\}\\s+from\\s+['\"][^'\"]+['\"];?\\s*\\n",
+    re.M
 )
-if removed_body_import != 1:
-    raise SystemExit("src/chase.ts: expected one obsolete bodyKit import")
+removed_unused_imports = 0
+for imported in reversed(list(named_import.finditer(chase_existing))):
+    local_names = []
+    for item in imported.group(1).split(","):
+        item = item.strip()
+        if not item:
+            continue
+        item = re.sub(r"^type\\s+", "", item)
+        local_names.append(item.split(" as ")[-1].strip())
+    rest = chase_existing[:imported.start()] + chase_existing[imported.end():]
+    if local_names and all(
+        not re.search(r"\\b" + re.escape(name) + r"\\b", rest)
+        for name in local_names
+    ):
+        chase_existing = rest
+        removed_unused_imports += 1
 chase_path.write_text(chase_existing, encoding="utf-8")
+print("Fuji vehicle imports cleaned:", removed_unused_imports)
 
 # Replace only the car loader; keep the original R34 GLB as one selectable vehicle and retain its original finish/driver rig.
 chase_path = ROOT / "src/chase.ts"

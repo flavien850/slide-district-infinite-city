@@ -165,6 +165,10 @@ expected_ids = {"north-shore", *layouts.keys()}
 if seen != expected_ids:
     raise SystemExit("src/circuits.ts: route IDs do not match menu: " + ", ".join(sorted(expected_ids - seen)))
 circuits_source = "".join(updated)
+# All starts are now zero because each layout owns its own spline.
+circuits_source, removed_map_import = re.subn(r"^import \\{[^}]*\\bnearby\\b[^}]*\\} from './map\\.ts'\\n", "", circuits_source, count=1, flags=re.M)
+if removed_map_import != 1:
+    raise SystemExit("src/circuits.ts: expected the now-unused nearby import")
 if circuits_source.count("fullLap: true") != 8:
     raise SystemExit("src/circuits.ts: expected eight distinct full-lap circuits")
 circuits_path.write_text(circuits_source, encoding="utf-8")
@@ -418,6 +422,20 @@ export function createVehicleModel(id: Exclude<CarModelId, 'r34'> | string): T.G
 """
 (ROOT / "src/vehicleModels.ts").write_text(vehicle_models, encoding="utf-8")
 
+# Remove the now-obsolete bodyKit import; the custom loader manages model bodies.
+chase_path = ROOT / "src/chase.ts"
+chase_existing = chase_path.read_text(encoding="utf-8")
+chase_existing, removed_body_import = re.subn(
+    r"^import .* from './bodyKit\\.ts'\\n",
+    "",
+    chase_existing,
+    count=1,
+    flags=re.M
+)
+if removed_body_import != 1:
+    raise SystemExit("src/chase.ts: expected one obsolete bodyKit import")
+chase_path.write_text(chase_existing, encoding="utf-8")
+
 # Replace only the car loader; keep the original R34 GLB as one selectable vehicle and retain its original finish/driver rig.
 chase_path = ROOT / "src/chase.ts"
 chase_source = chase_path.read_text(encoding="utf-8")
@@ -500,6 +518,10 @@ new_loader = r"""export async function loadCar(reflection: T.Texture) {
   return {
     car: root,
     setModel: selectModel,
+    // Retain the previous setup-menu API; physics modifiers live in vehicleSetup.ts.
+    setBuild: (..._args: unknown[]) => {
+      active.model.userData.vehicleSetup = selectedVehicleSetup()
+    },
     getModelId: () => active.id,
     update(s: number, { center, direction, steer, normal }: Pose, driving?: Car) {
       root.position.copy(center)
@@ -643,7 +665,7 @@ if "let selectedRaceForMenu" not in start_source:
 // The route is built when map.ts is imported. Persist a changed event and
 // reload once before Play so the road mesh, physics, map preview and scenery
 // all use the same newly selected layout.
-let selectedRaceForMenu = selectedRaceId
+let selectedRaceForMenu: string = selectedRaceId
 document.body.dataset.fujiActiveRace = selectedRaceId
 for (const card of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-circuit]'))) {
   card.classList.toggle('selected', card.dataset.circuit === selectedRaceForMenu)

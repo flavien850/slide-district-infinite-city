@@ -166,7 +166,7 @@ if seen != expected_ids:
     raise SystemExit("src/circuits.ts: route IDs do not match menu: " + ", ".join(sorted(expected_ids - seen)))
 circuits_source = "".join(updated)
 # All starts are now zero because each layout owns its own spline.
-circuits_source, removed_map_import = re.subn(r"^import \\{[^}]*\\bnearby\\b[^}]*\\} from './map\\.ts'\\n", "", circuits_source, count=1, flags=re.M)
+circuits_source, removed_map_import = re.subn(r"^import \{[^}]*\bnearby\b[^}]*\} from './map\.ts'\n", "", circuits_source, count=1, flags=re.M)
 if removed_map_import != 1:
     raise SystemExit("src/circuits.ts: expected the now-unused nearby import")
 if circuits_source.count("fullLap: true") != 8:

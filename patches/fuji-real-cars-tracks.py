@@ -426,7 +426,7 @@ export function createVehicleModel(id: Exclude<CarModelId, 'r34'> | string): T.G
 chase_path = ROOT / "src/chase.ts"
 chase_existing = chase_path.read_text(encoding="utf-8")
 chase_existing, removed_body_import = re.subn(
-    r"^import .* from './bodyKit\\.ts'\\n",
+    r"^import .* from './bodyKit\.ts'\n",
     "",
     chase_existing,
     count=1,

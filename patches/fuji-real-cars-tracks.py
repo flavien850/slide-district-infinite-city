@@ -779,6 +779,20 @@ for legacy_test in (ROOT / "test").glob("*.test.ts"):
         "assert.equal(new Set(circuits.map(track => Math.round(track.start))).size, 8)",
         "assert.equal(new Set(circuits.map(track => track.id)).size, 8)"
     )
+    source, distance_checks = re.subn(
+        r"assert\\.equal\\(distances\\.get\\('([^']+)'\\),\\s*\\d+\\)",
+        r"assert.equal(distances.get('\\1'), routeLengthMeters('\\1'))",
+        source
+    )
+    if distance_checks:
+        import_line = "import { circuits } from '../src/circuits.ts'"
+        if import_line not in source:
+            raise SystemExit(f"{legacy_test}: cannot update route distance assertions")
+        source = source.replace(
+            import_line,
+            import_line + "\\nimport { routeLengthMeters } from '../src/raceLayouts.ts'",
+            1
+        )
     source = source.replace(
         "one full GP and seven timed sectors",
         "eight separate full-lap circuits"

@@ -470,9 +470,12 @@ for imported in reversed(list(legacy_import.finditer(chase_existing))):
     ):
         chase_existing = rest
         removed_unused_imports += 1
-# Keep the selected setup import for the compatibility setBuild method.
-for import_line in [line for line in chase_existing.splitlines() if line.startswith("import ")]:
-    print("FUJI CHASE IMPORT:", import_line)
+# The old loader's body-kit helpers are no longer used: each selectable
+# car now owns its body geometry and setup metadata.
+chase_existing = chase_existing.replace(
+    "import { addBodyKit, disposeBodyKit } from './bodyKit.ts'\\n",
+    ""
+)
 chase_path.write_text(chase_existing, encoding="utf-8")
 print("Fuji vehicle imports cleaned:", removed_unused_imports)
 

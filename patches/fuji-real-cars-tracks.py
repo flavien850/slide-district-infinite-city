@@ -766,6 +766,27 @@ if test_path.exists():
     raise SystemExit("test/fuji-real-cars-tracks.test.ts already exists")
 test_path.write_text(test_source, encoding="utf-8")
 
+# Upgrade earlier tests that still expected a single full GP and seven sprints.
+# All eight selectable routes now close on their own spline.
+for legacy_test in (ROOT / "test").glob("*.test.ts"):
+    source = legacy_test.read_text(encoding="utf-8")
+    source, changed = re.subn(
+        r"(assert\\.equal\\(circuits\\.filter\\(track\\s*=>\\s*track\\.fullLap\\)\\.length,\\s*)1(\\s*\\))",
+        r"\\g<1>8\\2",
+        source
+    )
+    source = source.replace(
+        "one full GP and seven timed sectors",
+        "eight separate full-lap circuits"
+    ).replace(
+        "one full GP and seven separate timed touge sectors",
+        "eight independent full-lap touge circuits"
+    ).replace(
+        "one full GP and seven timed sectors with distinct starts",
+        "eight full-lap circuits with independent geometry"
+    )
+    legacy_test.write_text(source, encoding="utf-8")
+
 # Ensure browser QA exercises distinct car selection and a real layout switch.
 browser_path = ROOT / "scripts" / "browser-smoke.mjs"
 browser = browser_path.read_text(encoding="utf-8")

@@ -3,7 +3,7 @@
 ## CC BY 4.0
 Five original concept vehicles by **drcollect**, from [drcollect/collect-cars](https://github.com/drcollect/collect-cars), released under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/):
 - Hypercar — hypercar.glb
-- Endurance — endurance.glb
+- Endurance Prototype — endurance.glb
 - 80s Wedge — wedge.glb
 - Rally-Raid — rally.glb
 - Streamliner — streamliner.glb

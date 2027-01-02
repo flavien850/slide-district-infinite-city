@@ -472,16 +472,18 @@ for imported in reversed(list(legacy_import.finditer(chase_existing))):
         removed_unused_imports += 1
 # The old loader's body-kit helpers are no longer used: each selectable
 # car now owns its body geometry and setup metadata.
-chase_existing, removed_body_import = re.subn(
-    r"^import[^\\n]*bodyKit\\.ts[^\\n]*\\n?",
-    "",
-    chase_existing,
-    count=1,
-    flags=re.M | re.I
+chase_lines = chase_existing.splitlines(keepends=True)
+bodykit_imports = [
+    line for line in chase_lines
+    if line.lstrip().startswith("import ") and "bodyKit.ts" in line
+]
+if len(bodykit_imports) != 1:
+    raise SystemExit(f"src/chase.ts: expected one bodyKit import, found {len(bodykit_imports)}")
+chase_existing = "".join(
+    line for line in chase_lines
+    if not (line.lstrip().startswith("import ") and "bodyKit.ts" in line)
 )
-print("Removed obsolete body kit import:", removed_body_import)
-for import_line in [line for line in chase_existing.splitlines() if line.startswith("import ")]:
-    print("FUJI CHASE IMPORT AFTER CLEANUP:", import_line)
+print("Removed obsolete body kit import:", len(bodykit_imports))
 chase_path.write_text(chase_existing, encoding="utf-8")
 print("Fuji vehicle imports cleaned:", removed_unused_imports)
 

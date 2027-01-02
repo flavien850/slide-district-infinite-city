@@ -145,7 +145,7 @@ for block in blocks:
     if circuit_id not in {"north-shore", *layouts.keys()}:
         updated.append(block)
         continue
-    block, starts = re.subn(r"start: [^,\n]+,", "start: 0,", block, count=1)
+    block, starts = re.subn(r"start: \s*(?:nearby\([^)]*\)\.s|[^,\n]+),", "start: 0,", block, count=1)
     if starts != 1:
         raise SystemExit(f"src/circuits.ts: missing start field for {circuit_id}")
     block, distances = re.subn(

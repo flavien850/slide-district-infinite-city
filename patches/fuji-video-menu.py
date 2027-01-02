@@ -969,8 +969,18 @@ replace_once(
         }
       }
       if (mode !== 'drive') return
-      renderFrame(now)
-      freeRoamFrameId = requestAnimationFrame(tick)"""
+      try {
+        renderFrame(now)
+      } finally {
+        // Always queue the next browser frame after the current render attempt.
+        // A single transient WebGL/render exception must not permanently stop
+        // the Free Roam loop; uncaught errors still reach Chromium's QA report.
+        if (mode === 'drive') {
+          freeRoamFrameId = requestAnimationFrame(tick)
+          document.body.dataset.fujiDebugRafScheduled =
+            String((Number(document.body.dataset.fujiDebugRafScheduled) || 0) + 1)
+        }
+      }"""
 )
 
 # Circuit-specific reward, car recommendation and visual identity panel.

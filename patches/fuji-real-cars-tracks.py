@@ -470,17 +470,9 @@ for imported in reversed(list(legacy_import.finditer(chase_existing))):
     ):
         chase_existing = rest
         removed_unused_imports += 1
-# The previous loader's seventh import is the obsolete setup-only helper.
-# The replacement loader below supersedes it completely.
-chase_lines = chase_existing.splitlines(keepends=True)
-if len(chase_lines) >= 7 and chase_lines[6].lstrip().startswith("import "):
-    removed_legacy_import = chase_lines.pop(6)
-    while " from " not in removed_legacy_import and len(chase_lines) > 6:
-        removed_legacy_import += chase_lines.pop(6)
-    if " from " not in removed_legacy_import:
-        raise SystemExit("src/chase.ts: could not delimit obsolete import at line 7")
-    print("Removed obsolete chase import:", removed_legacy_import.strip())
-    chase_existing = "".join(chase_lines)
+# Keep the selected setup import for the compatibility setBuild method.
+for import_line in [line for line in chase_existing.splitlines() if line.startswith("import ")]:
+    print("FUJI CHASE IMPORT:", import_line)
 chase_path.write_text(chase_existing, encoding="utf-8")
 print("Fuji vehicle imports cleaned:", removed_unused_imports)
 

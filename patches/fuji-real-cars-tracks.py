@@ -781,7 +781,7 @@ for legacy_test in (ROOT / "test").glob("*.test.ts"):
     )
     source, distance_checks = re.subn(
         r"assert\\.equal\\(distances\\.get\\('([^']+)'\\),\\s*\\d+\\)",
-        r"assert.equal(distances.get('\\1'), routeLengthMeters('\\1'))",
+        r"assert.equal(distances.get('\1'), routeLengthMeters('\1'))",
         source
     )
     if distance_checks:
@@ -790,7 +790,7 @@ for legacy_test in (ROOT / "test").glob("*.test.ts"):
             raise SystemExit(f"{legacy_test}: cannot update route distance assertions")
         source = source.replace(
             import_line,
-            import_line + "\\nimport { routeLengthMeters } from '../src/raceLayouts.ts'",
+            import_line + "\nimport { routeLengthMeters } from '../src/raceLayouts.ts'",
             1
         )
     source = source.replace(

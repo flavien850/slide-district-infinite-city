@@ -11,8 +11,8 @@ Le site affiche directement Fuji Drift : il n'y a plus de menu de choix entre pl
 ## Améliorations de cette édition
 
 - Menu de course réorganisé en sections **Race / Garage / Tuning / Settings**, inspiré de l'organisation des menus de jeux de drift, sans reprendre les villes ni les graphismes de Night for Drift.
-- Huit épreuves : le **North Shore GP** en tour complet, plus sept secteurs chronométrés avec leurs propres distances et points de départ (Cedar Switchback, Lakefront Run, Village Drift, Shrine Descent, Fuji Crest Run, Cherry Lane Sprint et Upper Cedar Pass). Ces secteurs restent sur le réseau routier existant du Fuji ; ils ne constituent pas encore sept circuits indépendants.
-- Garage avec sept préparations R34 : Street Spec, Drift Spec, Time Attack, Touge Club, Rally Spec, Midnight Runner et Widebody GT. Les packs rallye et widebody ajoutent des éléments 3D procéduraux. Le showroom affiche un aperçu 3D rotatif et zoomable du modèle disponible. Les sept préparations partagent toujours le modèle de base R34 ; ce ne sont pas sept voitures indépendantes.
+- Huit circuits fermés avec des géométries de route distinctes : **North Shore GP**, Cedar Sprint, Lakefront Run, Village Drift, Shrine Descent, Fuji Crest Run, Cherry Lane Sprint et Upper Cedar Pass. Chaque sélection charge sa propre spline, recalcule la longueur du tour et reconstruit la chaussée, la caméra et la physique sur ce tracé. Les circuits partagent toujours le même environnement paysager Fuji/Kawamori ; ce ne sont pas huit cartes de monde séparées.
+- Garage avec sept voitures sélectionnables : **Skyline GT-R R34**, Silvia S15, Supra A80, RX-7 FD, Lancer Evo IX, NSX NA1 et GR86 Widebody. Le R34 conserve son GLB d'origine ; les six autres carrosseries sont des modèles 3D procéduraux originaux créés en géométrie Three.js, avec silhouettes, dimensions, roues et réglages distincts. Le showroom permet de tourner et zoomer sur la voiture sélectionnée.
 - Mode **Free Roam** : départ depuis la ville de Kawamori, puis conduite libre entre les quartiers et les routes du mont Fuji, sans chrono, score ni reset automatique en cas de conduite à contresens. Le centre-ville, les quartiers résidentiels, les garages et la zone industrielle disposent de rues asphaltées, trottoirs, marquages, éclairage, commerces, immeubles, mobilier urbain et détails de voirie. Les collisions des bâtiments et clôtures ont été resserrées pour réduire les faux blocages. Les massifs de fleurs sont traversables et ralentissent seulement la voiture.
 - Chantier praticable avec grue, échafaudages, conteneurs, matériaux, pelleteuse et rampe de lancement. La rampe modifie réellement la hauteur du terrain et permet un saut quand elle est prise avec assez de vitesse.
 - Nettoyage des ressources GPU lorsque le kit carrosserie est changé, pour éviter d'accumuler des géométries et matériaux dans le garage.
@@ -24,13 +24,13 @@ Le projet source original est fourni par [diffusionstudio/fuji-drift](https://gi
 
 ### Modifier le jeu
 
-Les modifications de cette édition sont réunies dans les fragments `patches/fuji-enhancements.part*.b64` (base64 d'un patch gzip). Pour lire le patch source :
+Les modifications de cette édition sont réunies dans les fragments `patches/fuji-enhancements.part*.b64` (base64 d'un patch gzip), puis complétées par les scripts d'édition du jeu. Pour lire le patch source :
 
 ```bash
 cat patches/fuji-enhancements.part*.b64 | base64 -d | gzip -dc > fuji-enhancements.patch
 ```
 
-Le patch initial est complété par les scripts `patches/fuji-night-update.py` (profils de conduite), `patches/fuji-night-menu.py` (menu et kits 3D), `patches/fuji-night-qa.py` (tests et contrôle Chromium), `patches/fuji-free-roam.py` (conduite libre), `patches/fuji-city-district.py` (ville et rampe), `patches/fuji-fast-start.py` (chargement) et `patches/fuji-gameplay-upgrades.py` (épreuves chronométrées, collisions, fleurs et showroom 3D). Pour retrouver le code source amont localement :
+Le patch initial est complété par les scripts `patches/fuji-night-update.py` (profils de conduite), `patches/fuji-night-menu.py` (menu et kits 3D), `patches/fuji-night-qa.py` (tests et contrôle Chromium), `patches/fuji-free-roam.py` (conduite libre), `patches/fuji-city-district.py` (ville et rampe), `patches/fuji-fast-start.py` (chargement) et `patches/fuji-gameplay-upgrades.py` (épreuves, collisions, fleurs et showroom 3D) et `patches/fuji-real-cars-tracks.py` (sept nouveaux tracés fermés et six nouvelles carrosseries procédurales). Pour retrouver le code source amont localement :
 
 ```bash
 git clone https://github.com/diffusionstudio/fuji-drift.git fuji-drift
@@ -46,7 +46,7 @@ Le workflow de publication est `.github/workflows/deploy.yml`. Il publie uniquem
 
 ## Limites à connaître
 
-Le showroom 3D permet de tourner et zoomer sur le modèle de R34 disponible. Les sept préparations utilisent toujours ce même modèle de base : pour ajouter de vraies voitures indépendantes (S15, RX-7, Supra, etc.), il faut intégrer des GLB supplémentaires sous licence compatible. L'achat/déblocage avec économie n'est pas encore implémenté. Les sept secteurs chronométrés sont distincts par leur départ et leur distance, mais restent des portions du même réseau routier Fuji ; de nouvelles cartes avec des réseaux de routes indépendants restent à construire. Free Roam couvre la boucle Fuji et les rues de Kawamori. Les collisions physiques ont été affinées dans la ville, mais les éléments naturels hors de cette zone ne sont pas tous des obstacles. Le chantier et la rampe sont modélisés dans le monde existant, sans simulation complète de dommages ni intérieurs visitables. Le style des menus s'inspire des codes des jeux de drift, sans reprendre les graphismes ni les villes de Night for Drift.
+Le R34 utilise son modèle GLB d'origine ; les six autres voitures sont des carrosseries procédurales Three.js et non des scans haute fidélité ou des GLB officiels sous licence. Les huit tracés sont des circuits fermés indépendants au niveau de la géométrie routière, intégrés au même terrain et au même environnement Fuji/Kawamori ; ils ne représentent pas huit cartes complètes ou des circuits réels homologués. L'achat/déblocage avec économie n'est pas encore implémenté. Free Roam utilise la boucle Fuji principale et les rues de Kawamori. Les collisions physiques ont été affinées dans la ville, mais les éléments naturels hors de cette zone ne sont pas tous des obstacles. Le chantier et la rampe sont modélisés dans le monde existant, sans simulation complète de dommages ni intérieurs visitables. Le style des menus s'inspire des codes des jeux de drift, sans reprendre les graphismes ni les villes de Night for Drift.
 
 ## Licence
 

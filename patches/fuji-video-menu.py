@@ -955,8 +955,19 @@ replace_once(
         String((Number(document.body.dataset.fujiDebugRafTicks) || 0) + 1)
       document.body.dataset.fujiDebugRafMode = mode
       document.body.dataset.fujiDebugRafFreeRoam = String(freeRoam)
-      // This loop is installed only for a Free Roam handoff. Keep rendering
-      // until the player explicitly leaves driving mode, even after a reset.
+      // The class is set when the menu hands control to the open world and
+      // is removed only when overview() closes driving. Recover a stale mode
+      // flag from that authoritative UI state instead of killing the render loop.
+      if (document.body.classList.contains('free-roam')) {
+        freeRoam = true
+        if (mode !== 'drive') {
+          mode = 'drive'
+          vehicle.car.visible = true
+          document.body.classList.add('driving', 'chase')
+          document.body.classList.remove('replay')
+          fit()
+        }
+      }
       if (mode !== 'drive') return
       renderFrame(now)
       freeRoamFrameId = requestAnimationFrame(tick)"""

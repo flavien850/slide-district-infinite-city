@@ -628,14 +628,17 @@ start_source = start_source.replace(
     write('[data-profile-distance]', selectedTrack
       ? (selectedTrack.distance / 1000).toFixed(2) + ' KM'
       : profile.distance)
-    const eventCard = document.querySelector<HTMLButtonElement>('[data-circuit="' + id + '"]')
-    const eventDistance = eventCard?.querySelector<HTMLElement>('strong')
-    if (eventDistance && selectedTrack) eventDistance.textContent = (selectedTrack.distance / 1000).toFixed(2) + ' KM'""",
+    // Refresh every event card: these are now complete loops, not the old sector distances.
+    for (const track of circuits) {
+      const card = document.querySelector<HTMLButtonElement>('[data-circuit="' + track.id + '"]')
+      const distanceNode = card?.querySelector<HTMLElement>('strong')
+      if (distanceNode) distanceNode.textContent = (track.distance / 1000).toFixed(2) + ' KM'
+    }""",
     1
 )
 if "let selectedRaceForMenu" not in start_source:
-    anchor = "installCircuitProfiles()"
-    insertion = """installCircuitProfiles()
+    anchor = "\ninstallCircuitProfiles()\n"
+    insertion = """\ninstallCircuitProfiles()
 
 // The route is built when map.ts is imported. Persist a changed event and
 // reload once before Play so the road mesh, physics, map preview and scenery

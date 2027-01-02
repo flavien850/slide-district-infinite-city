@@ -628,6 +628,25 @@ builds = {
 }
 index_path = ROOT / "index.html"
 index_source = index_path.read_text(encoding="utf-8")
+# The eight selectable routes are complete laps, so make that explicit on every card.
+event_subtitles = {
+    "north-shore": "FULL LOOP · GRAND PRIX",
+    "cedar-sprint": "FULL LOOP · CEDAR SWITCHBACK",
+    "lakefront-run": "FULL LOOP · LAKEFRONT",
+    "village-drift": "FULL LOOP · VILLAGE",
+    "shrine-descent": "FULL LOOP · SHRINE ROAD",
+    "fuji-crest-run": "FULL LOOP · FUJI RIDGE",
+    "cherry-lane-sprint": "FULL LOOP · CHERRY LANE",
+    "upper-cedar-pass": "FULL LOOP · FOREST PASS"
+}
+for track_id, subtitle in event_subtitles.items():
+    event_pattern = re.compile(
+        r'(<button\\b[^>]*data-circuit="' + re.escape(track_id) + r'"[^>]*>[\\s\\S]*?<small>)[^<]*(</small>)',
+        re.I
+    )
+    index_source, changed = event_pattern.subn(lambda match: match.group(1) + subtitle + match.group(2), index_source, count=1)
+    if changed != 1:
+        raise SystemExit(f"index.html: expected one event card for {track_id}")
 for build_id, (model_id, label, subtitle, colour) in builds.items():
     pattern = re.compile(
         r'(<button\b[^>]*data-build="' + re.escape(build_id) + r'"[^>]*>)([\s\S]*?)(</button>)',
@@ -881,6 +900,17 @@ for legacy_test in (ROOT / "test").glob("*.test.ts"):
 # Ensure browser QA exercises distinct car selection and a real layout switch.
 browser_path = ROOT / "scripts" / "browser-smoke.mjs"
 browser = browser_path.read_text(encoding="utf-8")
+legacy_event_check = """  check('one full GP and seven timed touge sectors are advertised',
+    eventLabels.length === 8 &&
+    eventLabels.filter(label => label.includes('FULL LOOP') && label.includes('3.56')).length === 1 &&
+    ['1.12', '0.93', '0.76', '1.34', '1.08', '1.21', '0.99'].every(distance =>
+      eventLabels.some(label => label.includes(distance) && label.includes('KM') && !label.includes('FULL LOOP'))))"""
+updated_event_check = """  check('eight independent full-lap circuits are advertised',
+    eventLabels.length === 8 &&
+    eventLabels.every(label => label.includes('FULL LOOP') && label.includes('KM')))"""
+if browser.count(legacy_event_check) != 1:
+    raise SystemExit("scripts/browser-smoke.mjs: legacy sector-count assertion missing")
+browser = browser.replace(legacy_event_check, updated_event_check, 1)
 qa_anchor = """  await page.locator('[data-build="widebody"]').click()
   check('Widebody GT can be selected', await page.locator('[data-build="widebody"]').evaluate(el => el.classList.contains('selected')))"""
 qa_insert = """  await page.locator('[data-build="drift"]').click()

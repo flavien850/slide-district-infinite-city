@@ -1,0 +1,1 @@
+export{bt as preloadScene}from"./materials-Bvt2F4hU.js";

@@ -771,8 +771,8 @@ test_path.write_text(test_source, encoding="utf-8")
 for legacy_test in (ROOT / "test").glob("*.test.ts"):
     source = legacy_test.read_text(encoding="utf-8")
     source, changed = re.subn(
-        r"(assert\\.equal\\(circuits\\.filter\\(track\\s*=>\\s*track\\.fullLap\\)\\.length,\\s*)1(\\s*\\))",
-        r"\\g<1>8\\2",
+        r"(assert\.equal\(circuits\.filter\(track\s*=>\s*track\.fullLap\)\.length,\s*)1(\s*\))",
+        r"\g<1>8\2",
         source
     )
     source = source.replace(

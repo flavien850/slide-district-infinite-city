@@ -64,6 +64,9 @@ jobs:
       - name: Match the video garage UI and smooth the circuits
         run: python3 patches/fuji-video-menu.py fuji-drift
 
+      - name: Add independent race layouts and distinct 3D car models
+        run: python3 patches/fuji-real-cars-tracks.py fuji-drift
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

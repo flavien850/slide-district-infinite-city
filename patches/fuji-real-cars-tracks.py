@@ -427,7 +427,7 @@ export function createVehicleModel(id: Exclude<CarModelId, 'r34'> | string): T.G
 chase_path = ROOT / "src/chase.ts"
 chase_existing = chase_path.read_text(encoding="utf-8")
 named_import = re.compile(
-    r"^import\\s+\\{([^}]*)\\}\\s+from\\s+['\"][^'\"]+['\"];?\\s*\\n",
+    r"^import\s+\{([^}]*)\}\s+from\s+['\"][^'\"]+['\"];?\s*\n",
     re.M
 )
 removed_unused_imports = 0
@@ -437,11 +437,11 @@ for imported in reversed(list(named_import.finditer(chase_existing))):
         item = item.strip()
         if not item:
             continue
-        item = re.sub(r"^type\\s+", "", item)
+        item = re.sub(r"^type\s+", "", item)
         local_names.append(item.split(" as ")[-1].strip())
     rest = chase_existing[:imported.start()] + chase_existing[imported.end():]
     if local_names and all(
-        not re.search(r"\\b" + re.escape(name) + r"\\b", rest)
+        not re.search(r"\b" + re.escape(name) + r"\b", rest)
         for name in local_names
     ):
         chase_existing = rest

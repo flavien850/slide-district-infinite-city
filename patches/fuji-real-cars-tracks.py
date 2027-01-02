@@ -423,22 +423,45 @@ export function createVehicleModel(id: Exclude<CarModelId, 'r34'> | string): T.G
 (ROOT / "src/vehicleModels.ts").write_text(vehicle_models, encoding="utf-8")
 
 # The custom loader no longer references every legacy setup helper. Strip
-# named import declarations only when none of their imported symbols is used.
+# import declarations only when none of their local bindings is used.
 chase_path = ROOT / "src/chase.ts"
 chase_existing = chase_path.read_text(encoding="utf-8")
-named_import = re.compile(
-    r"^import\s+\{([^}]*)\}\s+from\s+['\"][^'\"]+['\"];?\s*\n",
+legacy_import = re.compile(
+    r"""^import\s+([\s\S]*?)\s+from\s+(['"][^'"]+['"]);?\s*\n""",
     re.M
 )
+
+def imported_local_names(clause):
+    clause = clause.strip()
+    if clause.startswith("type "):
+        clause = clause[5:].strip()
+    parts = clause.split(",", 1)
+    names = []
+    first = parts[0].strip()
+    if first.startswith("* as "):
+        names.append(first[5:].strip())
+    elif first.startswith("{") and first.endswith("}"):
+        named = first[1:-1]
+        for item in named.split(","):
+            item = re.sub(r"^type\s+", "", item.strip())
+            if item:
+                names.append(item.split(" as ")[-1].strip())
+    elif first:
+        names.append(first)
+    if len(parts) > 1:
+        tail = parts[1].strip()
+        if tail.startswith("* as "):
+            names.append(tail[5:].strip())
+        elif tail.startswith("{") and tail.endswith("}"):
+            for item in tail[1:-1].split(","):
+                item = re.sub(r"^type\s+", "", item.strip())
+                if item:
+                    names.append(item.split(" as ")[-1].strip())
+    return [name for name in names if re.match(r"^[A-Za-z_$][\w$]*$", name)]
+
 removed_unused_imports = 0
-for imported in reversed(list(named_import.finditer(chase_existing))):
-    local_names = []
-    for item in imported.group(1).split(","):
-        item = item.strip()
-        if not item:
-            continue
-        item = re.sub(r"^type\s+", "", item)
-        local_names.append(item.split(" as ")[-1].strip())
+for imported in reversed(list(legacy_import.finditer(chase_existing))):
+    local_names = imported_local_names(imported.group(1))
     rest = chase_existing[:imported.start()] + chase_existing[imported.end():]
     if local_names and all(
         not re.search(r"\b" + re.escape(name) + r"\b", rest)

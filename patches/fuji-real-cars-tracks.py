@@ -776,6 +776,10 @@ for legacy_test in (ROOT / "test").glob("*.test.ts"):
         source
     )
     source = source.replace(
+        "assert.equal(new Set(circuits.map(track => Math.round(track.start))).size, 8)",
+        "assert.equal(new Set(circuits.map(track => track.id)).size, 8)"
+    )
+    source = source.replace(
         "one full GP and seven timed sectors",
         "eight separate full-lap circuits"
     ).replace(

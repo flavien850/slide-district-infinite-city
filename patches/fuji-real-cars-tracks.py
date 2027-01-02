@@ -780,7 +780,7 @@ for legacy_test in (ROOT / "test").glob("*.test.ts"):
         "assert.equal(new Set(circuits.map(track => track.id)).size, 8)"
     )
     source, distance_checks = re.subn(
-        r"assert\\.equal\\(distances\\.get\\('([^']+)'\\),\\s*\\d+\\)",
+        r"assert\.equal\(distances\.get\('([^']+)'\),\s*\d+\)",
         r"assert.equal(distances.get('\1'), routeLengthMeters('\1'))",
         source
     )

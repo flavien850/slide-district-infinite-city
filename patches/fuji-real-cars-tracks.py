@@ -72,7 +72,7 @@ export type RaceKnot = [number, number, number]
 
 export const raceLayouts: Record<string, RaceKnot[]> = """ + layout_literal + """
 
-export type RaceLayoutId = keyof typeof raceLayouts
+export type RaceLayoutId = 'north-shore' | 'cedar-sprint' | 'lakefront-run' | 'village-drift' | 'shrine-descent' | 'fuji-crest-run' | 'cherry-lane-sprint' | 'upper-cedar-pass'
 
 function validRaceId(value: string): value is RaceLayoutId {
   return Object.prototype.hasOwnProperty.call(raceLayouts, value)
@@ -449,8 +449,8 @@ new_loader = r"""export async function loadCar(reflection: T.Texture) {
   const rigs = new Map<CarModelId, Rig>()
   function makeRig(model: T.Group, id: CarModelId, original = false): Rig {
     if (!original) model.scale.setScalar(1 / meters)
-    const wheels = ['FL', 'FR', 'RL', 'RR'].map(key => model.getObjectByName('Wheel' + key))
-    const uprights = ['FL', 'FR', 'RL', 'RR'].map(key => model.getObjectByName('Upright' + key))
+    const wheels = ['FL', 'FR', 'RL', 'RR'].map(key => model.getObjectByName('Wheel' + key)!)
+    const uprights = ['FL', 'FR', 'RL', 'RR'].map(key => model.getObjectByName('Upright' + key)!)
     const chassis = model.getObjectByName('Chassis')
     if (wheels.some(item => !item) || uprights.some(item => !item) || !chassis) {
       throw new Error('Vehicle rig is missing a chassis, wheel or upright: ' + id)
@@ -634,6 +634,7 @@ document.body.dataset.fujiActiveRace = selectedRaceId
 for (const card of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-circuit]'))) {
   card.classList.toggle('selected', card.dataset.circuit === selectedRaceForMenu)
 }
+document.querySelector<HTMLButtonElement>('[data-circuit="' + selectedRaceForMenu + '"]')?.click()
 const selectedBuildForCar = Object.entries(carModelForBuild)
   .find(([, model]) => model === (() => {
     try { return localStorage.getItem('fuji-selected-car') ?? 'r34' } catch { return 'r34' }
@@ -706,7 +707,7 @@ start_path.write_text(start_source, encoding="utf-8")
 # Unit coverage verifies route geometry and model rigs, not just menu labels.
 test_source = """import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Box3 } from 'three'
+import { Box3, Vector3 } from 'three'
 import { circuits } from '../src/circuits.ts'
 import { raceLayouts, routeLengthMeters } from '../src/raceLayouts.ts'
 import { carModelForBuild, createVehicleModel, isCarModel } from '../src/vehicleModels.ts'
@@ -735,7 +736,7 @@ test('each procedural car has its own body dimensions and complete suspension ri
   const dimensions = ids.map(id => {
     const model = createVehicleModel(id)
     const bounds = new Box3().setFromObject(model)
-    const size = bounds.getSize({ x: 0, y: 0, z: 0 } as any)
+    const size = bounds.getSize(new Vector3())
     assert.ok(model.getObjectByName('Chassis'))
     for (const corner of ['FL', 'FR', 'RL', 'RR']) {
       assert.ok(model.getObjectByName('Wheel' + corner), id + ' wheel ' + corner)

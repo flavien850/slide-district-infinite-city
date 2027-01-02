@@ -644,10 +644,18 @@ qa_insert = """  await page.locator('[data-menu-tab="events"]').click()
 
   const framesBefore = await page.evaluate(() => Number(document.body.dataset.fujiDebugFrames || 0))
   const simulationsBefore = await page.evaluate(() => Number(document.body.dataset.fujiDebugSimulations || 0))
-  await delay(350)
+  const rafTicksBefore = await page.evaluate(() => Number(document.body.dataset.fujiDebugRafTicks || 0))
+  await delay(1800)
   const framesAfter = await page.evaluate(() => Number(document.body.dataset.fujiDebugFrames || 0))
   const simulationsAfter = await page.evaluate(() => Number(document.body.dataset.fujiDebugSimulations || 0))
-  report.freeRoamFrameProbe = { framesBefore, framesAfter, simulationsBefore, simulationsAfter }
+  const rafState = await page.evaluate(() => ({
+    ticks: Number(document.body.dataset.fujiDebugRafTicks || 0),
+    mode: document.body.dataset.fujiDebugRafMode || '',
+    freeRoam: document.body.dataset.fujiDebugRafFreeRoam || '',
+    bodyClass: document.body.className,
+    visibility: document.visibilityState
+  }))
+  report.freeRoamFrameProbe = { framesBefore, framesAfter, simulationsBefore, simulationsAfter, rafTicksBefore, rafState }
   check('Free Roam renderer continues to render', framesAfter > framesBefore)
   check('Free Roam simulation continues to tick', simulationsAfter > simulationsBefore)
 

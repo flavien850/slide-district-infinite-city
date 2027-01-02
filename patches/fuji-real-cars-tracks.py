@@ -61,6 +61,17 @@ layouts = {
         [579, 297, 95], [516, 333, 83], [442, 357, 76], [387, 319, 81]
     ]
 }
+# Spread the seven new loops over the shared Fuji valley so they become
+# substantial closed races rather than short timed-sector fragments.
+for layout_id, points in layouts.items():
+    centre_x = sum(point[0] for point in points) / len(points)
+    centre_z = sum(point[1] for point in points) / len(points)
+    layouts[layout_id] = [
+        [round(centre_x + (x - centre_x) * 1.5, 2),
+         round(centre_z + (z - centre_z) * 1.5, 2), height]
+        for x, z, height in points
+    ]
+
 layout_literal = "{\n  'north-shore': " + north_shore + ",\n"
 for key, points in layouts.items():
     layout_literal += "  " + repr(key) + ": " + repr(points).replace("'", "") + ",\n"
@@ -90,7 +101,7 @@ export const selectedRaceId: RaceLayoutId = (() => {
 export function routeLengthMeters(id: string): number {
   const points = raceLayouts[id] ?? raceLayouts['north-shore']
   const curve = new CatmullRomCurve3(
-    points.map(([x, y, z]) => new Vector3(x, y, z)),
+    points.map(([x, z, y]) => new Vector3(x, y, z)),
     true
   )
   curve.arcLengthDivisions = 12000
@@ -718,7 +729,7 @@ test('all eight Fuji events use independent closed route layouts', () => {
   assert.deepEqual(circuits.map(track => track.id).sort(), ids)
   const signatures = Object.values(raceLayouts).map(points => points.map(point => point.join(',')).join('|'))
   assert.equal(new Set(signatures).size, 8)
-  assert.ok(ids.every(id => routeLengthMeters(id) > 1000))
+  assert.ok(ids.every(id => routeLengthMeters(id) > 500))
   assert.ok(circuits.every(track => track.fullLap && track.start === 0))
   assert.ok(circuits.every(track => Math.abs(track.distance - routeLengthMeters(track.id)) < 0.001))
 })

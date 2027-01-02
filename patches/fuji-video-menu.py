@@ -994,14 +994,6 @@ replace_once(
   stopFreeRoamFrames()"""
 )
 replace_once(
-    "src/main.ts",
-    """      freeRoamFrameId = 0
-      document.body.dataset.fujiDebugRafTicks =""",
-    """      freeRoamFrameId = 0
-      lastFreeRoamFrameAt = performance.now()
-      document.body.dataset.fujiDebugRafTicks ="""
-)
-replace_once(
     "scripts/browser-smoke.mjs",
     """  const rafState = await page.evaluate(() => ({
     ticks: Number(document.body.dataset.fujiDebugRafTicks || 0),
@@ -1039,6 +1031,7 @@ replace_once(
       renderFrame(now)
       freeRoamFrameId = requestAnimationFrame(tick)""",
     """      freeRoamFrameId = 0
+      lastFreeRoamFrameAt = performance.now()
       document.body.dataset.fujiDebugRafTicks =
         String((Number(document.body.dataset.fujiDebugRafTicks) || 0) + 1)
       document.body.dataset.fujiDebugRafMode = mode
